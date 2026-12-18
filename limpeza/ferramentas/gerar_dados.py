@@ -445,6 +445,95 @@ def mensalidades():
     gerar(73, "mensalidades-2.csv", 74, 26)
 
 
+def sujar_espacos(rnd, texto, limite=None):
+    """Põe espaços sobrando nas pontas e entre as palavras, sem passar do limite de tamanho."""
+    for _ in range(10):
+        t = texto
+        if rnd.random() < 0.5:
+            t = t.replace(" ", "  ", 1)
+        t = " " * rnd.choice([0, 1, 2]) + t + " " * rnd.choice([0, 1, 2])
+        if limite is None or len(t) <= limite:
+            return t
+    return texto
+
+
+def torcida():
+    """Capítulo 8: cadastro da torcida para o aviso da rodada 14.
+    Problemas: nomes com espaços sobrando e capitalização variada, e-mails com maiúsculas e
+    espaços (e alguns sem @), telefones em vários formatos (com +55, com espaços, com o 9 separado)
+    e pessoas cadastradas duas vezes que só aparecem depois de padronizar o e-mail."""
+    rnd = random.Random(8)
+    pessoas = nomes(random.Random(81), 34)
+    linhas = []
+    for k, nome in enumerate(pessoas, start=1):
+        login = nome.lower().replace(" ", ".").translate(str.maketrans("áâãéêíóôõúç", "aaaeeiooouc"))
+        email = f"{login}@{rnd.choice(['gmail.com', 'hotmail.com', 'yahoo.com.br'])}"
+        numero = f"9{rnd.randint(8000, 9999)}{rnd.randint(1000, 9999)}"
+        ddd = rnd.choice(["34", "34", "34", "64"])
+        linhas.append([k, nome, email, ddd, numero])
+    saida = []
+    for k, nome, email, ddd, numero in linhas:
+        r = rnd.random()
+        if r < 0.2:
+            nome_txt = sujar_espacos(rnd, nome, MAX_NOME)
+        elif r < 0.3:
+            nome_txt = nome.upper()
+        elif r < 0.35:
+            nome_txt = nome.lower()
+        else:
+            nome_txt = nome
+        r = rnd.random()
+        email_txt = email.upper() if r < 0.15 else (f" {email} " if r < 0.3 else email)
+        if k in (9, 27):
+            email_txt = email.replace("@", "")
+        formato = rnd.choice(["parenteses", "digitos", "espacos", "mais55"])
+        if formato == "parenteses":
+            tel = f"({ddd}) {numero[:5]}-{numero[5:]}"
+        elif formato == "digitos":
+            tel = ddd + numero
+        elif formato == "espacos":
+            tel = f"{ddd} {numero[0]} {numero[1:5]} {numero[5:]}"
+        else:
+            tel = f"+55 {ddd} {numero[:5]}-{numero[5:]}"
+        if k == 14:
+            tel = f"({ddd}) {numero[1:5]}-{numero[5:]}"  # número antigo, sem o 9
+        saida.append([k, nome_txt, email_txt, tel])
+    # cadastrados duas vezes, com outra grafia do e-mail e do nome
+    for k in (5, 12, 21, 30):
+        _, nome, email, ddd, numero = linhas[k - 1]
+        saida.append([len(saida) + 1, nome.upper() if k % 2 else sujar_espacos(rnd, nome, MAX_NOME),
+                      email.upper() if k % 2 else f"  {email}", ddd + numero])
+    salvar("torcida.csv", ["cadastro", "nome", "email", "telefone"], saida)
+
+
+def patrocinadores():
+    """Capítulo 8 (exercícios): empresas que já patrocinaram o clube, de várias planilhas.
+    Problemas: razão social com espaços e capitalização variada, CNPJ com e sem pontuação, e um
+    CNPJ digitado com um algarismo a menos."""
+    def gerar(semente, empresas, errado):
+        rnd = random.Random(semente)
+        linhas, k = [], 1
+        for nome, cnpj in empresas:
+            for _ in range(rnd.choice([1, 2, 2, 3])):
+                r = rnd.random()
+                nome_txt = nome if r < 0.3 else (nome.lower() if r < 0.5 else (nome.title() if r < 0.7 else sujar_espacos(rnd, nome)))
+                digitos = cnpj
+                cnpj_txt = (f"{digitos[:2]}.{digitos[2:5]}.{digitos[5:8]}/{digitos[8:12]}-{digitos[12:]}"
+                            if rnd.random() < 0.6 else digitos)
+                linhas.append([k, nome_txt, cnpj_txt, rnd.choice([2023, 2024, 2025, 2026])])
+                k += 1
+        linhas[errado][2] = linhas[errado][2].replace("0", "", 1)
+        return linhas
+    empresas = [("MERCADO PEQUI LTDA", "12345678000190"), ("AUTO PECAS ZE ME", "23456789000101"),
+                ("PADARIA SERENA LTDA", "34567890000112"), ("FARMACIA VIDA ME", "45678901000123"),
+                ("OTICA FOCO LTDA", "56789012000134"), ("POSTO BURITI LTDA", "67890123000145")]
+    empresas2 = [("ACADEMIA FORCA ME", "78901234000156"), ("LOJA DO ESPORTE LTDA", "89012345000167"),
+                 ("CONSTRUTORA VALE LTDA", "90123456000178"), ("SORVETERIA POLO ME", "11223344000189")]
+    colunas = ["registro", "empresa", "cnpj", "ano"]
+    salvar("patrocinadores.csv", colunas, gerar(82, empresas, 4))
+    salvar("patrocinadores-2.csv", colunas, gerar(83, empresas2, 2))
+
+
 def conferir():
     """Confere os limites de tamanho de nomes e bairros em todos os arquivos de dados."""
     problemas = []
@@ -474,4 +563,6 @@ if __name__ == "__main__":
     loja()
     viagens_kombi()
     mensalidades()
+    torcida()
+    patrocinadores()
     conferir()

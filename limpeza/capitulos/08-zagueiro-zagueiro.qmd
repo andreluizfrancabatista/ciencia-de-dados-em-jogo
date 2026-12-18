@@ -1,0 +1,247 @@
+# Zagueiro, ZAGUEIRO e “ zagueiro ”: texto padronizado {#sec-cap8}
+
+::: abertura
+**Dona Celeste:** O jogo de Pequi mudou de horário. Preciso avisar a torcida que vai de ônibus, por e-mail e por WhatsApp, hoje ainda.
+
+**Tonhão:** A planilha do cadastro tem nome em maiúscula, e-mail com espaço e telefone de tudo quanto é jeito. Tem gente cadastrada duas vezes.
+
+**Você:** Para o computador, "Ana" e "ana " são duas pessoas diferentes. Vou deixar cada coluna num padrão só, e depois a gente conta quem vai receber o aviso.
+:::
+
+No Capítulo 5, duas reinscrições na peneira escaparam do `drop_duplicates` porque um nome estava em minúsculas e outro tinha espaços sobrando. Lá, a padronização foi um atalho; aqui, ela é o assunto. Texto digitado por pessoas vem com espaços nas pontas, espaços dobrados, maiúsculas e minúsculas misturadas, telefones com parênteses, hífens e códigos de país. Para o pandas, cada variação é um valor diferente: as contagens saem infladas, as comparações falham e as duplicatas se escondem.
+
+Ao fim deste capítulo, você vai saber:
+
+- remover espaços das pontas com `str.strip`;
+- mudar a capitalização com `str.lower`, `str.upper` e `str.title`, e decidir quando não mudar;
+- usar expressões regulares simples com `str.replace` para os espaços do meio e para manter só os dígitos;
+- validar textos com `str.contains`, `str.startswith` e `str.len`;
+- encontrar as duplicatas que só aparecem depois de padronizar.
+
+## Espaços invisíveis
+
+O cadastro da torcida está no arquivo `torcida.csv`:
+
+```{.python .executar}
+import pandas as pd
+
+torcida = pd.read_csv("torcida.csv")
+```
+
+```{.python .resultado linhas="12"}
+torcida
+```
+
+Alguns problemas aparecem na tabela, como os nomes em maiúsculas. Outros não: um espaço no começo ou no fim de um texto é invisível no resultado, mas existe. Para o Python, dois textos só são iguais se forem iguais caractere por caractere:
+
+```{.python .resultado}
+" davi.alves@gmail.com " == "davi.alves@gmail.com"
+```
+
+O `str.len` mostra o tamanho de cada texto e denuncia os espaços sobrando. Os e-mails das linhas 31 e 32 têm, cada um, dois caracteres a mais do que o endereço: um espaço em cada ponta.
+
+```{.python .resultado}
+torcida.loc[[31, 32], "email"].str.len()
+```
+
+O método `str.strip` remove os espaços das pontas (e também tabulações e quebras de linha). Ele não mexe nos espaços entre as palavras. Existem ainda o `str.lstrip`, que remove só do começo, e o `str.rstrip`, que remove só do fim.
+
+```{.python .resultado}
+torcida["email"].str.strip().str.len().loc[[31, 32]]
+```
+
+## Maiúsculas e minúsculas
+
+O pandas tem um método para cada forma de capitalização: `str.lower` deixa tudo em minúsculas, `str.upper`, tudo em maiúsculas, `str.title`, a primeira letra de cada palavra em maiúscula, e `str.capitalize`, só a primeira letra do texto.
+
+```{.python .resultado}
+exemplo = pd.Series(["WESLEY.ALMEIDA@GMAIL.COM", "ana barbosa"])
+pd.DataFrame({
+    "lower": exemplo.str.lower(),
+    "upper": exemplo.str.upper(),
+    "title": exemplo.str.title(),
+    "capitalize": exemplo.str.capitalize(),
+})
+```
+
+Saber mudar a capitalização é fácil. Difícil é decidir quando mudar. A associação de torcedores definiu assim:
+
+::: regra
+O e-mail é guardado em minúsculas e sem espaços. Um e-mail sem `@` é inválido. O telefone é guardado só com os dígitos: DDD e número, 11 algarismos, sem o código do país (`+55`). O nome fica sem espaços nas pontas e sem espaços repetidos, mas com a capitalização que a pessoa escreveu.
+:::
+
+Para o e-mail, a decisão é técnica: os provedores não diferenciam maiúsculas de minúsculas no endereço, e `WESLEY.ALMEIDA@GMAIL.COM` e `wesley.almeida@gmail.com` chegam à mesma caixa de entrada. Padronizar em minúsculas não muda a informação; só faz o mesmo endereço ter uma única forma escrita.
+
+Para o nome, a decisão é outra. Um nome em maiúsculas é feio, mas a pessoa pode tê-lo escrito assim de propósito, e qualquer regra automática de capitalização erra em algum nome.
+
+::: erro-comum
+Usar `str.title` para "arrumar" nomes de pessoas. O método põe em maiúscula a primeira letra de cada palavra, sem saber nada sobre nomes:
+
+```{.python .resultado}
+pd.Series(["Ana da Silva", "JOÃO D'ÁVILA", "maria mcdonald"]).str.title()
+```
+
+"Da Silva" ganha um "Da" que a família não usa, e "McDonald" vira "Mcdonald". Num cadastro, o `title` troca um problema de aparência por um erro no nome de alguém. Se a apresentação precisar ser uniforme, faça a mudança numa coluna nova e mantenha a original.
+:::
+
+## Espaços no meio: expressões regulares
+
+O `str.strip` não resolve os espaços dobrados no meio do nome, como em `"Otávio  Souza"`. Para isso, o `str.replace` pode usar uma **expressão regular**: um texto que descreve um padrão, em vez de um texto fixo. Você já viu no Capítulo 6 que o `str.replace` trata o texto ao pé da letra por padrão; com `regex=True`, ele passa a entender o padrão.
+
+O padrão `r"\s+"` significa "um ou mais espaços seguidos". Trocá-lo por um único espaço resolve os espaços repetidos de qualquer tamanho:
+
+```{.python .resultado}
+nomes = torcida["nome"].str.strip().str.replace(r"\s+", " ", regex=True)
+nomes.loc[[5, 16, 32]]
+```
+
+O `r` antes das aspas indica um texto "cru", em que a barra invertida não tem significado especial para o Python, só para a expressão regular. Use sempre o `r` nos padrões.
+
+As expressões regulares são uma linguagem inteira, e este livro usa só alguns símbolos:
+
+::: {.larguras valores="16,44,40"}
+| Símbolo | Significa | Exemplo |
+|---|---|---|
+| `\s` | um espaço (ou tabulação, ou quebra de linha) | `r"\s+"`: um ou mais espaços |
+| `\d` | um algarismo, de 0 a 9 | `r"\d+"`: um número inteiro |
+| `\D` | qualquer caractere que não é algarismo | `r"\D"`: parênteses, hífen, espaço |
+| `+` | o anterior, uma ou mais vezes | `r"a+"`: `a`, `aa`, `aaa` |
+| `^` e `$` | o começo e o fim do texto | `r"^55"`: começa com 55 |
+| `.` | qualquer caractere | `r"\."`: um ponto de verdade |
+| `[ ]` | um dos caracteres entre os colchetes | `r"[.-]"`: um ponto ou um hífen |
+:::
+
+O ponto é a armadilha do Capítulo 6: numa expressão regular, ele significa qualquer caractere, e um ponto de verdade se escreve `\.`.
+
+## Só os dígitos
+
+Os telefones estão em pelo menos quatro formatos: `(34) 98758-7150`, `34994431717`, `34 9 8307 6828` e `+55 34 98232-5232`. Em vez de tratar cada formato, a regra pede o que fica: só os dígitos. O padrão `r"\D"` encontra qualquer caractere que não é algarismo, e trocá-lo por nada deixa só os números:
+
+```{.python .resultado}
+telefone = torcida["telefone"].str.replace(r"\D", "", regex=True)
+telefone.str.len().value_counts()
+```
+
+Trinta telefones ficaram com os 11 dígitos esperados. Os sete com 13 dígitos são os que tinham o `+55`, o código do Brasil, e o de 10 dígitos é um número antigo, de antes do nono dígito dos celulares. Para os de 13 dígitos, basta tirar os dois primeiros. O `str[2:]` funciona como o fatiamento de textos do Python, aplicado a cada valor, e o `loc` com uma máscara faz a troca só nas linhas certas:
+
+```{.python .resultado}
+com_pais = telefone.str.len() == 13
+telefone.loc[com_pais] = telefone.loc[com_pais].str[2:]
+telefone.str.len().value_counts()
+```
+
+::: erro-comum
+Remover o código do país procurando o `55` no começo do número, com `str.removeprefix("55")` ou com o padrão `r"^55"`. O 55 também é um DDD, o do centro do Rio Grande do Sul: um telefone de Santa Maria, `55991234567`, perderia o DDD. O que identifica o código do país não é o começo do número, e sim o tamanho: 13 dígitos. Uma regra boa usa a característica que só o caso certo tem.
+:::
+
+E o número de 10 dígitos? Seria fácil inserir um 9 depois do DDD, que é o que a mudança dos celulares fez. Mas o número também pode ser de um telefone fixo, que não ganhou o 9. Completar o número seria inventar um dado. A regra diz que o telefone tem 11 dígitos; esse cadastro fica fora do aviso por WhatsApp, e a associação liga para a pessoa.
+
+## Validar
+
+Padronizar não garante que o valor está certo. Depois de padronizar, é preciso conferir se cada valor segue a regra. Os métodos `str.contains`, `str.startswith` e `str.endswith` devolvem uma máscara de `True` e `False`, como as comparações do Capítulo 1:
+
+```{.python .resultado}
+torcida["email"] = torcida["email"].str.strip().str.lower()
+torcida[~torcida["email"].str.contains("@")]
+```
+
+Dois e-mails não têm `@`: o arroba foi esquecido na digitação. Como no telefone de 10 dígitos, corrigir seria adivinhar onde o arroba deveria estar. O `str.contains` aceita expressões regulares por padrão, e por isso, para procurar um texto com símbolos especiais, como o ponto, use `regex=False`, ou escreva o símbolo com a barra invertida.
+
+```{.python .resultado}
+torcida["email"].str.endswith(".com.br").sum()
+```
+
+## Depois de padronizar
+
+Com as colunas no padrão, as duplicatas que estavam escondidas aparecem:
+
+```{.python .resultado}
+torcida["nome"] = nomes
+torcida["telefone"] = telefone
+repetidos = torcida.duplicated(subset=["email"], keep=False)
+torcida[repetidos].sort_values("email")
+```
+
+Quatro pessoas se cadastraram duas vezes, com o e-mail em maiúsculas ou com espaços. Antes da padronização, nenhuma delas seria encontrada pelo `duplicated`. Repare que o nome do Felipe Ferreira continua diferente nas duas linhas, porque a capitalização foi mantida: a chave para encontrar a mesma pessoa foi o e-mail, que é a coluna padronizada de forma segura, e não o nome.
+
+::: {.pare-e-pense momento="depois"}
+Compare uma linha antes e depois da padronização. A mudança tirou alguma informação? Trocou alguma coisa que a pessoa escreveu por algo que ela não escreveu? Espaços sobrando, maiúsculas num e-mail e o `+55` não carregam informação; o nono dígito e o arroba que faltam, sim, e por isso não foram inventados.
+:::
+
+Agora a contagem da Dona Celeste sai com dois filtros e um `nunique`:
+
+```{.python .resultado}
+email_ok = torcida["email"].str.contains("@")
+telefone_ok = torcida["telefone"].str.len() == 11
+print("e-mails:", torcida.loc[email_ok, "email"].nunique())
+print("WhatsApp:", torcida.loc[telefone_ok, "telefone"].nunique())
+```
+
+## Métodos de texto em detalhe
+
+::: {.larguras valores="50,50"}
+| Forma | O que faz |
+|---|---|
+| `s.str.strip()`, `s.str.lstrip()`, `s.str.rstrip()` | remove espaços das duas pontas, do começo ou do fim |
+| `s.str.lower()`, `s.str.upper()` | tudo em minúsculas, tudo em maiúsculas |
+| `s.str.title()`, `s.str.capitalize()` | maiúscula em cada palavra, ou só na primeira letra |
+| `s.str.replace("a", "b")` | troca um texto fixo |
+| `s.str.replace(r"\s+", " ", regex=True)` | troca o que segue um padrão |
+| `s.str.len()` | o tamanho de cada texto |
+| `s.str[2:]` | um pedaço de cada texto, como o fatiamento do Python |
+| `s.str.contains("@", regex=False)` | `True` se o texto contém o trecho |
+| `s.str.startswith("55")`, `s.str.endswith(".br")` | `True` se começa ou termina com o trecho |
+| `s.str.split(" ")` | divide cada texto numa lista de partes |
+:::
+
+Use os métodos `str` para padronizar o que não carrega informação: espaços, capitalização de códigos e e-mails, pontuação de telefones e documentos. Evite mudar o que é escolha de quem escreveu (a capitalização de um nome) e nunca complete um dado que falta (o nono dígito, o arroba). Faça a padronização antes de procurar duplicatas e antes de contar categorias, porque as duas coisas dependem dela.
+
+::: ia
+Peça a uma IA generativa o código para "limpar o cadastro de `torcida.csv`", sem passar as regras da associação. Veja o que a resposta faz com os nomes: é comum aparecer o `str.title()`. Veja também o que ela faz com o `+55`: algumas respostas usam `removeprefix("55")` ou o padrão `r"^55"`, que estragam os números de DDD 55; outras completam o nono dígito do número antigo. Depois, passe as regras e compare. Uma IA padroniza muito bem quando sabe o que pode ser mudado. Sem as regras, ela adivinha, e às vezes adivinha o nome de alguém.
+:::
+
+## Exercícios
+
+Os exercícios usam o arquivo `patrocinadores.csv`, com as empresas que já patrocinaram o clube, juntadas de planilhas de vários anos. O Exercício 8.5 usa também o arquivo `patrocinadores-2.csv`, de outra lista. As regras da tesouraria são estas:
+
+::: regra
+A razão social da empresa é guardada em maiúsculas, sem espaços nas pontas e sem espaços repetidos, como no cadastro da Receita Federal. O CNPJ é guardado só com os dígitos, e um CNPJ válido tem 14 dígitos. A mesma empresa é identificada pelo CNPJ.
+:::
+
+::: {.exercicio nivel="1"}
+Quantas razões sociais diferentes aparecem na coluna `empresa`, do jeito que está? E depois de remover os espaços das pontas?
+:::
+
+::: {.exercicio nivel="1"}
+Deixe a coluna `empresa` em maiúsculas e sem espaços nas pontas. Quantas razões sociais diferentes sobram?
+:::
+
+::: {.exercicio nivel="2"}
+Remova também os espaços repetidos da coluna `empresa` e mostre a contagem de cada razão social com `value_counts`. Quantas empresas o clube teve como patrocinadoras?
+:::
+
+::: {.exercicio nivel="2"}
+Deixe o CNPJ só com os dígitos e mostre os registros com CNPJ inválido. O que aconteceu com eles? Deveriam ser corrigidos?
+:::
+
+::: {.exercicio nivel="3"}
+Escreva uma função `padronizar_patrocinadores(df)` que aplique as regras da tesouraria e acrescente uma coluna `cnpj_valido`, com `True` para os CNPJs de 14 dígitos. Aplique a função, sem mudar nada nela, a `patrocinadores.csv` e a `patrocinadores-2.csv`, e mostre, para cada arquivo, quantas empresas diferentes existem pelo CNPJ (só os válidos) e quantas pela razão social.
+:::
+
+::: {.missao missoes="Fase 8"}
+No Faxineiro de Dados, jogue a fase 8 do Tamanduá F.C., “Zagueiro, ZAGUEIRO e ‘ zagueiro ’”. O relatório diz que o elenco tem 14 posições diferentes, e o Tonhão só conhece umas seis. Leia as regras da fase: elas dizem o que padronizar em cada coluna e o que não pode ser mudado.
+:::
+
+![A fase 8 do Faxineiro de Dados.](../figuras/capturas/cap8-fase08.png){width=100%}
+
+## Resumo
+
+- Para o pandas, variações de espaço e de capitalização são valores diferentes. Padronize antes de contar, comparar ou procurar duplicatas.
+- `str.strip` remove os espaços das pontas; `str.len` ajuda a encontrá-los.
+- `str.lower`, `str.upper`, `str.title` e `str.capitalize` mudam a capitalização. Não use o `title` em nomes de pessoas.
+- Com `regex=True`, o `str.replace` troca padrões: `r"\s+"` para espaços repetidos, `r"\D"` para tudo que não é algarismo.
+- Uma boa regra usa a característica que só o caso certo tem: o `+55` se reconhece pelo tamanho, e não pelo começo.
+- Valide depois de padronizar, com `str.contains`, `str.startswith`, `str.endswith` e `str.len`.
+- Padronize o que não carrega informação; não complete o que falta.
+
+O que mudou: o aviso saiu para 32 e-mails e 33 números de WhatsApp, sem ninguém receber duas vezes, e a associação ligou para os três cadastros com problema. Na rodada 14, em Pequi, o ônibus da torcida chegou a tempo, e o Tamanduá vence o Real Pequi.

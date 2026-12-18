@@ -429,3 +429,57 @@ for arquivo in ["mensalidades.csv", "mensalidades-2.csv"]:
 
 Nos dois arquivos, só aparecem os meses 3 e 4 e os dias 5, 10 e 15, como a escolinha prevê. Se algum dia tivesse sido trocado pelo mês, apareceriam meses como 5 ou 10 e dias como 3 ou 4.
 :::
+
+## Capítulo 8
+
+::: {.resposta exercicio="8.1"}
+```{.python .resultado}
+patro = pd.read_csv("patrocinadores.csv")
+print("do jeito que está:", patro["empresa"].nunique())
+print("sem espaços nas pontas:", patro["empresa"].str.strip().nunique())
+```
+:::
+
+::: {.resposta exercicio="8.2"}
+```{.python .resultado}
+patro["empresa"] = patro["empresa"].str.strip().str.upper()
+patro["empresa"].nunique()
+```
+:::
+
+::: {.resposta exercicio="8.3"}
+```{.python .resultado}
+patro["empresa"] = patro["empresa"].str.replace(r"\s+", " ", regex=True)
+patro["empresa"].value_counts()
+```
+
+Foram 6 empresas. O `strip` precisa vir antes ou junto do `replace` com `r"\s+"`: sozinho, o padrão troca os espaços das pontas por um espaço, mas não os remove.
+:::
+
+::: {.resposta exercicio="8.4"}
+```{.python .resultado}
+patro["cnpj"] = patro["cnpj"].str.replace(r"\D", "", regex=True)
+patro[patro["cnpj"].str.len() != 14]
+```
+
+O registro 5 tem um CNPJ com 13 dígitos: um zero foi esquecido na digitação (`001` no lugar de `0001`). Os outros registros da mesma empresa sugerem qual é o CNPJ certo, mas a correção não deve ser automática: quem tem certeza é a tesouraria, olhando o contrato. O registro fica marcado como inválido até a conferência.
+:::
+
+::: {.resposta exercicio="8.5"}
+```{.python .executar}
+def padronizar_patrocinadores(df):
+    df["empresa"] = df["empresa"].str.strip().str.upper().str.replace(r"\s+", " ", regex=True)
+    df["cnpj"] = df["cnpj"].str.replace(r"\D", "", regex=True)
+    df["cnpj_valido"] = df["cnpj"].str.len() == 14
+    return df
+```
+
+```{.python .resultado}
+for arquivo in ["patrocinadores.csv", "patrocinadores-2.csv"]:
+    df = padronizar_patrocinadores(pd.read_csv(arquivo))
+    validos = df[df["cnpj_valido"]]
+    print(arquivo, "| pelo CNPJ:", validos["cnpj"].nunique(), "| pela razão social:", df["empresa"].nunique())
+```
+
+Nos dois arquivos, as contagens pelo CNPJ e pela razão social batem depois da padronização. Antes dela, a razão social daria um número bem maior, com cada grafia contada como uma empresa. O CNPJ, depois de ficar só com os dígitos, é a chave mais segura, porque não depende de como alguém escreveu o nome.
+:::

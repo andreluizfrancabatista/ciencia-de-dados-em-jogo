@@ -1,0 +1,275 @@
+# A final: do arquivo sujo à tabela confiável {#sec-cap12}
+
+::: abertura
+**Seu Valdir:** Domingo é a final, contra o Ipê Roxo. Posso relacionar três meninos da base para o banco. Quero os três melhores no último treino.
+
+**Dona Celeste:** A comissão técnica mandou a planilha das avaliações dos treinos. Vou ser sincera: ela tem um pouco de tudo.
+
+**Você:** Tem tudo, mesmo: nome de coluna torto, data de quatro jeitos, nota com vírgula, posição abreviada, linha repetida. Hoje não é um problema por vez. É a limpeza inteira, do começo ao fim, numa função que eu possa usar de novo na semana que vem.
+:::
+
+Cada capítulo deste livro tratou de um problema: ausentes, duplicatas, números como texto, datas, texto sem padrão, categorias, valores impossíveis, colunas. Os arquivos reais não chegam com um problema de cada vez. Eles chegam com vários, misturados, e a ordem em que você os resolve muda o resultado. Este capítulo junta tudo numa limpeza completa e mostra como organizá-la para que ela seja uma regra, e não um remendo: uma função que recebe um arquivo sujo, devolve uma tabela confiável e confere o próprio resultado.
+
+Ao fim deste capítulo, você vai saber:
+
+- planejar uma limpeza completa a partir da lista de suspeitas;
+- escolher a ordem das etapas e justificar cada escolha;
+- escrever uma função para cada regra e encadeá-las com `pipe`;
+- conferir o resultado com `assert`;
+- aplicar a mesma limpeza a um segundo arquivo, sem mudar o código.
+
+## Planejar antes de codificar
+
+As avaliações estão no arquivo `promovidos.csv`. Cada linha é a avaliação de um atleta da base num treino com o time profissional, nas quatro últimas semanas. Como no Capítulo 2, o primeiro passo é explorar, sem mudar nada:
+
+```{.python .executar}
+import pandas as pd
+
+bruto = pd.read_csv("promovidos.csv")
+```
+
+```{.python .resultado linhas="12"}
+bruto
+```
+
+```{.python .resultado}
+bruto.dtypes
+```
+
+A exploração vira uma lista de suspeitas, e cada suspeita aponta para o capítulo que a resolve:
+
+::: {.larguras valores="28,48,24"}
+| Coluna | Suspeita | Capítulo |
+|---|---|---|
+| todas | `Unnamed: 0`, nomes com espaço, acento e parênteses | 11 |
+| `Avaliador`, `Obs.` | constante e vazia | 11 |
+| ` Atleta ` | espaços sobrando; linhas sem atleta | 8 e 3 |
+| `Data do Treino` | quatro formatos, inclusive `aaaa-mm-dd` | 7 |
+| `Posição` | maiúsculas, abreviações (`Lat.`, `Zag.`), `Meio-campo` | 9 |
+| `Nota (0 a 10)` | texto com vírgula, `-` para quem faltou, `75` | 6 e 10 |
+| `Minutos` | 100 minutos num treino de 90 | 10 |
+| linhas | cópias exatas; nota corrigida em linha nova | 5 |
+:::
+
+A comissão técnica completou as regras:
+
+::: regra
+As colunas finais são `atleta`, `data`, `posicao`, `nota` e `minutos`. O nome do atleta fica sem espaços sobrando, com a capitalização original, e uma avaliação sem atleta é removida. As datas com barra, hífen ou ponto estão no padrão brasileiro; as `aaaa-mm-dd`, no internacional. Os treinos com avaliação são sempre às quintas-feiras. As posições oficiais são goleiro, zagueiro, lateral, meia e atacante. A nota vai de 0 a 10; o traço significa que o atleta faltou, e a nota fica ausente (não é zero); uma nota fora da faixa foi digitada errado e também fica ausente. O treino dura 90 minutos, e os minutos ficam entre 0 e 90. Cópias exatas são removidas; quando o avaliador corrige uma nota, ele lança uma linha nova, e vale a última linha de cada atleta em cada treino. Para o banco da final, vão os três atletas com as maiores notas no último treino, entre os que treinaram pelo menos 60 minutos.
+:::
+
+## A ordem das etapas
+
+As etapas não são independentes. Algumas só funcionam depois de outras, e uma ordem errada não dá erro: dá um resultado errado. A ordem deste capítulo é esta:
+
+1. **Colunas**, primeiro, porque todas as outras etapas usam os nomes das colunas, e é melhor escrevê-los uma vez só, já no padrão.
+2. **Texto**, porque a comparação de qualquer outra coisa depende dele: `" Davi Lima"` e `"Davi Lima"` precisam ser o mesmo atleta antes de procurar duplicatas.
+3. **Tipos**: números e datas. As regras de faixa (`between`, `clip`) só funcionam com números, e a regra do último treino só funciona com datas.
+4. **Categorias**, depois do texto, porque a chave usa o texto padronizado.
+5. **Valores impossíveis**, depois dos tipos, porque uma nota `"75"` só pode ser comparada com 10 depois de virar número.
+6. **Duplicatas**, por último. A mesma avaliação pode ter a data escrita de dois jeitos (`01/10/2026` e `2026-10-01`) e o nome com e sem espaço; só depois de padronizar tudo as duas linhas ficam iguais.
+
+::: {.pare-e-pense momento="antes"}
+Antes de escrever o código, confira a ordem com uma pergunta: alguma etapa usa o resultado de outra que vem depois dela? Se a resposta for sim, a ordem está errada. As duplicatas usam o atleta e a data já padronizados; os impossíveis usam a nota já convertida; tudo usa os nomes das colunas.
+:::
+
+## Uma função para cada regra
+
+Cada etapa vira uma função pequena, que recebe uma tabela e devolve uma tabela. Funções pequenas são fáceis de ler, de testar sozinhas e de trocar quando uma regra muda. As ferramentas são as dos capítulos anteriores, e as funções `ler_datas`, do Capítulo 7, e `chave`, do Capítulo 9, voltam sem mudança:
+
+```{.python .executar}
+def chave(coluna):
+    return (coluna.str.strip().str.lower()
+                  .str.replace(r"\s+", " ", regex=True)
+                  .str.normalize("NFKD").str.encode("ascii", "ignore").str.decode("ascii"))
+
+def ler_datas(coluna):
+    internacionais = pd.to_datetime(coluna, format="%Y-%m-%d", errors="coerce")
+    texto_br = coluna.str.replace(".", "/").str.replace("-", "/")
+    brasileiras = pd.to_datetime(texto_br, format="%d/%m/%Y", errors="coerce")
+    return internacionais.fillna(brasileiras)
+```
+
+```{.python .executar}
+def arrumar_colunas(df):
+    df = df.rename(columns={" Atleta ": "atleta", "Data do Treino": "data", "Posição": "posicao",
+                            "Nota (0 a 10)": "nota", "Minutos": "minutos"})
+    return df[["atleta", "data", "posicao", "nota", "minutos"]]
+
+def arrumar_texto(df):
+    df["atleta"] = df["atleta"].str.strip().str.replace(r"\s+", " ", regex=True)
+    return df.dropna(subset=["atleta"])
+
+def arrumar_tipos(df):
+    df["data"] = ler_datas(df["data"])
+    df["nota"] = pd.to_numeric(df["nota"].str.replace(",", "."), errors="coerce")
+    return df
+
+POSICOES = {"goleiro": "goleiro", "zagueiro": "zagueiro", "zag.": "zagueiro",
+            "lateral": "lateral", "lat.": "lateral", "meia": "meia", "meio-campo": "meia",
+            "atacante": "atacante", "atac.": "atacante"}
+
+def arrumar_categorias(df):
+    df["posicao"] = chave(df["posicao"]).map(POSICOES)
+    return df
+
+def arrumar_impossiveis(df):
+    df["nota"] = df["nota"].mask(~df["nota"].between(0, 10))
+    df["minutos"] = df["minutos"].clip(0, 90)
+    return df
+
+def arrumar_duplicatas(df):
+    df = df.drop_duplicates()
+    return df.drop_duplicates(subset=["atleta", "data"], keep="last")
+```
+
+Repare em três detalhes que vêm direto das regras. Na nota, o `errors="coerce"` transforma o traço em `NaN`, e não em zero, porque a regra diz que quem faltou não tem nota. Em `arrumar_texto`, o `dropna` vem depois do `strip`, e os nomes vazios do arquivo já chegam como `NaN` pela leitura. E em `arrumar_duplicatas`, o `keep="last"` depende da ordem do arquivo, que é a ordem em que as linhas foram lançadas: a correção vem depois da nota original.
+
+## A limpeza inteira numa função
+
+O método `pipe` passa a tabela para uma função e devolve o que ela devolver. Encadeado, ele deixa a limpeza inteira legível de cima para baixo, na ordem das etapas:
+
+```{.python .executar}
+def limpar(df):
+    return (df.pipe(arrumar_colunas)
+              .pipe(arrumar_texto)
+              .pipe(arrumar_tipos)
+              .pipe(arrumar_categorias)
+              .pipe(arrumar_impossiveis)
+              .pipe(arrumar_duplicatas)
+              .reset_index(drop=True))
+```
+
+```{.python .resultado linhas="10"}
+avaliacoes = limpar(bruto)
+avaliacoes
+```
+
+O `reset_index(drop=True)` renumera o índice a partir de 0 e descarta o índice antigo, cheio de buracos depois das remoções. Escrever `df.pipe(f).pipe(g)` é o mesmo que `g(f(df))`, mas na ordem em que as coisas acontecem.
+
+::: erro-comum
+Esquecer o `return` numa das funções. Sem ele, a função devolve `None`, e o erro só aparece na etapa seguinte, longe da causa:
+
+```{.python .resultado}
+def arrumar_texto_sem_return(df):
+    df["atleta"] = df["atleta"].str.strip()
+    df = df.dropna(subset=["atleta"])
+
+(bruto.pipe(arrumar_colunas)
+      .pipe(arrumar_texto_sem_return)
+      .pipe(arrumar_tipos))
+```
+
+A mensagem diz que `None` não tem o método `pipe`: a função sem `return` devolveu `None`, e o encadeamento tentou continuar a partir dele. Quando aparecer um erro com `NoneType` numa sequência de funções, procure o `return` que falta na função anterior.
+:::
+
+## Conferir com `assert`
+
+Uma tabela limpa precisa cumprir as regras. Em vez de conferir com os olhos, escreva cada regra como uma condição e use o `assert` do Python: se a condição for verdadeira, nada acontece; se for falsa, o programa para com um `AssertionError` e a mensagem que você escreveu. O método `isin`, que aparece numa das condições, diz se cada valor está numa lista:
+
+```{.python .executar}
+def conferir(df):
+    assert list(df.columns) == ["atleta", "data", "posicao", "nota", "minutos"], "colunas"
+    assert df["atleta"].notna().all(), "atleta vazio"
+    assert pd.api.types.is_datetime64_any_dtype(df["data"]), "data não é data"
+    assert df["data"].notna().all(), "data que não foi convertida"
+    assert (df["data"].dt.dayofweek == 3).all(), "treino fora de quinta-feira"
+    assert df["posicao"].isin(["goleiro", "zagueiro", "lateral", "meia", "atacante"]).all(), "posição"
+    assert df["nota"].dropna().between(0, 10).all(), "nota fora da faixa"
+    assert df["minutos"].between(0, 90).all(), "minutos fora da faixa"
+    assert not df.duplicated(subset=["atleta", "data"]).any(), "duplicata"
+```
+
+```{.python .resultado}
+conferir(avaliacoes)
+print("tabela conferida")
+```
+
+Nenhuma mensagem de erro: a tabela cumpre todas as regras. Para ver o `assert` funcionando, confira uma limpeza feita do jeito que o Capítulo 7 desaconselha, com as datas convertidas por `format="mixed"` e `dayfirst=True`:
+
+```{.python .resultado}
+errada = bruto.pipe(arrumar_colunas).pipe(arrumar_texto)
+datas_texto = errada["data"]
+errada = arrumar_tipos(errada)
+errada["data"] = pd.to_datetime(datas_texto, format="mixed", dayfirst=True)
+errada = (errada.pipe(arrumar_categorias)
+                .pipe(arrumar_impossiveis)
+                .pipe(arrumar_duplicatas))
+conferir(errada)
+```
+
+Todas as etapas rodaram sem erro, e a tabela parece limpa. Mas a conversão errada transformou `2026-09-10` em 9 de outubro e `2026-10-01` em 10 de janeiro, e nenhum dos dois dias é uma quinta-feira. A conferência do dia da semana, a mesma ideia do Capítulo 7, parou a limpeza. O `assert` não diz qual etapa errou, mas diz que alguma errou, antes de a tabela chegar à comissão técnica.
+
+Os `assert` são a conferência automática do princípio deste livro. O jogo Faxineiro de Dados faz o mesmo com o seu código: ele compara o resultado com o que as regras exigem, numa tabela que você vê e noutra que você não vê.
+
+## Regra, não remendo
+
+O teste final de uma limpeza é aplicá-la a outro arquivo, sem mudar nada. O arquivo `promovidos-2.csv` tem as avaliações de agosto, com outros atletas e com os mesmos tipos de problema em outras linhas:
+
+```{.python .resultado linhas="8"}
+agosto = limpar(pd.read_csv("promovidos-2.csv"))
+conferir(agosto)
+agosto
+```
+
+A função limpou e conferiu o segundo arquivo sem nenhuma mudança. Isso só foi possível porque nenhuma etapa dependia de uma linha específica: nenhum `drop(3)`, nenhum "o Davi está na linha 29", nenhuma data digitada à mão. Cada etapa diz o que é um dado correto, e vale para qualquer arquivo que siga as mesmas regras. Se um arquivo novo trouxer um problema novo, como uma posição abreviada de um jeito que o dicionário não conhece, a conferência vai parar a limpeza e mostrar onde está o problema.
+
+## A decisão
+
+Com a tabela limpa e conferida, a escolha do Seu Valdir é um filtro e uma ordenação:
+
+```{.python .resultado}
+ultimo = avaliacoes[avaliacoes["data"] == avaliacoes["data"].max()]
+aptos = ultimo[ultimo["minutos"] >= 60]
+aptos.sort_values("nota", ascending=False).head(3)
+```
+
+O `ascending=False` ordena do maior para o menor, e o `head(3)` pega os três primeiros. A Gabriela Costa, o Kaique Almeida e a Gabriela Lima vão para o banco da final.
+
+Cada regra pesou nessa escolha. Sem a regra das datas, o treino mais recente da tabela seria um falso 9 de outubro, com uma única avaliação, a do Kaique no primeiro treino, e a Gabriela Lima, com a nota do último treino escrita `2026-10-01`, iria parar em janeiro. Sem a regra das notas impossíveis, o Davi Lima entraria com 75. Sem a regra das correções, o Rafael Nunes entraria com o 7,5 que o avaliador corrigiu para 6,5. Uma limpeza com uma regra a menos teria escolhido outro banco para a final.
+
+::: ia
+Peça a uma IA generativa a limpeza completa de `promovidos.csv`, colando as regras da comissão e algumas linhas do arquivo. A resposta costuma vir numa função só, longa, que funciona no arquivo de setembro. Teste-a com `promovidos-2.csv` e com a função `conferir` deste capítulo. É comum a função da IA falhar em algum `assert`: nas datas `aaaa-mm-dd`, numa abreviação de posição que não estava nas linhas coladas ou no traço da nota convertido em zero. A IA escreve a limpeza depressa; a conferência, escrita por você a partir das regras, é o que diz se ela está certa.
+:::
+
+## Exercícios
+
+Os exercícios usam o arquivo `scout_ipe.csv`, com o scout do Ipê Roxo nos quatro últimos jogos, anotado pelos olheiros do Tamanduá para preparar a final. O Exercício 12.3 usa também o arquivo `scout_ipe-2.csv`, com os jogos de agosto. As regras dos olheiros são estas:
+
+::: regra
+As colunas finais são `jogador`, `data`, `posicao`, `gols`, `finalizacoes` e `minutos`. O nome do jogador fica sem espaços sobrando, e uma linha sem jogador é removida. As datas seguem as mesmas regras das avaliações, e os jogos são sempre aos domingos. As posições oficiais são goleiro, zagueiro, lateral, meia e atacante. Ninguém marca mais gols do que finalizou: uma linha assim é um erro de anotação e é removida. O jogo dura 90 minutos, e os minutos ficam entre 0 e 90. Cópias exatas são removidas.
+:::
+
+::: {.exercicio nivel="2"}
+Explore `scout_ipe.csv` e monte a lista de suspeitas, coluna por coluna. Depois, escreva a ordem das etapas da limpeza e justifique por que as linhas sem jogador precisam sair antes da conferência das posições.
+:::
+
+::: {.exercicio nivel="2"}
+Escreva uma função `conferir_scout(df)` com um `assert` para cada regra dos olheiros. Aplique-a ao arquivo do jeito que ele foi lido e veja qual `assert` falha primeiro.
+:::
+
+::: {.exercicio nivel="3"}
+Escreva as funções da limpeza e uma função `limpar_scout(df)` que as encadeie com `pipe`. Aplique-a, sem mudar nada, a `scout_ipe.csv` e a `scout_ipe-2.csv`, e confira os dois resultados com `conferir_scout`.
+:::
+
+::: {.exercicio nivel="3"}
+A comissão quer saber quais são os três jogadores do Ipê Roxo que mais marcaram gols no último jogo, com as finalizações como desempate. Responda com a tabela limpa. Depois, refaça a resposta sem a regra dos gols maiores do que as finalizações e sem a remoção das cópias, uma de cada vez, e explique o que muda.
+:::
+
+::: {.missao missoes="Fase 12"}
+No Faxineiro de Dados, jogue a fase 12 do Tamanduá F.C., a grande final contra o Ipê Roxo. A planilha da final tem os problemas de todas as fases anteriores. Planeje a ordem das etapas antes de escrever o código, e lembre que o jogo confere a sua limpeza também na tabela escondida: só uma limpeza feita de regras passa nas duas.
+:::
+
+![A fase 12 do Faxineiro de Dados.](../figuras/capturas/cap12-fase12.png){width=100%}
+
+## Resumo
+
+- Uma limpeza completa começa pela exploração e pela lista de suspeitas, e não pelo código.
+- A ordem das etapas importa: colunas, texto, tipos, categorias, impossíveis e duplicatas. Uma etapa nunca deve depender de outra que vem depois dela.
+- Uma função pequena para cada regra deixa a limpeza legível e fácil de mudar; o `pipe` encadeia as funções na ordem em que elas acontecem.
+- Toda função de limpeza precisa de `return`; sem ele, a etapa seguinte recebe `None`.
+- O `assert` transforma cada regra numa conferência automática, que para a limpeza quando algo dá errado.
+- O teste final é aplicar a mesma função a outro arquivo, sem mudar nada: regra, não remendo.
+
+O que mudou: no começo do livro, em último lugar na Copa, o Tamanduá decidia no feeling e com planilhas que não somavam, datavam errado e contavam a mesma pessoa duas vezes. Na final, o banco foi escolhido com uma tabela limpa, conferida e reproduzível. A Gabriela Costa entrou no segundo tempo, deu o passe para o gol da virada, e o Tamanduá F.C. é campeão da Copa do Planalto.
+
+No próximo volume, você deixa o Tamanduá e vira o cientista de dados do seu próprio clube, na Liga da turma. A limpeza fica como ponto de partida; o assunto passa a ser o que os dados limpos dizem.

@@ -712,13 +712,126 @@ def planilha_patrocinio():
     gerar(113, empresas2, "planilha_patrocinio-2.csv", ordem2)
 
 
+def nota_texto(v):
+    return f"{v:.1f}".replace(".", ",").replace(",0", "")
+
+
+def promovidos():
+    """Capítulo 12: avaliações dos jovens da base nos treinos com o profissional, antes da final.
+    Todos os problemas do livro juntos: colunas com nomes ruins e um índice salvo, uma coluna
+    constante, atletas com espaços sobrando, linhas sem atleta, datas em quatro formatos (a do último
+    treino, 2026-10-01, também no formato aaaa-mm-dd), posições escritas de vários jeitos, notas com
+    vírgula, "-" para quem faltou e uma nota sem a vírgula (75), minutos acima do máximo,
+    cópias exatas e notas corrigidas depois (vale a última linha de cada atleta e treino)."""
+    import pandas as pd
+    treinos = [date(2026, 9, 10), date(2026, 9, 17), date(2026, 9, 24), date(2026, 10, 1)]
+    atletas = [("Gabriela Costa", "meia"), ("Pietra Pereira", "lateral"), ("Gabriela Lima", "atacante"),
+               ("Kaique Almeida", "atacante"), ("Davi Lima", "zagueiro"), ("Rafael Nunes", "meia"),
+               ("Lívia Rocha", "lateral")]
+    pos_var = {"meia": ["meia", "Meia", "MEIA ", "Meio-campo"], "lateral": ["lateral", "Lateral", "Lat."],
+               "atacante": ["atacante", "Atacante", "Atac.", "ATACANTE"], "zagueiro": ["zagueiro", "Zagueiro", "Zag."]}
+    ultimo = {"Gabriela Costa": (8.5, 90), "Pietra Pereira": (7.0, 90), "Gabriela Lima": (8.0, 75),
+              "Kaique Almeida": (8.2, 100), "Davi Lima": ("75", 90), "Rafael Nunes": (7.5, 90),
+              "Lívia Rocha": (7.8, 45)}
+
+    def gerar(semente, atletas, ultimo, treinos, formato_ultimo, copias, corrigir, sem_atleta, faltas):
+        rnd = random.Random(semente)
+        formatos = ["barra", "hifen", "ponto", "iso"]
+        linhas = []
+        for t, dia in enumerate(treinos):
+            for nome, pos in atletas:
+                if t == len(treinos) - 1:
+                    nota, minutos = ultimo[nome]
+                    fmt = formato_ultimo.get(nome, "barra")
+                else:
+                    nota, minutos = round(rnd.uniform(5.5, 8.5), 1), rnd.choice([45, 60, 75, 90])
+                    fmt = rnd.choice(formatos)
+                nota_txt = nota if isinstance(nota, str) else nota_texto(nota)
+                if (nome, t) in faltas:
+                    nota_txt, minutos = "-", 0
+                atleta_txt = sujar_espacos(rnd, nome, MAX_NOME) if rnd.random() < 0.3 else nome
+                linhas.append([atleta_txt, data_em(dia, fmt), rnd.choice(pos_var[pos]), nota_txt, minutos, "Comissão técnica", ""])
+        for nome, t, nova in corrigir:  # nota corrigida pelo avaliador: linha nova, mais tarde no arquivo
+            dia = treinos[t]
+            pos = dict(atletas)[nome]
+            minutos = ultimo[nome][1] if t == len(treinos) - 1 else 90
+            linhas.append([nome, data_em(dia, "barra"), pos, nota_texto(nova), minutos, "Comissão técnica", ""])
+        for k in sem_atleta:
+            linhas.insert(k, ["", data_em(treinos[1], "barra"), "goleiro", "6", 90, "Comissão técnica", ""])
+        for k in copias:
+            linhas.insert(k + 1, list(linhas[k]))
+        return pd.DataFrame(linhas, columns=[" Atleta ", "Data do Treino", "Posição", "Nota (0 a 10)",
+                                             "Minutos", "Avaliador", "Obs."])
+    df = gerar(12, atletas, ultimo, treinos,
+               {"Gabriela Lima": "iso", "Kaique Almeida": "iso", "Gabriela Costa": "hifen"},
+               copias=(4, 19), corrigir=[("Rafael Nunes", 3, 6.5)], sem_atleta=(9, 16),
+               faltas={("Lívia Rocha", 1), ("Davi Lima", 0)})
+    df.to_csv(PASTA / "promovidos.csv")
+    print(f"promovidos.csv: {len(df)} linhas")
+    # segundo arquivo: a avaliação de agosto, com outros atletas e os problemas em outras linhas
+    treinos2 = [date(2026, 8, 6), date(2026, 8, 13), date(2026, 8, 20), date(2026, 8, 27)]
+    atletas2 = [("Heitor Gomes", "zagueiro"), ("Sofia Lima", "meia"), ("Caio Rocha", "atacante"),
+                ("Nina Costa", "lateral"), ("Enzo Alves", "meia")]
+    ultimo2 = {"Heitor Gomes": (7.1, 90), "Sofia Lima": ("81", 90), "Caio Rocha": (8.4, 110),
+               "Nina Costa": (7.9, 90), "Enzo Alves": (6.8, 30)}
+    df2 = gerar(13, atletas2, ultimo2, treinos2, {"Nina Costa": "iso", "Caio Rocha": "ponto"},
+                copias=(2, 11), corrigir=[("Heitor Gomes", 3, 8.0)], sem_atleta=(6,),
+                faltas={("Sofia Lima", 2)})
+    df2.to_csv(PASTA / "promovidos-2.csv")
+    print(f"promovidos-2.csv: {len(df2)} linhas")
+
+
+def scout_ipe():
+    """Capítulo 12 (exercícios): scout do Ipê Roxo nos últimos quatro jogos, anotado por dois olheiros.
+    Problemas: índice salvo, coluna constante, jogador com espaços, linhas sem jogador, datas em
+    quatro formatos, posições abreviadas, gols maiores do que finalizações, minutos acima de 90
+    e cópias exatas."""
+    import pandas as pd
+    pos_var = {"atacante": ["atacante", "Atac.", "ATACANTE"], "meia": ["meia", "Meia", "Meio-campo"],
+               "lateral": ["lateral", "Lat."], "zagueiro": ["zagueiro", "Zag."]}
+
+    def gerar(semente, jogadores, jogos, impossiveis, acima, copias, sem_jogador):
+        rnd = random.Random(semente)
+        formatos = ["barra", "hifen", "ponto", "iso"]
+        linhas = []
+        for g, dia in enumerate(jogos):
+            for nome, pos in jogadores:
+                fin = rnd.randint(0, 5)
+                gols = rnd.randint(0, min(fin, 2))
+                minutos = rnd.choice([60, 75, 90])
+                if (nome, g) in impossiveis:
+                    gols = fin + rnd.choice([2, 3])
+                if (nome, g) in acima:
+                    minutos = rnd.choice([97, 105])
+                nome_txt = sujar_espacos(rnd, nome, MAX_NOME) if rnd.random() < 0.3 else nome
+                linhas.append([nome_txt, data_em(dia, rnd.choice(formatos)), rnd.choice(pos_var[pos]),
+                               gols, fin, minutos, "olheiros"])
+        for k in sem_jogador:
+            linhas.insert(k, ["", data_em(jogos[0], "barra"), "", 0, 0, 0, "olheiros"])
+        for k in copias:
+            linhas.insert(k + 1, list(linhas[k]))
+        return pd.DataFrame(linhas, columns=["Jogador ", "Data do Jogo", "Posição", "Gols", "Finalizações",
+                                             "Minutos", "Fonte"])
+    jogadores = [("Bruno Lima", "atacante"), ("Thiago Rocha", "atacante"), ("Caio Mendes", "meia"),
+                 ("Enzo Gomes", "meia"), ("Davi Nunes", "lateral"), ("Miguel Costa", "zagueiro")]
+    jogos = [date(2026, 9, 6), date(2026, 9, 13), date(2026, 9, 20), date(2026, 9, 27)]
+    gerar(121, jogadores, jogos, {("Caio Mendes", 3), ("Davi Nunes", 1)}, {("Bruno Lima", 3), ("Enzo Gomes", 0)},
+          (3, 15), (8,)).to_csv(PASTA / "scout_ipe.csv")
+    jogadores2 = [("Rafael Souza", "atacante"), ("Heitor Lima", "meia"), ("Arthur Costa", "meia"),
+                  ("Felipe Rocha", "lateral"), ("Gustavo Alves", "zagueiro")]
+    jogos2 = [date(2026, 8, 2), date(2026, 8, 9), date(2026, 8, 16), date(2026, 8, 23)]
+    gerar(122, jogadores2, jogos2, {("Heitor Lima", 2)}, {("Rafael Souza", 1), ("Arthur Costa", 3)},
+          (5,), (3, 12)).to_csv(PASTA / "scout_ipe-2.csv")
+    print("scout_ipe.csv e scout_ipe-2.csv")
+
+
 def conferir():
     """Confere os limites de tamanho de nomes e bairros em todos os arquivos de dados."""
     problemas = []
     for arquivo in sorted(PASTA.glob("*.csv")):
         with open(arquivo, encoding="utf-8") as f:
             for linha in csv.DictReader(f):
-                for coluna, limite in (("bairro", MAX_BAIRRO), ("nome", MAX_NOME), ("atleta", MAX_NOME), ("candidato", MAX_NOME), ("cliente", MAX_NOME), ("aluno", MAX_NOME), ("Nome Completo", MAX_NOME)):
+                for coluna, limite in (("bairro", MAX_BAIRRO), ("nome", MAX_NOME), ("atleta", MAX_NOME), ("candidato", MAX_NOME), ("cliente", MAX_NOME), ("aluno", MAX_NOME), ("Nome Completo", MAX_NOME), (" Atleta ", MAX_NOME), ("Jogador ", MAX_NOME)):
                     valor = linha.get(coluna)
                     if valor and len(valor) > limite:
                         problemas.append(f"{arquivo.name}: {coluna} {valor!r} ({len(valor)})")
@@ -749,4 +862,6 @@ if __name__ == "__main__":
     vendas_cantina()
     planilha_federacao_base()
     planilha_patrocinio()
+    promovidos()
+    scout_ipe()
     conferir()

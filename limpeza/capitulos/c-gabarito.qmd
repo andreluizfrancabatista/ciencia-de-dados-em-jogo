@@ -712,3 +712,123 @@ print(dois.columns.tolist())
 
 A função encontra as colunas pelo nome, e não pela posição, e termina com a lista das colunas que ficam. Por isso a ordem do arquivo não importa, e as colunas inúteis saem sem precisar ser citadas: elas simplesmente não estão na lista.
 :::
+
+## Capítulo 12
+
+```{.python .oculto}
+def chave(coluna):
+    return (coluna.str.strip().str.lower()
+                  .str.replace(r"\s+", " ", regex=True)
+                  .str.normalize("NFKD").str.encode("ascii", "ignore").str.decode("ascii"))
+
+def ler_datas(coluna):
+    internacionais = pd.to_datetime(coluna, format="%Y-%m-%d", errors="coerce")
+    texto_br = coluna.str.replace(".", "/").str.replace("-", "/")
+    brasileiras = pd.to_datetime(texto_br, format="%d/%m/%Y", errors="coerce")
+    return internacionais.fillna(brasileiras)
+
+POSICOES = {"goleiro": "goleiro", "zagueiro": "zagueiro", "zag.": "zagueiro",
+            "lateral": "lateral", "lat.": "lateral", "meia": "meia", "meio-campo": "meia",
+            "atacante": "atacante", "atac.": "atacante"}
+```
+
+::: {.resposta exercicio="12.1"}
+```{.python .resultado}
+scout = pd.read_csv("scout_ipe.csv")
+scout.dtypes
+```
+
+```{.python .resultado}
+scout["Posição"].value_counts(dropna=False)
+```
+
+A lista de suspeitas: a coluna `Unnamed: 0` é um índice salvo; `Jogador ` tem um espaço no nome e nomes com espaços sobrando; `Fonte` é constante; há uma linha sem jogador; as datas estão em quatro formatos; as posições têm maiúsculas, abreviações e `Meio-campo`; o `describe` mostra minutos acima de 90; e um filtro `scout["Gols"] > scout["Finalizações"]` mostra as linhas impossíveis. Cópias exatas aparecem com `scout.duplicated().sum()`.
+
+A ordem: colunas, texto (com a remoção das linhas sem jogador), datas, posições, impossíveis e cópias. A linha sem jogador também não tem posição: se ela ainda estivesse na tabela na hora das posições, o `map` daria `NaN` para ela, e a conferência das posições falharia por um problema que não é de posição. Remover primeiro o que não pertence aos dados é a regra do Capítulo 3.
+:::
+
+::: {.resposta exercicio="12.2"}
+```{.python .executar}
+def conferir_scout(df):
+    assert list(df.columns) == ["jogador", "data", "posicao", "gols", "finalizacoes", "minutos"], "colunas"
+    assert df["jogador"].notna().all(), "jogador vazio"
+    assert pd.api.types.is_datetime64_any_dtype(df["data"]), "data não é data"
+    assert (df["data"].dt.dayofweek == 6).all(), "jogo fora de domingo"
+    assert df["posicao"].isin(["goleiro", "zagueiro", "lateral", "meia", "atacante"]).all(), "posição"
+    assert (df["gols"] <= df["finalizacoes"]).all(), "mais gols do que finalizações"
+    assert df["minutos"].between(0, 90).all(), "minutos fora da faixa"
+    assert not df.duplicated().any(), "cópia"
+```
+
+```{.python .resultado}
+conferir_scout(scout)
+```
+
+O primeiro `assert` a falhar é o das colunas, porque os nomes ainda são os do arquivo. Os `assert` são conferidos na ordem em que foram escritos, e o primeiro que falha interrompe a função.
+:::
+
+::: {.resposta exercicio="12.3"}
+```{.python .executar}
+def scout_colunas(df):
+    df = df.rename(columns={"Jogador ": "jogador", "Data do Jogo": "data", "Posição": "posicao",
+                            "Gols": "gols", "Finalizações": "finalizacoes", "Minutos": "minutos"})
+    return df[["jogador", "data", "posicao", "gols", "finalizacoes", "minutos"]]
+
+def scout_texto(df):
+    df["jogador"] = df["jogador"].str.strip().str.replace(r"\s+", " ", regex=True)
+    return df.dropna(subset=["jogador"])
+
+def scout_tipos(df):
+    df["data"] = ler_datas(df["data"])
+    return df
+
+def scout_categorias(df):
+    df["posicao"] = chave(df["posicao"]).map(POSICOES)
+    return df
+
+def scout_impossiveis(df):
+    df = df[df["gols"] <= df["finalizacoes"]]
+    df["minutos"] = df["minutos"].clip(0, 90)
+    return df
+
+def limpar_scout(df):
+    return (df.pipe(scout_colunas).pipe(scout_texto).pipe(scout_tipos)
+              .pipe(scout_categorias).pipe(scout_impossiveis)
+              .drop_duplicates().reset_index(drop=True))
+```
+
+```{.python .resultado}
+for arquivo in ["scout_ipe.csv", "scout_ipe-2.csv"]:
+    limpo = limpar_scout(pd.read_csv(arquivo))
+    conferir_scout(limpo)
+    print(arquivo, "| linhas:", len(limpo), "| conferido")
+```
+
+O dicionário de posições é o mesmo das avaliações: as abreviações dos olheiros são as mesmas da comissão técnica. Se aparecesse uma abreviação nova, a conferência das posições pararia a limpeza.
+:::
+
+::: {.resposta exercicio="12.4"}
+```{.python .executar}
+def mais_gols(df):
+    ultimo = df[df["data"] == df["data"].max()]
+    ordem = ultimo.sort_values(["gols", "finalizacoes"], ascending=False)
+    return ordem.head(3)[["jogador", "gols", "finalizacoes"]]
+```
+
+```{.python .resultado}
+limpo = limpar_scout(pd.read_csv("scout_ipe.csv"))
+mais_gols(limpo)
+```
+
+O `sort_values` com uma lista ordena pela primeira coluna e, nos empates, pela segunda. Com a tabela limpa, Thiago Rocha e Davi Nunes marcaram dois gols cada, e Bruno Lima, um. Sem a regra dos gols, a linha impossível do último jogo volta para a tabela:
+
+```{.python .resultado}
+sem_gols = (pd.read_csv("scout_ipe.csv").pipe(scout_colunas).pipe(scout_texto)
+            .pipe(scout_tipos).pipe(scout_categorias).drop_duplicates())
+mais_gols(sem_gols)
+```
+
+O Caio Mendes aparece como o maior goleador do último jogo, com 4 gols em 1 finalização, e o Bruno Lima sai da lista. A comissão prepararia a marcação para o jogador errado.
+
+Sem a remoção das cópias, o resultado do último jogo não muda, porque nenhuma cópia exata é do último jogo; mas a soma de gols do mês contaria duas vezes as linhas copiadas. Uma regra pode não mudar uma decisão e mudar outra: por isso a limpeza aplica todas as regras, e não só as que mudam a pergunta de hoje.
+:::

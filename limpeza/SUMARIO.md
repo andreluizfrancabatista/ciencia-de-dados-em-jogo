@@ -42,6 +42,7 @@ CSVs gerados por `ferramentas/gerar_dados.py`, com semente fixa, para que os res
 | `planilha_federacao_base.csv` | categorias de base | colunas com nomes ruins, `Unnamed: 7`, colunas redundantes | 11 |
 | `planilha_patrocinio.csv` | patrocínio | idem | 11 (exercícios) |
 | `promovidos.csv` e `promovidos-2.csv` | categorias de base | todos os problemas juntos | 12 |
+| `scout_ipe.csv` e `scout_ipe-2.csv` | scout do adversário | todos os problemas juntos | 12 (exercícios) |
 
 ## Pré-textuais e partes iniciais
 
@@ -261,7 +262,7 @@ CSVs gerados por `ferramentas/gerar_dados.py`, com semente fixa, para que os res
   7. A decisão: os três que sobem.
 - **Blocos**: Regra de negócio (todas as regras da planilha, num quadro); Erro comum (limpar a cópia e esquecer de devolver o resultado da função); Pare e pense (antes, durante e depois): o ciclo completo.
 - **IA na prática**: pedir a uma IA a função de limpeza completa e usar o segundo arquivo e os `assert` para descobrir onde ela falha.
-- **Exercícios** (4, `promovidos.csv` e `promovidos-2.csv`): ordenar as etapas (2); escrever os `assert` (2); a função completa (3); explicar o que muda na decisão se uma regra for ignorada (3).
+- **Exercícios** (4, `scout_ipe.csv` e `scout_ipe-2.csv`, o scout do Ipê Roxo): lista de suspeitas e ordem das etapas (2); os `assert` (2); a função completa com `pipe` (3); o que muda na decisão se uma regra for ignorada (3).
 - **Missão no jogo**: fase 12, a final. Captura: `cap12-fase12.png` e `cap12-campeao.png`.
 - **Resumo**: o que mudou na campanha, do último lugar ao título; o próximo passo (vol. 2: o seu clube na Liga da turma).
 

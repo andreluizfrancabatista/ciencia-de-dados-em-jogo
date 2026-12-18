@@ -1,0 +1,241 @@
+# A balança do goleiro: remover, preencher ou marcar? {#sec-cap4}
+
+::: abertura
+**Dona Celeste:** Desde que o ingresso subiu para 15 reais, o estádio esvaziou. A diretoria quer voltar para 10 antes da rodada 10.
+
+**Seu Valdir:** Esvaziou nada. Contra o Ipê Roxo, na rodada 9, tinha gente até no barranco.
+
+**Você:** A planilha de público pode resolver essa discussão. Só que a catraca eletrônica quebrou em três jogos, e o preço quase nunca foi anotado. Cada vazio vai pedir uma decisão diferente.
+:::
+
+No Capítulo 3, cada valor ausente tinha um significado claro, e o tratamento saía da regra de negócio. Neste capítulo, o mesmo vazio admite mais de uma resposta defensável: remover, preencher ou marcar. A escolha depende do uso que será feito dos dados. Quando as linhas têm uma ordem, como jogos, semanas ou viagens, aparecem também três métodos novos, que preenchem um vazio olhando para os vizinhos: `ffill`, `bfill` e `interpolate`.
+
+Ao fim deste capítulo, você vai saber:
+
+- comparar as estratégias de remover, preencher e marcar valores ausentes;
+- repetir o valor anterior ou o seguinte com `ffill` e `bfill`;
+- estimar valores entre vizinhos com `interpolate`;
+- marcar os valores estimados numa coluna booleana;
+- calcular a diferença entre linhas seguidas com `diff`;
+- escolher uma estratégia pelo uso dos dados e prever a consequência da escolha.
+
+## O mesmo vazio, várias decisões
+
+O arquivo `publico.csv` tem os jogos do Tamanduá em casa: os nove da Copa de 2025 e os cinco de 2026, até a rodada 9.
+
+```{.python .executar}
+import pandas as pd
+
+publico = pd.read_csv("publico.csv")
+```
+
+```{.python .resultado linhas="14"}
+publico
+```
+
+Há dois tipos de vazio. Na coluna `publico`, são os três jogos em que a catraca quebrou, um deles o primeiro da tabela. Na coluna `preco_ingresso`, o vazio quase não tem exceção: o preço só foi anotado nos jogos em que mudou. A secretária do clube confirma:
+
+::: regra
+O preço do ingresso é anotado só no jogo em que muda; um preço vazio é igual ao do jogo anterior. Um público vazio significa que a catraca não contou ninguém naquele jogo, e não que o estádio estava vazio.
+:::
+
+Para o público, existem três decisões possíveis, e cada uma conta uma história diferente:
+
+- **remover** os jogos sem público: só sobra o que foi medido, mas a sequência ganha buracos;
+- **preencher** os vazios com uma estimativa: a sequência fica completa, mas parte dos números foi inventada;
+- **marcar** os vazios numa coluna nova e mantê-los: nada é inventado, mas as contas precisam lidar com o vazio.
+
+Nenhuma delas está certa ou errada sozinha. O que decide é a pergunta que os dados vão responder. Aqui, são duas: o público médio caiu de 2025 para 2026? E qual é a tendência do público ao longo dos jogos?
+
+## Remover: a média resiste, a sequência quebra
+
+Para a primeira pergunta, remover funciona bem. A média de cada temporada é calculada só com os jogos em que a catraca funcionou. Na verdade, o `mean` já ignora os valores ausentes, como você viu no Capítulo 3, mas remover deixa a escolha explícita:
+
+```{.python .resultado}
+medidos = publico.dropna(subset=["publico"])
+print("2025:", medidos[medidos["temporada"] == 2025]["publico"].mean())
+print("2026:", medidos[medidos["temporada"] == 2026]["publico"].mean())
+```
+
+O público médio caiu cerca de 200 pessoas. Remover funciona aqui porque a catraca quebrou em jogos quaisquer, sem relação com o tamanho do público. Se a catraca quebrasse justamente nos jogos mais cheios, por excesso de uso, remover esses jogos puxaria a média para baixo, e a conclusão seria falsa.
+
+Para a segunda pergunta, remover atrapalha. A tendência é a variação de um jogo para o seguinte, e o método `diff` calcula exatamente isso: o valor de cada linha menos o valor da linha anterior.
+
+```{.python .resultado linhas="12"}
+medidos["publico"].diff()
+```
+
+Sem os jogos removidos, o `diff` compara jogos que não são vizinhos: a linha 6 compara a rodada 13 com a rodada 9, porque a rodada 11 sumiu. A variação de 30 pessoas parece ter acontecido em um jogo, e aconteceu em dois.
+
+## Repetir o vizinho: `ffill` e `bfill`
+
+O método `ffill` (de *forward fill*, preencher para a frente) troca cada vazio pelo último valor preenchido antes dele. É exatamente a regra do preço do ingresso:
+
+```{.python .resultado}
+publico["preco_ingresso"] = publico["preco_ingresso"].ffill()
+publico["preco_ingresso"].value_counts()
+```
+
+Os nove jogos de 2025 ficaram com 10 reais, e os cinco de 2026, com 15. O `ffill` acerta aqui porque o preço só muda de vez em quando, e quem preencheu a planilha seguiu a convenção de não repetir o valor.
+
+O método `bfill` (de *backward fill*, preencher para trás) faz o contrário: troca cada vazio pelo próximo valor preenchido depois dele. Os dois aceitam o argumento `limit`, que diz quantos vazios seguidos podem ser preenchidos; os outros continuam vazios.
+
+| Forma | O que faz |
+|---|---|
+| `s.ffill()` | repete o último valor anterior em cada vazio |
+| `s.bfill()` | usa o próximo valor seguinte em cada vazio |
+| `s.ffill(limit=1)` | preenche só o primeiro vazio de cada sequência de vazios |
+| `df.ffill()` | aplica o `ffill` em todas as colunas da tabela |
+
+O `ffill` não preenche um vazio na primeira linha, porque não existe valor antes dele. Do mesmo jeito, o `bfill` não preenche um vazio na última linha.
+
+E no público? Veja o que o `ffill` faz com a sequência:
+
+```{.python .resultado linhas="14"}
+publico["publico"].ffill().diff()
+```
+
+Onde havia um vazio, a variação ficou zero: a rodada 11 de 2025 recebeu o público da rodada 9, e a rodada 5 de 2026 recebeu o da rodada 3. Duas variações inventadas, ambas iguais a zero, sugerem um público estável que ninguém mediu. O primeiro jogo continuou vazio. O `ffill` mente quando a medida muda a cada linha, porque ele afirma que nada mudou.
+
+::: erro-comum
+Usar `fillna(method="ffill")`. Esse jeito de escrever aparece em muitos tutoriais e em respostas de IA, porque funcionava nas versões antigas do pandas. No pandas 3, ele foi removido:
+
+```{.python .resultado}
+publico["publico"].fillna(method="ffill")
+```
+
+A mensagem diz que o `fillna` não aceita mais o argumento `method`. Use os métodos `ffill()` e `bfill()` diretamente.
+:::
+
+## Interpolar: estimar entre os vizinhos
+
+O método `interpolate` estima cada vazio a partir dos valores antes e depois dele. Na forma padrão, ele traça uma reta entre os dois vizinhos: um vazio entre 690 e 720 vira 705, que é o ponto do meio; dois vazios seguidos entre 100 e 130 viram 110 e 120.
+
+```{.python .resultado linhas="14"}
+publico["publico"].interpolate()
+```
+
+A rodada 11 de 2025 ficou com 705, e a rodada 5 de 2026 com 487,5. São estimativas razoáveis para uma medida que muda aos poucos, de jogo em jogo. O meio torcedor da rodada 5 lembra que a interpolação produz valores que nunca foram medidos e que podem nem ser possíveis; se a coluna precisa ser inteira, arredonde com `round` antes de converter.
+
+O primeiro jogo continuou vazio: sem um valor anterior, não há reta para traçar. Nas pontas da tabela, o `interpolate` tem um comportamento que pega muita gente de surpresa.
+
+::: erro-comum
+Esperar que o `interpolate` deixe vazias as duas pontas da tabela. No começo, ele deixa; no fim, ele repete o último valor, como um `ffill`:
+
+```{.python .resultado}
+s = pd.Series([None, 10, None, 16, None])
+s.interpolate()
+```
+
+O último vazio virou 16, uma cópia, e não uma estimativa. Para interpolar só os vazios que têm vizinhos dos dois lados, use `limit_area="inside"`:
+
+```{.python .resultado}
+s.interpolate(limit_area="inside")
+```
+:::
+
+Para preencher as pontas, seria preciso combinar o `interpolate` com o `bfill` (no começo) ou com o `ffill` (no fim). Antes de fazer isso, pergunte se faz sentido: o público do primeiro jogo de 2025 seria igual ao do segundo? Não há como saber. Numa ponta, não existe estimativa boa, e o mais honesto costuma ser deixar o vazio.
+
+## Marcar: estimar sem esconder
+
+Marcar é criar uma coluna que diz onde estava o vazio, antes de qualquer preenchimento. Como o `isna` devolve uma `Series` de `True` e `False`, a marca sai numa linha:
+
+```{.python .executar}
+publico["publico_estimado"] = publico["publico"].isna()
+```
+
+Com a marca guardada, dá para preencher sem perder a informação. A comissão quer ver a tendência, então os vazios do meio recebem uma interpolação, e o primeiro jogo continua vazio:
+
+```{.python .resultado linhas="14"}
+publico["publico"] = publico["publico"].interpolate(limit_area="inside").round()
+publico[["temporada", "rodada", "publico", "publico_estimado"]]
+```
+
+Quem olhar a tabela depois sabe quais números foram medidos e quais foram estimados, e pode refazer qualquer conta só com os medidos, usando a máscara `~publico["publico_estimado"]`.
+
+::: dica
+Marque antes de preencher. Depois do `fillna`, do `ffill` ou do `interpolate`, não há mais como saber quais valores estavam vazios. A coluna de marca custa uma linha de código e evita que uma estimativa seja apresentada, meses depois, como se fosse uma medida.
+:::
+
+## Decidir pelo uso
+
+Com o público tratado e o preço preenchido, a discussão da abertura tem resposta. A receita de cada jogo é o público vezes o preço:
+
+```{.python .resultado}
+publico["receita"] = publico["publico"] * publico["preco_ingresso"]
+medidos = publico[~publico["publico_estimado"]]
+print("2025:", medidos[medidos["temporada"] == 2025]["receita"].mean())
+print("2026:", medidos[medidos["temporada"] == 2026]["receita"].mean())
+```
+
+O público caiu, mas a receita média por jogo subiu, porque cada torcedor paga 5 reais a mais. E a sequência de 2026, com a estimativa da rodada 5 marcada, mostra o público subindo nos dois últimos jogos, os das vitórias. As duas perguntas usaram estratégias diferentes sobre o mesmo vazio: a média foi calculada só com os jogos medidos, e a tendência usou a interpolação.
+
+O quadro reúne todas as estratégias dos Capítulos 3 e 4:
+
+::: {.larguras valores="18,30,26,26"}
+| Estratégia | O que faz | Use quando | Evite quando |
+|---|---|---|---|
+| `dropna` | remove a linha | a informação é essencial, ou a linha não pertence aos dados | a sequência importa, ou o vazio tem significado |
+| `fillna(valor)` | põe uma constante ou uma estatística | o significado é conhecido (zero), ou uma estimativa simples basta | o vazio é informação para a decisão |
+| `ffill` | repete o valor anterior | o valor só muda de vez em quando (preço, situação) | a medida muda a cada linha |
+| `bfill` | usa o valor seguinte | o próximo valor conhecido vale também para trás | a medida muda a cada linha |
+| `interpolate` | estima entre os vizinhos | a medida muda aos poucos e as linhas estão em ordem | as pontas, saltos bruscos, texto e categorias |
+| marcar | cria uma coluna `True` e `False` | sempre que algum valor for estimado | (não há caso em que marcar atrapalhe) |
+:::
+
+Os três métodos que olham os vizinhos dependem da ordem das linhas. Se a tabela não estiver em ordem de jogo, de data ou de viagem, eles preenchem com o vizinho errado. Pelo mesmo motivo, numa tabela com vários atletas misturados, um `ffill` pode copiar o peso de um atleta para outro. Preencher separadamente para cada atleta exige o `groupby`, que fica para o volume 2.
+
+::: {.pare-e-pense momento="depois"}
+Para cada valor que você preencheu, responda: se o técnico perguntar "de onde veio esse número?", eu consigo explicar? Se a resposta for "foi a mediana" ou "foi a interpolação entre a rodada 9 e a 13", e isso estiver marcado na tabela, a decisão é defensável. Se a resposta for "não sei, o código fez", volte e marque.
+:::
+
+::: ia
+Peça a uma IA generativa a "melhor forma de tratar os valores ausentes" da coluna `publico`, colando o arquivo na conversa. Observe se ela pergunta para que os dados serão usados. Muitas respostas escolhem uma estratégia sem perguntar, geralmente a média ou o `ffill`, e algumas ainda usam o `fillna(method="ffill")`, que não funciona no pandas 3. Depois, diga à IA que a comissão quer ver a tendência jogo a jogo, e compare a nova resposta com a primeira. A estratégia certa depende do uso, e quem conhece o uso é você.
+:::
+
+## Exercícios
+
+Os exercícios usam o arquivo `kombi.csv`, o diário de bordo da Kombi do clube, em ordem de viagem. O Exercício 4.5 usa também o arquivo `kombi-2.csv`, do mês seguinte. As regras do diário são estas:
+
+::: regra
+O hodômetro marca a quilometragem total da Kombi e só aumenta; ele é anotado no fim de cada viagem, mas às vezes o motorista esquece. Litros vazio significa que a Kombi não foi abastecida naquela viagem.
+:::
+
+::: {.exercicio nivel="1"}
+Quantas leituras do hodômetro faltam? E quantos valores de litros?
+:::
+
+::: {.exercicio nivel="1"}
+Preencha a coluna `litros` de acordo com a regra e calcule o total de litros abastecidos no mês.
+:::
+
+::: {.exercicio nivel="2"}
+Preencha o hodômetro com `ffill` e calcule os quilômetros de cada viagem com `diff`. Depois, faça o mesmo com `interpolate(limit_area="inside")`. Compare as duas colunas de quilômetros e explique qual delas mente, e onde.
+:::
+
+::: {.exercicio nivel="2"}
+A primeira e a última leitura do hodômetro estão vazias. O que o `interpolate()`, sem argumentos, faz com cada uma delas? Preencher as pontas com `bfill` e `ffill` seria uma boa ideia? Justifique.
+:::
+
+::: {.exercicio nivel="3"}
+Escreva uma função `tratar_kombi(df)` que marque as leituras estimadas numa coluna `hodometro_estimado`, interpole o hodômetro só entre vizinhos conhecidos, preencha os litros de acordo com a regra e devolva a tabela. Aplique a função, sem mudar nada nela, a `kombi.csv` e a `kombi-2.csv`, e mostre, para cada arquivo, quantas leituras foram estimadas.
+:::
+
+::: {.missao missoes="Fase 4"}
+No Faxineiro de Dados, jogue a fase 4 do Tamanduá F.C., "A balança do goleiro". A balança quebrou em algumas semanas, e a comissão quer ver a tendência do peso do Paredão. A fase aceita mais de uma resposta: o jogo comenta a consequência da estratégia que você escolher. Experimente as alternativas aceitas e leia o comentário de cada uma.
+:::
+
+![A fase 4 do Faxineiro de Dados.](../figuras/capturas/cap4-fase04.png){width=100%}
+
+## Resumo
+
+- O mesmo valor ausente pode ser removido, preenchido ou marcado. A escolha depende da pergunta que os dados vão responder.
+- Remover preserva a média quando os vazios são aleatórios, mas quebra as sequências.
+- `diff` calcula a diferença entre cada linha e a anterior; com linhas removidas, ele compara linhas que não são vizinhas.
+- `ffill` repete o valor anterior e `bfill` usa o seguinte; os dois aceitam `limit`. Servem para valores que só mudam de vez em quando.
+- `interpolate` estima entre os vizinhos e serve para medidas que mudam aos poucos, com as linhas em ordem. Use `limit_area="inside"` para não copiar o último valor no fim.
+- No pandas 3, `fillna(method="ffill")` não existe mais: use `ffill()` e `bfill()`.
+- Marque antes de preencher: uma coluna `isna()` guarda quais valores são estimados.
+- Os métodos que olham os vizinhos dependem da ordem das linhas e não separam grupos.
+
+O que mudou: a diretoria manteve o ingresso a 15 reais. O público caiu, mas a receita por jogo subiu, e o público voltou a crescer com as vitórias. Na rodada 10, fora de casa, o Tamanduá vence o Sabiá.

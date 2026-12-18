@@ -99,6 +99,7 @@ CSVs gerados por `ferramentas/gerar_dados.py`, com semente fixa, para que os res
   4. Média ou mediana?
   5. A ordem importa: mediana antes e depois de remover linhas.
   6. De volta ao inteiro: `astype("Int64")` e `astype(int)`.
+  7. O `dropna` e o `fillna` em detalhe: `subset`, `how`, `thresh`, `axis`; `fillna` com constante, estatística, dicionário e outra coluna; quando usar e quando evitar cada um.
 - **Blocos**: Regra de negócio (teste sem atleta não pode ser atribuído a ninguém); Erro comum (`df.fillna(...)` sem atribuir o resultado); Erro comum (`int` com `NaN` na coluna); Pare e pense (durante): este ausente significa "zero", "não medido" ou "não se aplica"?
 - **IA na prática**: pedir a uma IA o código de limpeza e verificar se ela calculou a mediana antes ou depois de remover as linhas.
 - **Exercícios** (5, `peneira.csv`): contar ausentes (1); remover sem candidato (1); preencher nota com a mediana (2); justificar média ou mediana (2); regra testada em `peneira-2.csv` (3).
@@ -107,19 +108,20 @@ CSVs gerados por `ferramentas/gerar_dados.py`, com semente fixa, para que os res
 
 ## Capítulo 4. A balança do goleiro: remover, preencher ou marcar?
 
-- **Abertura**: Dona Celeste quer saber se o público cresceu desde o início da Copa, mas faltam registros de vários jogos. Rodada 10.
+- **Abertura**: a diretoria quer baixar o ingresso de 15 para 10 reais, porque o público caiu; a catraca quebrou em três jogos e o preço só foi anotado quando mudou. Rodada 10.
 - **Decisão**: manter o preço do ingresso ou baixá-lo.
-- **Objetivos**: comparar três estratégias (remover, preencher com o anterior com `ffill`, marcar com coluna booleana); escolher a estratégia pelo uso dos dados; justificar a escolha e prever a consequência.
+- **Objetivos**: comparar remover, preencher e marcar; `ffill` e `bfill` (com `limit`); `interpolate` (com `limit_area="inside"`); marcar com `isna()`; `diff`; escolher a estratégia pelo uso.
 - **Seções**:
-  1. O mesmo ausente, três decisões.
-  2. Remover: a média resiste, a sequência quebra.
-  3. Preencher com o anterior: `ffill` e quando ele mente.
-  4. Marcar: `isna()` numa coluna nova e manter o vazio.
-  5. Decidir pelo uso: média, tendência, contagem.
-- **Blocos**: Regra de negócio (a comissão quer ver a tendência, não a média); Dica (marcar antes de preencher preserva a informação); Pare e pense (depois): se o técnico perguntar "por que esse valor?", consigo explicar?
-- **IA na prática**: pedir a uma IA a "melhor" forma de tratar os ausentes e observar se ela pergunta para que os dados serão usados.
-- **Exercícios** (5, `kombi.csv`): contar leituras faltando (1); aplicar `ffill` (1); explicar por que `ffill` faz sentido num hodômetro e não no consumo (2); marcar e preencher (2); escolher e defender uma estratégia para dois usos diferentes (3).
-- **Missão no jogo**: fase 4, com as três escolhas. Captura: `cap4-fase04.png`.
+  1. O mesmo vazio, várias decisões.
+  2. Remover: a média resiste, a sequência quebra (`diff`).
+  3. Repetir o vizinho: `ffill` e `bfill` (o preço anotado só quando muda; o `ffill` mente no público).
+  4. Interpolar: `interpolate`, e o que ele faz nas pontas.
+  5. Marcar: estimar sem esconder.
+  6. Decidir pelo uso: receita por temporada e quadro com todas as estratégias dos Capítulos 3 e 4.
+- **Blocos**: Regra de negócio (preço anotado só quando muda; público vazio = catraca quebrada); Erro comum (`fillna(method="ffill")`, removido no pandas 3); Erro comum (`interpolate` copia o último valor no fim); Dica (marcar antes de preencher); Pare e pense (depois).
+- **IA na prática**: pedir a "melhor forma" de tratar os ausentes e observar se a IA pergunta o uso (e se usa o `method="ffill"`).
+- **Exercícios** (5, `kombi.csv` e `kombi-2.csv`, hodômetro e litros): contar (1); litros vazio = 0 (1); `ffill` x `interpolate` com `diff` (2); as pontas (2); função `tratar_kombi` testada no segundo arquivo (3).
+- **Missão no jogo**: fase 4. Captura: `cap4-fase04.png`.
 - **Resumo**.
 
 ## Capítulo 5. Sócios em dobro: duplicatas

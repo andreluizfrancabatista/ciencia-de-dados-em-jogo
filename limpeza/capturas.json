@@ -83,6 +83,27 @@
       "recorte": {
         "seletor": "main"
       }
+    },
+    {
+      "arquivo": "cap4-fase04.png",
+      "url": "faxineiro-de-dados/?teste",
+      "acoes": [
+        {
+          "clicar": "text=ABRIR ESTE ÁLBUM →"
+        },
+        {
+          "pausa": 600
+        },
+        {
+          "clicar": "text=A balança do goleiro"
+        },
+        {
+          "pausa": 15000
+        }
+      ],
+      "recorte": {
+        "seletor": "main"
+      }
     }
   ]
 }

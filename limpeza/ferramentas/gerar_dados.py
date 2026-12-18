@@ -210,6 +210,43 @@ def peneira():
     salvar("peneira-2.csv", colunas, gerar(33, 30, {3, 17, 28}, 34))
 
 
+def publico():
+    """Capítulo 4: público dos jogos em casa (Copa de 2025 e jogos em casa de 2026 até a rodada 9).
+    Problemas: catraca eletrônica quebrada em três jogos (público vazio, um deles no primeiro jogo)
+    e preço do ingresso anotado só quando muda (vazio = igual ao anterior)."""
+    adversarios = {1: "Sabiá E.C.", 3: "Jatobá A.C.", 5: "Real Pequi", 7: "União Buriti", 9: "Ipê Roxo E.C.",
+                   11: "Carcará F.C.", 13: "Lobeira E.C.", 15: "Vereda F.C.", 17: "Atlético Serra Azul"}
+    p2025 = [None, 640, 655, 700, 690, None, 720, 745, 760]
+    p2026 = [480, 455, None, 520, 560]
+    linhas = []
+    for k, rodada in enumerate(range(1, 18, 2)):
+        linhas.append([2025, rodada, adversarios[rodada], 10 if k == 0 else "", "" if p2025[k] is None else p2025[k]])
+    for k, rodada in enumerate(range(1, 10, 2)):
+        linhas.append([2026, rodada, adversarios[rodada], 15 if k == 0 else "", "" if p2026[k] is None else p2026[k]])
+    salvar("publico.csv", ["temporada", "rodada", "adversario", "preco_ingresso", "publico"], linhas)
+
+
+def kombi():
+    """Capítulo 4 (exercícios): diário de bordo da Kombi do clube, em ordem de viagem.
+    Problemas: leituras do hodômetro faltando (no começo, no meio e no fim) e litros vazios
+    (vazio = não abasteceu)."""
+    def gerar(semente, inicio, n, faltam, destinos):
+        rnd = random.Random(semente)
+        km = inicio
+        linhas = []
+        for k in range(n):
+            km += rnd.randint(35, 160)
+            litros = rnd.choice([30, 35, 40]) if rnd.random() < 0.35 else ""
+            leitura = "" if k in faltam else km
+            linhas.append([k + 1, rnd.choice(destinos), leitura, litros])
+        return linhas
+    colunas = ["viagem", "destino", "hodometro_km", "litros"]
+    salvar("kombi.csv", colunas, gerar(41, 152300, 16, {0, 5, 6, 15},
+           ["Serra Azul", "Buriti", "Lobeira", "Vereda", "Pequi", "treino"]))
+    salvar("kombi-2.csv", colunas, gerar(42, 158900, 14, {3, 9, 12, 13},
+           ["Carcará", "Jatobá", "Sabiá", "Ipê Roxo", "treino"]))
+
+
 def conferir():
     """Confere os limites de tamanho de nomes e bairros em todos os arquivos de dados."""
     problemas = []
@@ -231,4 +268,6 @@ if __name__ == "__main__":
     cantina()
     testes_fisicos()
     peneira()
+    publico()
+    kombi()
     conferir()

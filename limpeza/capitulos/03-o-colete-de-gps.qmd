@@ -197,6 +197,69 @@ testes[(testes["dias_lesao"] > 5) | testes["sprint_30m_s"].isna()]
 
 O tempo de sprint ausente ficou vazio de propósito, e é justamente por isso que o filtro encontra o Neném e o Sorriso. Se a coluna tivesse sido preenchida com a mediana, os dois teriam um tempo "normal" e entrariam no time sem ter feito o teste.
 
+## O `dropna` e o `fillna` em detalhe
+
+Os dois métodos deste capítulo têm mais opções do que as usadas até aqui. Esta seção reúne as principais, com exemplos na tabela `original`, que ainda tem as calibrações e todos os vazios.
+
+### Remover com `dropna`
+
+| Forma | O que remove |
+|---|---|
+| `df.dropna()` | as linhas com pelo menos um vazio, em qualquer coluna |
+| `df.dropna(subset=["a"])` | as linhas com vazio na coluna `a` |
+| `df.dropna(subset=["a", "b"])` | as linhas com vazio em `a` ou em `b` |
+| `df.dropna(subset=["a", "b"], how="all")` | as linhas com vazio em `a` e em `b` ao mesmo tempo |
+| `df.dropna(how="all")` | as linhas com todas as colunas vazias |
+| `df.dropna(thresh=4)` | as linhas com menos de 4 valores preenchidos |
+| `df.dropna(axis="columns")` | as colunas com pelo menos um vazio |
+| `df["a"].dropna()` | os vazios de uma única coluna (uma `Series`) |
+
+O argumento `how` diz se basta um vazio (`"any"`, o padrão) ou se todos precisam estar vazios (`"all"`). Ele é útil para encontrar linhas em branco, que aparecem em planilhas digitadas, e para casos como "o atleta não fez nenhum dos dois testes":
+
+```{.python .resultado}
+len(original.dropna(subset=["salto_cm", "sprint_30m_s"], how="all"))
+```
+
+Nenhum atleta faltou aos dois testes, por isso a tabela continua com as 28 linhas. O `thresh` exige um número mínimo de valores preenchidos na linha. As calibrações têm só dois (`teste` e `salto_cm`), e um `thresh=4` também as remove:
+
+```{.python .resultado}
+len(original.dropna(thresh=4))
+```
+
+O resultado é o mesmo do `subset`, mas a razão é outra. O `subset=["atleta"]` diz a regra de negócio, "teste sem atleta não pertence a ninguém"; o `thresh=4` diz só "linha com poucos valores", e removeria também um atleta que tivesse faltado a todos os testes. Prefira a forma que diz a regra.
+
+Com `axis="columns"`, o `dropna` remove colunas, e não linhas. Use com cuidado: um único vazio basta para uma coluna sumir.
+
+```{.python .resultado}
+original.dropna(axis="columns").columns
+```
+
+Sobrou só a coluna `teste`. Remover uma coluna faz sentido quando ela está quase toda vazia e não serve para a análise, como a coluna `observacao` da festa junina, no Capítulo 2. Nesse caso, combine `axis="columns"` com `thresh` ou com `how="all"`, ou remova a coluna pelo nome, como o Capítulo 11 mostra.
+
+Use o `dropna` quando a informação que falta é essencial e não pode ser estimada (o atleta do teste), ou quando a linha não pertence aos dados (as calibrações). Evite o `dropna` quando o vazio tem significado (os dias de lesão), quando remover muda quem está sendo analisado (se os atletas que faltam aos testes são justamente os que estão machucados, removê-los deixa o elenco mais saudável do que é) e quando a ordem das linhas importa, como no Capítulo 4.
+
+### Preencher com `fillna`
+
+| Forma | Com o que preenche |
+|---|---|
+| `df["a"].fillna(0)` | uma constante |
+| `df["a"].fillna(df["a"].median())` | uma estatística da própria coluna |
+| `df.fillna({"a": 0, "b": "sem posição"})` | um valor diferente para cada coluna |
+| `df["a"].fillna(df["b"])` | o valor da coluna `b` na mesma linha |
+| `df.fillna(0)` | uma constante, em todas as colunas da tabela |
+
+O valor do preenchimento precisa combinar com o tipo da coluna. Numa coluna de texto, o preenchimento é um texto:
+
+```{.python .resultado}
+original["posicao"].fillna("calibração").value_counts()
+```
+
+A forma com outra coluna preenche linha a linha: onde `a` está vazia, entra o valor de `b` naquela mesma linha. Ela serve, por exemplo, quando há um telefone principal e um secundário, e o secundário pode cobrir o principal que falta. Já o `df.fillna(0)` na tabela inteira quase nunca é uma boa ideia: ele trata todos os vazios como se tivessem o mesmo significado, e você viu que eles não têm.
+
+Use o `fillna` quando o significado do vazio é conhecido (zero dias de lesão) ou quando uma estimativa é aceitável para o uso que será feito dos dados (o salto, para montar a carga de treino). Evite o `fillna` quando o próprio vazio é informação para a decisão (quem faltou ao sprint), em colunas que identificam alguém ou alguma coisa (nunca invente um atleta) e quando falta uma parte grande da coluna: preencher metade dos valores com a mediana fabrica dados, e a coluna passa a dizer mais sobre a mediana do que sobre os atletas.
+
+O `fillna` preenche cada vazio com um valor que não depende da posição da linha. Existem outros três métodos que preenchem olhando os vizinhos: o `ffill`, que repete o valor anterior, o `bfill`, que usa o valor seguinte, e o `interpolate`, que estima um valor entre o anterior e o seguinte. Eles só fazem sentido quando a ordem das linhas significa alguma coisa, como semanas, jogos ou viagens, e são o assunto do Capítulo 4.
+
 ::: ia
 Peça a uma IA generativa o código para limpar `testes_fisicos.csv` com estas instruções: "remova os testes sem atleta e preencha os saltos vazios com a mediana". Depois, leia o código com atenção e procure a linha que calcula a mediana. Ela vem antes ou depois do `dropna`? Muitas respostas calculam a mediana logo depois de ler o arquivo, porque é o jeito mais curto de escrever. O código roda, a tabela fica completa, e o valor preenchido está errado. Peça também o tratamento da coluna `dias_lesao` sem explicar o que o vazio significa, e veja que valor a IA escolhe. Sem a regra de negócio, ela não tem como saber que o vazio é zero.
 :::
@@ -240,7 +303,8 @@ No Faxineiro de Dados, jogue a fase 3 do Tamanduá F.C., "O colete de GPS". Os c
 - O pandas marca valores ausentes com `NaN` (e também `None` ou `pd.NA`); o `isna` reconhece todos.
 - Um valor ausente pode significar "zero", "não medido" ou "não existe". O significado vem da regra de negócio, e cada um pede um tratamento.
 - `dropna(subset=[...])` remove só as linhas sem as informações essenciais. Sem o `subset`, o `dropna` remove qualquer linha com qualquer vazio.
-- `fillna(valor)` preenche os ausentes; com um dicionário, preenche várias colunas de uma vez.
+- `dropna` aceita `subset`, `how`, `thresh` e `axis`; prefira a forma que diz a regra de negócio.
+- `fillna(valor)` preenche os ausentes; com um dicionário, preenche várias colunas de uma vez. O preenchimento deve combinar com o tipo e com o significado da coluna.
 - Os métodos do pandas devolvem uma tabela nova: guarde o resultado numa variável. No pandas 3, `inplace=True` numa coluna selecionada não funciona.
 - A mediana resiste a valores extremos; a média, não. Para preencher, a mediana costuma ser mais segura.
 - Remova antes de calcular: a estatística usada para preencher deve vir só dos dados que vão ficar.

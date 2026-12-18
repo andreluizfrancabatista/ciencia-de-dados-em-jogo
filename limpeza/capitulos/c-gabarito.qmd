@@ -189,3 +189,60 @@ for arquivo in ["peneira.csv", "peneira-2.csv"]:
 
 A função recebe a tabela, remove primeiro e calcula as medianas depois, dentro da própria função. Por isso ela funciona com qualquer arquivo no mesmo formato: em `peneira-2.csv`, as avaliações de teste estão em outras linhas, e são três, e não duas.
 :::
+
+## Capítulo 4
+
+::: {.resposta exercicio="4.1"}
+```{.python .resultado}
+kombi = pd.read_csv("kombi.csv")
+kombi[["hodometro_km", "litros"]].isna().sum()
+```
+:::
+
+::: {.resposta exercicio="4.2"}
+```{.python .resultado}
+kombi["litros"] = kombi["litros"].fillna(0)
+kombi["litros"].sum()
+```
+
+Pela regra, litros vazio significa que não houve abastecimento, ou seja, zero. Aqui o total seria o mesmo sem o `fillna`, porque o `sum` ignora os vazios; mas uma média de litros por viagem sairia errada.
+:::
+
+::: {.resposta exercicio="4.3"}
+```{.python .resultado linhas="16"}
+km_ffill = kombi["hodometro_km"].ffill().diff()
+km_interp = kombi["hodometro_km"].interpolate(limit_area="inside").diff()
+pd.DataFrame({"destino": kombi["destino"], "ffill": km_ffill, "interpolate": km_interp})
+```
+
+O `ffill` mente nas viagens 6 e 7 (linhas 5 e 6): elas aparecem com 0 km, como se a Kombi tivesse ido a Buriti e a Pequi sem sair do lugar, e a viagem 8 fica com os quilômetros das três viagens somados. Ele mente também na última viagem, que fica com 0 km. A interpolação divide esses quilômetros igualmente entre as três viagens: também é uma estimativa, mas nenhuma viagem fica com um valor impossível. Os totais das duas colunas são iguais, e é por isso que o erro do `ffill` não aparece numa soma.
+:::
+
+::: {.resposta exercicio="4.4"}
+```{.python .resultado}
+kombi["hodometro_km"].interpolate().iloc[[0, -1]]
+```
+
+O primeiro vazio continua vazio, porque não há leitura antes dele. O último recebe uma cópia da leitura anterior, como num `ffill`, e a última viagem fica com 0 km. Preencher as pontas com `bfill` e `ffill` daria o mesmo problema: a primeira e a última viagem ficariam com 0 km. Como o hodômetro só aumenta, qualquer cópia nas pontas cria uma viagem sem quilometragem. O mais honesto é deixar as pontas vazias e marcá-las.
+
+O `iloc` usado aqui seleciona linhas pela posição, e não pelo rótulo do índice: `[0, -1]` são a primeira e a última linha.
+:::
+
+::: {.resposta exercicio="4.5"}
+```{.python .executar}
+def tratar_kombi(df):
+    df["hodometro_estimado"] = df["hodometro_km"].isna()
+    df["hodometro_km"] = df["hodometro_km"].interpolate(limit_area="inside")
+    df["litros"] = df["litros"].fillna(0)
+    return df
+```
+
+```{.python .resultado}
+for arquivo in ["kombi.csv", "kombi-2.csv"]:
+    tratada = tratar_kombi(pd.read_csv(arquivo))
+    print(arquivo, "| estimadas:", tratada["hodometro_estimado"].sum(),
+          "| ainda vazias:", tratada["hodometro_km"].isna().sum())
+```
+
+A marca é criada antes da interpolação, senão não haveria mais como saber quais leituras estavam vazias. Em `kombi-2.csv`, as duas últimas leituras estão vazias: elas são marcadas, mas continuam vazias, porque não têm vizinho depois.
+:::

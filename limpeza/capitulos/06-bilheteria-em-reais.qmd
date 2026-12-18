@@ -1,0 +1,262 @@
+# Bilheteria em reais (e em texto): números que são texto {#sec-cap6}
+
+::: abertura
+**Dona Celeste:** O Mercado Pequi diz que já pagou 17.500 reais este ano e que não deve nada. Eu acho que deve. Mas a planilha dos patrocínios nem soma: dá um texto enorme.
+
+**Seu Valdir:** Planilha que não soma não é planilha, é lista de compras.
+
+**Você:** Os valores estão lá, só que escritos como texto: cifrão, ponto, vírgula, espaço. Para o pandas, "R$ 2.500,00" é uma palavra, e não um número. Vou ensinar a planilha a contar.
+:::
+
+Desde o Capítulo 2, a lista de suspeitas tinha um item que voltava sempre: números guardados como texto. O preço da cantina, por exemplo, era `str`. Isso acontece quando o arquivo traz, junto com o número, símbolos que o pandas não reconhece: o cifrão, o sinal de porcentagem, uma unidade de medida, um traço no lugar de um valor. E acontece, de um jeito mais traiçoeiro, com o formato brasileiro de escrever números, que usa o ponto para separar os milhares e a vírgula para as casas decimais, o contrário do formato que o pandas espera.
+
+Ao fim deste capítulo, você vai saber:
+
+- reconhecer números guardados como texto e os erros que eles causam;
+- limpar textos com `str.replace` e `str.strip` antes de converter;
+- converter o formato brasileiro, na ordem certa;
+- converter com `astype` e com `pd.to_numeric`, e escolher entre os dois;
+- tratar símbolos com significado, como o traço e a porcentagem;
+- ler um arquivo já no formato certo, com os argumentos `thousands`, `decimal`, `na_values` e `dtype` do `read_csv`.
+
+## Por que a soma não funciona
+
+Os pagamentos dos dois patrocinadores do clube, de janeiro a agosto, estão no arquivo `patrocinios.csv`:
+
+```{.python .executar}
+import pandas as pd
+
+pat = pd.read_csv("patrocinios.csv")
+```
+
+```{.python .resultado linhas="8"}
+pat
+```
+
+```{.python .resultado}
+pat.dtypes
+```
+
+As colunas de dinheiro e o desconto são `str`. Somar uma coluna de texto não dá erro: o `sum` junta os textos, um depois do outro. É o "texto enorme" da Dona Celeste:
+
+```{.python .resultado}
+pat["valor_pago"].head(3).sum()
+```
+
+Já a média dá erro, porque não existe média de textos:
+
+```{.python .resultado}
+pat["valor_pago"].mean()
+```
+
+O erro é a boa notícia: ele avisa que há algo errado. A má notícia está na coluna `alcance`, o número estimado de pessoas que viram a placa do patrocinador no mês. Ela aparece como `float64`, um número, e nenhuma conta vai dar erro com ela. Mas veja os valores:
+
+```{.python .resultado}
+pat["alcance"].head(6)
+```
+
+No arquivo, os valores são `1.720`, `640`, `2.040` e `860`. O pandas leu o ponto como separador decimal, o padrão em inglês, e 1.720 pessoas viraram 1,72 pessoa. Os valores sem ponto, como 640, ficaram certos. A coluna mistura as duas coisas, e uma soma do alcance sairia muito errada sem nenhum aviso.
+
+::: erro-comum
+Confiar que uma coluna numérica está certa só porque o tipo é numérico. Um número no formato brasileiro com ponto de milhar, como `1.315`, é lido pelo pandas como 1,315, e o `dtypes` mostra um `float64` perfeitamente normal. Sempre compare alguns valores lidos com o arquivo original, principalmente em colunas de contagens e de dinheiro.
+:::
+
+## Tirar o que não é número
+
+Para converter um texto em número, o texto precisa ter só algarismos e, no máximo, um ponto decimal. O primeiro passo é remover o que sobra. Os métodos de texto do pandas ficam no acessório `str` da coluna, e funcionam como os métodos de texto do Python, aplicados a cada valor:
+
+```{.python .resultado linhas="6"}
+pago = pat["valor_pago"].str.replace("R$", "")
+pago = pago.str.strip()
+pago
+```
+
+O `str.replace("R$", "")` troca o texto `"R$"` por nada, ou seja, remove o cifrão. O `str.strip()` remove os espaços das pontas, como os do pagamento de fevereiro da Auto Peças Zé (linha 3). Os dois métodos podem ser encadeados numa linha só, como você vai ver a seguir.
+
+## O formato brasileiro
+
+Agora os valores são como `"2.500,00"`. Para o Python, o número é `2500.00`: sem separador de milhar e com ponto decimal. São duas trocas, e a ordem importa. Se a vírgula virar ponto primeiro, o texto fica com dois pontos, `"2.500.00"`, e não há mais como saber qual deles era o decimal:
+
+```{.python .resultado}
+pago.str.replace(",", ".").astype(float)
+```
+
+Na ordem certa, primeiro sai o ponto de milhar, e só depois a vírgula vira ponto:
+
+```{.python .resultado linhas="6"}
+pago = pago.str.replace(".", "").str.replace(",", ".")
+pago
+```
+
+::: erro-comum
+Usar `regex=True` para trocar o ponto. Em expressões regulares, o ponto significa "qualquer caractere", e a troca apaga o texto inteiro:
+
+```{.python .resultado}
+pat["valor_contrato"].str.replace(".", "", regex=True).head(3)
+```
+
+No pandas 3, o `str.replace` trata o texto ao pé da letra por padrão (`regex=False`), que é o que você quer aqui. Muitos exemplos antigos, de quando o padrão era outro, escrevem `regex=True` sem necessidade, e respostas de IA copiam esses exemplos. O Capítulo 8 mostra quando as expressões regulares são úteis.
+:::
+
+## Converter: `astype` ou `pd.to_numeric`
+
+Com o texto limpo, a conversão para número é feita com o `astype`, como no Capítulo 3:
+
+```{.python .resultado}
+pago.astype(float)
+```
+
+O erro mostra a última sujeira: o traço `"-"`, nos meses em que não houve pagamento. O `astype` é rigoroso: um único valor que não vira número interrompe tudo. A função `pd.to_numeric`, com `errors="coerce"`, é tolerante: ela converte o que consegue e transforma em `NaN` o que não consegue:
+
+```{.python .resultado linhas="6"}
+pd.to_numeric(pago, errors="coerce")
+```
+
+As duas atitudes têm o seu lugar. O `astype` serve quando você acredita que limpou tudo: se algo escapou, ele avisa. O `pd.to_numeric(errors="coerce")` serve quando você sabe que há valores que não são números e quer tratá-los depois como ausentes. O perigo do `coerce` é o silêncio: um erro de digitação, como `"2.5OO,00"` com a letra O no lugar do zero, também vira `NaN`, sem aviso. Depois de um `coerce`, conte os `NaN` e confira se todos eram esperados.
+
+## Símbolos com significado
+
+O traço não é sujeira qualquer. Ele tem um significado, e o significado vem da regra de negócio:
+
+::: regra
+No controle de patrocínios, o traço `"-"` em `valor_pago` significa que não houve pagamento no mês: o valor pago é zero. O desconto é uma porcentagem do contrato, já negociada, e o valor devido no mês é o contrato menos o desconto.
+:::
+
+Pela regra, o traço é zero, e não ausente. O `coerce` o transformou em `NaN`; um `fillna(0)` completa a tradução. Juntando todos os passos numa função, a mesma conversão serve para as duas colunas de dinheiro:
+
+```{.python .executar}
+def reais_para_float(coluna):
+    texto = (coluna.str.replace("R$", "")
+                   .str.strip()
+                   .str.replace(".", "")
+                   .str.replace(",", "."))
+    return pd.to_numeric(texto, errors="coerce")
+```
+
+```{.python .resultado}
+pat["valor_pago"] = reais_para_float(pat["valor_pago"]).fillna(0)
+pat["valor_contrato"] = reais_para_float(pat["valor_contrato"])
+pat[["valor_contrato", "valor_pago"]].dtypes
+```
+
+Os parênteses em volta do encadeamento permitem quebrar a linha a cada método, o que deixa a ordem das trocas fácil de ler.
+
+A porcentagem pede outro cuidado: além de remover o `%`, é preciso dividir por 100, porque `"10%"` vale 0,10:
+
+```{.python .resultado}
+pat["desconto"] = pat["desconto"].str.replace("%", "").astype(float) / 100
+pat["desconto"].unique()
+```
+
+Aqui o `astype` foi usado de propósito: a coluna `desconto` não deve ter nenhum valor estranho, e, se tiver, é melhor que a conversão pare e avise.
+
+## Ler já no formato certo
+
+Quando o arquivo inteiro segue o formato brasileiro, o `read_csv` pode fazer a conversão sozinho, na leitura. O argumento `thousands` diz qual é o separador de milhar; o `decimal`, qual é o separador decimal; e o `na_values`, quais textos devem ser lidos como ausentes:
+
+```{.python .resultado}
+br = pd.read_csv("patrocinios.csv", thousands=".", decimal=",", na_values=["-"])
+br["alcance"].head(6)
+```
+
+O alcance foi lido certo: 1.720 pessoas, e não 1,72. As colunas de dinheiro continuam `str`, porque o cifrão impede a leitura como número, mas o traço já veio como `NaN`.
+
+Existe ainda um último recurso, para quando você não quer que o pandas adivinhe nada: `dtype=str` lê todas as colunas como texto, do jeito que estão no arquivo. Depois, você converte cada coluna com as suas próprias regras. É o caminho mais trabalhoso, e o mais seguro quando o arquivo é muito bagunçado. Com a tabela `pat`, a coluna `alcance` já foi lida errado, e a correção é ler de novo:
+
+```{.python .resultado}
+pat["alcance"] = pd.read_csv("patrocinios.csv", thousands=".")["alcance"]
+pat["alcance"].sum()
+```
+
+Tentar consertar os números já estragados, multiplicando por mil os valores menores do que 10, seria um remendo: funciona com este arquivo e falha no primeiro mês em que o alcance for realmente menor do que 10, ou maior do que 9.999.
+
+## Converter números em detalhe
+
+::: {.larguras valores="50,50"}
+| Forma | O que faz |
+|---|---|
+| `s.str.replace("R$", "")` | troca um texto por outro em cada valor (sem regex, no pandas 3) |
+| `s.str.strip()` | remove os espaços das pontas |
+| `s.astype(float)` | converte e para com erro se algum valor não for número |
+| `s.astype(int)` | converte para inteiro; falha com `NaN` (use `"Int64"`) |
+| `pd.to_numeric(s, errors="coerce")` | converte e transforma em `NaN` o que não for número |
+| `pd.to_numeric(s, errors="raise")` | o padrão: converte e para com erro, como o `astype` |
+| `pd.read_csv(..., thousands=".", decimal=",")` | lê números no formato brasileiro |
+| `pd.read_csv(..., na_values=["-", "?"])` | lê os textos indicados como ausentes |
+| `pd.read_csv(..., dtype=str)` | lê todas as colunas como texto, sem adivinhar |
+| `pd.read_csv(..., dtype={"a": str})` | lê só a coluna `a` como texto |
+:::
+
+Use os argumentos do `read_csv` quando o arquivo é uniforme: todas as colunas numéricas no mesmo formato. Use os métodos `str` quando os valores trazem símbolos (cifrão, porcentagem, unidade) ou quando cada coluna tem um problema diferente. Use o `astype` quando você espera que tudo vire número, e o `pd.to_numeric(errors="coerce")` quando você sabe que há valores não numéricos e vai tratá-los em seguida. E, nos dois casos, confira o resultado com uma conta que você sabe fazer de cabeça.
+
+## A decisão
+
+Com as colunas convertidas, a conta do patrocínio é uma soma:
+
+```{.python .resultado}
+pat["devido"] = pat["valor_contrato"] * (1 - pat["desconto"])
+mp = pat[pat["patrocinador"] == "Mercado Pequi"]
+print("devido:", mp["devido"].sum())
+print("pago:  ", mp["valor_pago"].sum())
+```
+
+::: {.pare-e-pense momento="depois"}
+Confira a soma de cabeça antes de acreditar nela: oito meses de 2.500 reais dão 20.000. O pago tem cinco meses de 2.500, dois de 1.250 e um mês sem pagamento: 12.500 mais 2.500, ou seja, 15.000. As contas batem. Uma conferência simples como essa teria pegado o alcance de 1,72 pessoa.
+:::
+
+O clube registrou 15.000 reais pagos pelo Mercado Pequi, e não os 17.500 que o patrocinador diz ter pago. A diferença entre os dois números, 2.500 reais, é exatamente o mês de março, o do traço. Os meses de junho e julho, pagos pela metade, não estão em disputa: o próprio patrocinador reconhece que deve a outra metade, e por isso ele fala em 17.500, e não em 20.000.
+
+```{.python .resultado}
+mp[mp["valor_pago"] < mp["devido"]][["mes", "devido", "valor_pago"]]
+```
+
+::: ia
+Peça a uma IA generativa o código para converter a coluna `valor_pago` de `patrocinios.csv` em número. Teste o código com os valores `"R$ 1.315,00"`, `" R$1.250,00  "` e `"-"`. Confira três coisas: se o ponto de milhar sai antes de a vírgula virar ponto, se a resposta usa `regex=True` para trocar o ponto e o que acontece com o traço. Depois, pergunte o que fazer com a coluna `alcance`, sem dizer que o pandas a leu como número. A resposta costuma não perceber o problema, porque a coluna "já é numérica". A IA vê o tipo; quem conhece o arquivo vê o 1,72.
+:::
+
+## Exercícios
+
+Os exercícios usam o arquivo `loja.csv`, com o catálogo da loja do clube. O Exercício 6.5 usa também o arquivo `loja-2.csv`, com os produtos novos da próxima coleção. As regras do catálogo são estas:
+
+::: regra
+O preço é em reais. O peso é sempre em quilogramas. O estoque é uma quantidade inteira de unidades. O desconto é uma porcentagem do preço, e um traço `"-"` no desconto significa que o produto não tem desconto.
+:::
+
+::: {.exercicio nivel="1"}
+Leia `loja.csv` e mostre o tipo de cada coluna. Quais colunas deveriam ser numéricas e não são? Alguma coluna numérica foi lida errado? Compare os valores lidos com o arquivo.
+:::
+
+::: {.exercicio nivel="1"}
+Converta a coluna `preco` para `float` e mostre o preço médio dos produtos.
+:::
+
+::: {.exercicio nivel="2"}
+Converta a coluna `peso` para `float`, em quilogramas, e mostre o produto mais pesado.
+:::
+
+::: {.exercicio nivel="2"}
+Leia o arquivo de novo de um jeito que a coluna `estoque` venha certa, como inteiro. Quantas unidades a loja tem, ao todo? Quanto daria a soma com a coluna lida da primeira vez?
+:::
+
+::: {.exercicio nivel="3"}
+Escreva uma função `ler_loja(arquivo)` que leia o arquivo e devolva a tabela com `preco` e `peso` em `float`, `estoque` em inteiro e `desconto` como fração (0,10 para 10%), seguindo as regras do catálogo. Aplique a função, sem mudar nada nela, a `loja.csv` e a `loja-2.csv`, e calcule, para cada arquivo, o valor total do estoque com desconto (preço vezes estoque vezes um menos o desconto).
+:::
+
+::: {.missao missoes="Fase 6"}
+No Faxineiro de Dados, jogue a fase 6 do Tamanduá F.C., "Bilheteria em reais (e em texto)". A Dona Celeste precisa da receita total da temporada, e a planilha soma zero. A bilheteria tem todos os problemas deste capítulo, inclusive o ponto de milhar que o pandas lê como decimal. Comece olhando o `dtypes` e comparando alguns valores com o arquivo.
+:::
+
+![A fase 6 do Faxineiro de Dados.](../figuras/capturas/cap6-fase06.png){width=100%}
+
+## Resumo
+
+- Um número com símbolos (cifrão, porcentagem, unidade, traço) é lido como texto. Somar texto junta os valores; calcular a média dá erro.
+- Pior do que o texto é o número lido errado: `1.315` no formato brasileiro vira 1,315 sem aviso. Compare valores lidos com o arquivo.
+- Limpe com `str.replace` e `str.strip`. No formato brasileiro, primeiro remova o ponto de milhar, depois troque a vírgula por ponto.
+- No pandas 3, `str.replace` não usa regex por padrão; com `regex=True`, o ponto significa qualquer caractere.
+- `astype` para com erro em qualquer valor estranho; `pd.to_numeric(errors="coerce")` transforma o estranho em `NaN`. Depois do `coerce`, conte os `NaN`.
+- Símbolos com significado, como o traço que vale zero, são traduzidos pela regra de negócio. Porcentagens são divididas por 100.
+- O `read_csv` lê o formato brasileiro com `thousands` e `decimal`, os ausentes com `na_values`, e tudo como texto com `dtype=str`.
+- Confira a conversão com uma conta que você sabe fazer de cabeça.
+
+O que mudou: o clube cobrou do Mercado Pequi a metade que faltava de junho e julho e pediu o comprovante de março, mandando junto a planilha, agora somando. O comprovante apareceu: o pagamento de março tinha ido para a conta errada do clube, e o tesoureiro o encontrou no mesmo dia. Na rodada 12, fora de casa, o Tamanduá vence o Jatobá.

@@ -1,0 +1,11 @@
+produto,preco,peso,estoque,desconto
+camisa 1,"R$ 189,90","0,25 kg",260,10%
+camisa 2,"R$ 179,90","0,25 kg",1.020,10%
+agasalho,"R$ 249,00","0,8 kg",2.400,15%
+boné,"R$ 59,90","0,15 kg",120,15%
+caneca,"R$ 39,90","0,35 kg",2.400,0%
+chaveiro,"R$ 15,00","0,05 kg",260,15%
+bola oficial,"R$ 129,90","0,45 kg",120,0%
+mochila,"R$ 149,00","1,1 kg",260,20%
+bandeira,"R$ 89,90","0,6 kg",120,10%
+cachecol,"R$ 69,90","0,2 kg",120,0%

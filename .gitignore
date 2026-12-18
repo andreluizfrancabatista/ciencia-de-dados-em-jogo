@@ -4,3 +4,4 @@ _livro/
 *.toc
 .quarto/
 __pycache__/
+limpeza/limpeza.tex

@@ -298,3 +298,67 @@ for arquivo in ["pedidos_loja.csv", "pedidos_loja-2.csv"]:
 
 O primeiro `drop_duplicates` não é necessário para o resultado final, porque o segundo também remove as cópias exatas, que têm o mesmo número de pedido. Ele foi mantido para deixar cada regra da loja visível no código. A função não depende da ordem das linhas além da ordem de exportação, que a regra garante.
 :::
+
+## Capítulo 6
+
+::: {.resposta exercicio="6.1"}
+```{.python .resultado}
+loja = pd.read_csv("loja.csv")
+loja.dtypes
+```
+
+As colunas `preco`, `peso` e `desconto` deveriam ser numéricas e são `str`, por causa do cifrão, da unidade e do sinal de porcentagem. A coluna `estoque` é `float64`, mas foi lida errado: no arquivo, `1.020` e `2.400` são mil e vinte e duas mil e quatrocentas unidades, e o pandas leu 1,02 e 2,4.
+
+```{.python .resultado}
+loja["estoque"].head(3)
+```
+:::
+
+::: {.resposta exercicio="6.2"}
+```{.python .resultado}
+loja["preco"] = (loja["preco"].str.replace("R$", "").str.strip()
+                 .str.replace(".", "").str.replace(",", ".").astype(float))
+loja["preco"].mean()
+```
+:::
+
+::: {.resposta exercicio="6.3"}
+```{.python .resultado}
+loja["peso"] = loja["peso"].str.replace("kg", "").str.strip().str.replace(",", ".").astype(float)
+loja.loc[loja["peso"] == loja["peso"].max(), ["produto", "peso"]]
+```
+
+Aqui não há ponto de milhar, porque nenhum produto pesa mil quilos ou mais, e basta trocar a vírgula. Pela regra, o peso é sempre em quilogramas; se houvesse produtos em gramas, seria preciso converter cada unidade antes de juntar.
+:::
+
+::: {.resposta exercicio="6.4"}
+```{.python .resultado}
+estoque_certo = pd.read_csv("loja.csv", thousands=".")["estoque"]
+print("tipo:", estoque_certo.dtype)
+print("total certo:", estoque_certo.sum())
+print("total errado:", loja["estoque"].sum())
+```
+
+Com `thousands="."`, a coluna vem como `int64`, e o total é de 7.080 unidades. A soma com a coluna lida da primeira vez dá 1.265,82: três produtos foram contados como se tivessem uma ou duas unidades, e o total ainda tem casas decimais, o que não faz sentido para uma contagem de unidades.
+:::
+
+::: {.resposta exercicio="6.5"}
+```{.python .executar}
+def ler_loja(arquivo):
+    df = pd.read_csv(arquivo, thousands=".", dtype={"preco": str, "peso": str})
+    df["preco"] = (df["preco"].str.replace("R$", "").str.strip()
+                   .str.replace(".", "").str.replace(",", ".").astype(float))
+    df["peso"] = df["peso"].str.replace("kg", "").str.strip().str.replace(",", ".").astype(float)
+    df["desconto"] = df["desconto"].replace("-", "0%").str.replace("%", "").astype(float) / 100
+    return df
+```
+
+```{.python .resultado}
+for arquivo in ["loja.csv", "loja-2.csv"]:
+    df = ler_loja(arquivo)
+    total = (df["preco"] * df["estoque"] * (1 - df["desconto"])).sum()
+    print(arquivo, "| tipos:", df["estoque"].dtype, df["desconto"].dtype, "| total:", round(total, 2))
+```
+
+O `thousands="."` resolve o estoque na leitura. O `replace("-", "0%")` traduz o traço da regra antes de tirar o sinal de porcentagem: o `replace` sem `str`, aplicado à coluna, troca o valor inteiro, e não um pedaço do texto. Com o traço trocado, todos os descontos viram número, e o `astype` pode ser usado sem medo, porque um valor inesperado faria a função parar com erro, em vez de virar `NaN` em silêncio.
+:::

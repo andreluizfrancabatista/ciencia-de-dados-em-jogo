@@ -29,6 +29,7 @@ book:
     - capitulos/03-o-colete-de-gps.qmd
     - capitulos/04-a-balanca-do-goleiro.qmd
     - capitulos/05-socios-em-dobro.qmd
+    - capitulos/06-bilheteria-em-reais.qmd
   appendices:
     - capitulos/c-gabarito.qmd
 
@@ -55,6 +56,7 @@ format:
       - left=25mm
       - right=25mm
     pdf-engine: xelatex
+    keep-tex: true
     mainfont: "SourceSerif4-Regular.otf"
     mainfontoptions:
       - Path=../comum/fontes/

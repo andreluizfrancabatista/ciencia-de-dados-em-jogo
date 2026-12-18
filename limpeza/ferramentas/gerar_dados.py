@@ -317,6 +317,71 @@ def pedidos_loja():
     salvar("pedidos_loja-2.csv", colunas, gerar(53, 26, (1, 10, 20), (5, 6, 18), 801))
 
 
+def reais(v, espacos=False, sem_espaco=False):
+    """Formata um valor em reais no formato brasileiro: R$ 2.500,00."""
+    inteiro, centavos = f"{v:.2f}".split(".")
+    inteiro = f"{int(inteiro):,}".replace(",", ".")
+    texto = ("R$" if sem_espaco else "R$ ") + f"{inteiro},{centavos}"
+    return f" {texto}  " if espacos else texto
+
+
+def milhar(n):
+    return f"{n:,}".replace(",", ".")
+
+
+def patrocinios():
+    """Capítulo 6: pagamentos mensais dos dois patrocinadores, de janeiro a agosto.
+    Problemas: valores em reais como texto ("R$ 2.500,00"), espaços e cifrão colado, "-" para mês
+    sem pagamento, desconto em porcentagem ("10%") e alcance com ponto de milhar ("1.315"),
+    que o pandas lê como 1,315."""
+    rnd = random.Random(6)
+    linhas = []
+    for mes in range(1, 9):
+        # Mercado Pequi: contrato de 2.500, sem desconto
+        pago = 2500.0
+        if mes == 3:
+            pago_txt = "-"
+        elif mes in (6, 7):
+            pago_txt = reais(1250.0, espacos=(mes == 6), sem_espaco=(mes == 7))
+        else:
+            pago_txt = reais(pago, sem_espaco=(mes == 4))
+        alcance = rnd.choice([980, 1315, 1450, 2040, 1720, 1180])
+        linhas.append([mes, "Mercado Pequi", reais(2500.0), "0%", pago_txt, milhar(alcance)])
+        # Auto Peças Zé: contrato de 1.200, com 10% de desconto
+        pago_txt = "-" if mes == 5 else reais(1080.0, espacos=(mes == 2))
+        alcance = rnd.choice([640, 715, 860, 990])
+        linhas.append([mes, "Auto Peças Zé", reais(1200.0), "10%", pago_txt, milhar(alcance)])
+    salvar("patrocinios.csv", ["mes", "patrocinador", "valor_contrato", "desconto", "valor_pago", "alcance"], linhas)
+
+
+def loja():
+    """Capítulo 6 (exercícios): catálogo da loja do clube.
+    Problemas: preço em reais como texto, peso com unidade ("1,5 kg"), estoque com ponto de
+    milhar ("1.020", que o pandas lê como 1,02) e desconto em porcentagem."""
+    def gerar(semente, itens, variante):
+        rnd = random.Random(semente)
+        linhas = []
+        for produto, preco, peso in itens:
+            estoque = rnd.choice([40, 85, 120, 260, 1020, 1350, 2400])
+            desconto = rnd.choice(["0%", "10%", "15%", "20%"])
+            if variante and rnd.random() < 0.3:
+                desconto = "-"
+            preco_txt = reais(preco, sem_espaco=variante and rnd.random() < 0.5)
+            peso_txt = f"{peso:.2f}".rstrip("0").rstrip(".").replace(".", ",") + " kg"
+            linhas.append([produto, preco_txt, peso_txt, milhar(estoque), desconto])
+        return linhas
+    itens = [("camisa 1", 189.9, 0.25), ("camisa 2", 179.9, 0.25), ("agasalho", 249.0, 0.8),
+             ("boné", 59.9, 0.15), ("caneca", 39.9, 0.35), ("chaveiro", 15.0, 0.05),
+             ("bola oficial", 129.9, 0.45), ("mochila", 149.0, 1.1), ("bandeira", 89.9, 0.6),
+             ("cachecol", 69.9, 0.2)]
+    itens2 = [("camisa retrô", 199.9, 0.3), ("short", 99.9, 0.2), ("meião", 39.9, 0.1),
+              ("squeeze", 34.9, 0.25), ("toalha", 79.9, 0.5), ("almofada", 59.9, 0.4),
+              ("chinelo", 49.9, 0.3), ("pôster", 25.0, 0.1)]
+    colunas = ["produto", "preco", "peso", "estoque", "desconto"]
+    salvar("loja.csv", colunas, gerar(61, itens, False))
+    salvar("loja-2.csv", colunas, gerar(62, itens2, True))
+
+
 def conferir():
     """Confere os limites de tamanho de nomes e bairros em todos os arquivos de dados."""
     problemas = []
@@ -342,4 +407,6 @@ if __name__ == "__main__":
     kombi()
     inscricoes_peneira()
     pedidos_loja()
+    patrocinios()
+    loja()
     conferir()

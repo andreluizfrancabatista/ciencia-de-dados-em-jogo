@@ -158,12 +158,14 @@ O resultado `True` mostra que há tantas matrículas diferentes quanto linhas: n
 
 A exploração termina com uma lista. Cada suspeita diz onde está o problema, o que foi visto e o que ainda precisa ser decidido. Para a escolinha, a lista é esta:
 
+::: {.larguras valores="20,52,28"}
 | Coluna | O que a exploração mostrou | Onde o livro trata |
 |---|---|---|
 | `mensalidade` | 3 valores ausentes: bolsistas ou esquecimento? | Capítulos 3 e 4 |
 | `nascimento` | datas guardadas como texto (`str`) | Capítulo 7 |
 | `presenca_pct` | 2 alunos com presença acima de 100 | Capítulo 10 |
 | `matricula` | número que é código, e não medida; sem repetições | não precisa de limpeza |
+:::
 
 Nenhuma dessas suspeitas muda a resposta à Dona Celeste: a contagem por turma não depende da mensalidade, do nascimento ou da presença. É por isso que a lista é útil. Ela separa o que atrapalha a decisão de agora do que pode esperar.
 

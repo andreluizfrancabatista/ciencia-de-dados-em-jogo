@@ -1,0 +1,9 @@
+produto,preco,peso,estoque,desconto
+camisa retrô,"R$ 199,90","0,3 kg",1.020,-
+short,"R$99,90","0,2 kg",260,15%
+meião,"R$ 39,90","0,1 kg",1.020,-
+squeeze,"R$34,90","0,25 kg",1.350,10%
+toalha,"R$79,90","0,5 kg",260,0%
+almofada,"R$ 59,90","0,4 kg",1.020,10%
+chinelo,"R$ 49,90","0,3 kg",120,20%
+pôster,"R$ 25,00","0,1 kg",120,15%

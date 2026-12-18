@@ -172,18 +172,19 @@ print("2026:", medidos[medidos["temporada"] == 2026]["receita"].mean())
 
 O público caiu, mas a receita média por jogo subiu, porque cada torcedor paga 5 reais a mais. E a sequência de 2026, com a estimativa da rodada 5 marcada, mostra o público subindo nos dois últimos jogos, os das vitórias. As duas perguntas usaram estratégias diferentes sobre o mesmo vazio: a média foi calculada só com os jogos medidos, e a tendência usou a interpolação.
 
-O quadro reúne todas as estratégias dos Capítulos 3 e 4:
+O quadro reúne os métodos de remover e de preencher dos Capítulos 3 e 4:
 
-::: {.larguras valores="18,30,26,26"}
-| Estratégia | O que faz | Use quando | Evite quando |
+::: {.larguras valores="22,26,26,26"}
+| Método | O que faz | Use quando | Evite quando |
 |---|---|---|---|
-| `dropna` | remove a linha | a informação é essencial, ou a linha não pertence aos dados | a sequência importa, ou o vazio tem significado |
-| `fillna(valor)` | põe uma constante ou uma estatística | o significado é conhecido (zero), ou uma estimativa simples basta | o vazio é informação para a decisão |
-| `ffill` | repete o valor anterior | o valor só muda de vez em quando (preço, situação) | a medida muda a cada linha |
-| `bfill` | usa o valor seguinte | o próximo valor conhecido vale também para trás | a medida muda a cada linha |
-| `interpolate` | estima entre os vizinhos | a medida muda aos poucos e as linhas estão em ordem | as pontas, saltos bruscos, texto e categorias |
-| marcar | cria uma coluna `True` e `False` | sempre que algum valor for estimado | (não há caso em que marcar atrapalhe) |
+| `dropna()` | remove as linhas com vazio | a informação é essencial, ou a linha não pertence aos dados | a sequência importa, ou o vazio tem significado |
+| `fillna(valor)` | põe uma constante ou uma estatística no vazio | o significado é conhecido (zero), ou uma estimativa simples basta | o vazio é informação para a decisão |
+| `ffill()` | repete o valor anterior | o valor só é anotado quando muda (o preço do ingresso) | a medida muda a cada linha (o público) |
+| `bfill()` | usa o valor seguinte | o valor é anotado no fim de um período e vale para o período todo (o plano anotado só na última mensalidade do semestre) | a medida muda a cada linha |
+| `interpolate()` | estima pela reta entre os vizinhos | a medida muda aos poucos e as linhas estão em ordem (o hodômetro) | nas pontas, em saltos bruscos, em texto e em categorias |
 :::
+
+Marcar não aparece no quadro porque não é um método do pandas, e sim uma linha de código que você escreve: `df["coluna_estimado"] = df["coluna"].isna()`, antes de preencher. E não é uma alternativa aos métodos do quadro: a marca acompanha qualquer um deles que estime valores (`fillna`, `ffill`, `bfill` ou `interpolate`). A única situação em que ela não é necessária é quando o preenchimento não inventa nada, como trocar o vazio por zero quando a regra diz que vazio é zero.
 
 Os três métodos que olham os vizinhos dependem da ordem das linhas. Se a tabela não estiver em ordem de jogo, de data ou de viagem, eles preenchem com o vizinho errado. Pelo mesmo motivo, numa tabela com vários atletas misturados, um `ffill` pode copiar o peso de um atleta para outro. Preencher separadamente para cada atleta exige o `groupby`, que fica para o volume 2.
 

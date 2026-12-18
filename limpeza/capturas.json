@@ -1,5 +1,5 @@
 {
-  "jogo": "Faxineiro de Dados (repositório faxineiro-de-dados, commit 899d014, dez/2026). Gerar com: npm ci, python3 tools/baixar_pyodide.py e npm run build; servir a pasta que contém faxineiro-de-dados -> dist (o jogo usa a base /faxineiro-de-dados/). As telas de fase esperam o motor Python carregar.",
+  "jogo": "Faxineiro de Dados (repositório faxineiro-de-dados, commit 73ff92d, dez/2026). Gerar com: npm ci, python3 tools/baixar_pyodide.py e npm run build; servir a pasta que contém faxineiro-de-dados -> dist (o jogo usa a base /faxineiro-de-dados/). As telas de fase esperam o motor Python carregar.",
   "saida": "figuras/capturas",
   "largura": 1440,
   "altura": 900,
@@ -180,6 +180,27 @@
         },
         {
           "clicar": "text=Zagueiro, ZAGUEIRO"
+        },
+        {
+          "pausa": 15000
+        }
+      ],
+      "recorte": {
+        "seletor": "main"
+      }
+    },
+    {
+      "arquivo": "cap9-fase09.png",
+      "url": "faxineiro-de-dados/?teste",
+      "acoes": [
+        {
+          "clicar": "text=ABRIR ESTE ÁLBUM →"
+        },
+        {
+          "pausa": 600
+        },
+        {
+          "clicar": "text=Ipê Roxo, ipe roxo"
         },
         {
           "pausa": 15000

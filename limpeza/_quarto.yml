@@ -32,6 +32,7 @@ book:
     - capitulos/06-bilheteria-em-reais.qmd
     - capitulos/07-quatro-jeitos-de-escrever-uma-data.qmd
     - capitulos/08-zagueiro-zagueiro.qmd
+    - capitulos/09-ipe-roxo.qmd
   appendices:
     - capitulos/c-gabarito.qmd
 

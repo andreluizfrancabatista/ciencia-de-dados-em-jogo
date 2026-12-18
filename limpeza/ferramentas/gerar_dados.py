@@ -534,13 +534,75 @@ def patrocinadores():
     salvar("patrocinadores-2.csv", colunas, gerar(83, empresas2, 2))
 
 
+def turmas_escolinha():
+    """Capítulo 9: matrículas do segundo semestre, juntadas das planilhas dos três professores.
+    Problemas: a turma escrita de muitos jeitos ("sub-11", "Sub 11", "SUB11", "sub-11 (manhã)"),
+    a cidade com abreviação e sem acento, e o turno com abreviação."""
+    rnd = random.Random(9)
+    turma_var = {
+        "9": ["sub-9", "Sub 9", "sub9", "SUB-9"],
+        "11": ["sub-11", "Sub 11", "sub11", "SUB-11", "Sub-11 ", "sub 11"],
+        "13": ["sub-13", "Sub 13", "sub13", "SUB 13"],
+    }
+    cidade_var = {"Vila Serena": ["Vila Serena", "V. Serena", "vila serena", "VILA SERENA", "Vila  Serena"],
+                  "Ituiutaba": ["Ituiutaba", "Ituiutaba-MG", "ituiutaba"],
+                  "Capinópolis": ["Capinópolis", "Capinopolis", "CAPINÓPOLIS"]}
+    turno_var = {"manhã": ["manhã", "Manhã", "manha", "M"], "tarde": ["tarde", "Tarde", "T"]}
+    linhas = []
+    for k, nome in enumerate(nomes(random.Random(91), 52), start=1):
+        idade = rnd.choices(["9", "11", "13"], weights=[5, 8, 4])[0]
+        cidade = rnd.choices(list(cidade_var), weights=[8, 3, 1])[0]
+        turno = rnd.choice(list(turno_var))
+        turma_txt = rnd.choice(turma_var[idade])
+        if k in (7, 33):
+            turma_txt = f"sub-{idade} ({turno})"
+        linhas.append([k, nome, turma_txt, rnd.choice(cidade_var[cidade]), rnd.choice(turno_var[turno])])
+    salvar("turmas_escolinha.csv", ["matricula", "aluno", "turma", "cidade", "turno"], linhas)
+
+
+def estoque_cantina():
+    """Capítulo 9 (exercícios): entradas de mercadoria no estoque da cantina.
+    Problemas: produtos e fornecedores escritos de muitos jeitos (abreviações, acentos, pontos,
+    maiúsculas) e o tamanho da embalagem misturado ao nome do produto. O segundo arquivo tem
+    uma grafia de fornecedor que não aparece no primeiro."""
+    produtos = {
+        "Refrigerante lata 350 ml": ["Refrigerante lata 350ml", "REFRI LATA 350 ML", "refrigerante lata 350 ml", "Refri lata 350ml"],
+        "Água mineral 500 ml": ["Água mineral 500ml", "agua mineral 500 ml", "ÁGUA MINERAL 500ML"],
+        "Suco caixinha 200 ml": ["Suco caixinha 200ml", "suco cx 200 ml", "SUCO CAIXINHA 200ML"],
+        "Pipoca saco": ["Pipoca saco", "PIPOCA SACO", "pipoca  saco"],
+    }
+    fornecedores = {
+        "Distribuidora Pequi": ["Distribuidora Pequi", "Dist. Pequi", "DISTRIBUIDORA PEQUI", "distribuidora  pequi"],
+        "Atacadão Serena": ["Atacadão Serena", "Atacadao Serena", "ATACADÃO SERENA", "Atac. Serena"],
+        "Sítio Boa Vista": ["Sítio Boa Vista", "Sitio Boa Vista", "SÍTIO BOA VISTA"],
+    }
+    de_quem = {"Refrigerante lata 350 ml": "Distribuidora Pequi", "Água mineral 500 ml": "Atacadão Serena",
+               "Suco caixinha 200 ml": "Atacadão Serena", "Pipoca saco": "Sítio Boa Vista"}
+
+    def gerar(semente, n, extra):
+        rnd = random.Random(semente)
+        linhas = []
+        for k in range(1, n + 1):
+            produto = rnd.choice(list(produtos))
+            fornecedor = de_quem[produto]
+            forn_txt = rnd.choice(fornecedores[fornecedor])
+            if extra and k in (6, 15):
+                forn_txt = "Dist Pequi Ltda"
+                produto = "Refrigerante lata 350 ml"
+            linhas.append([k, rnd.choice(produtos[produto]), forn_txt, rnd.choice([12, 24, 48, 60])])
+        return linhas
+    colunas = ["entrada", "produto", "fornecedor", "quantidade"]
+    salvar("estoque_cantina.csv", colunas, gerar(92, 30, False))
+    salvar("estoque_cantina-2.csv", colunas, gerar(93, 24, True))
+
+
 def conferir():
     """Confere os limites de tamanho de nomes e bairros em todos os arquivos de dados."""
     problemas = []
     for arquivo in sorted(PASTA.glob("*.csv")):
         with open(arquivo, encoding="utf-8") as f:
             for linha in csv.DictReader(f):
-                for coluna, limite in (("bairro", MAX_BAIRRO), ("nome", MAX_NOME), ("atleta", MAX_NOME), ("candidato", MAX_NOME), ("cliente", MAX_NOME)):
+                for coluna, limite in (("bairro", MAX_BAIRRO), ("nome", MAX_NOME), ("atleta", MAX_NOME), ("candidato", MAX_NOME), ("cliente", MAX_NOME), ("aluno", MAX_NOME)):
                     valor = linha.get(coluna)
                     if valor and len(valor) > limite:
                         problemas.append(f"{arquivo.name}: {coluna} {valor!r} ({len(valor)})")
@@ -565,4 +627,6 @@ if __name__ == "__main__":
     mensalidades()
     torcida()
     patrocinadores()
+    turmas_escolinha()
+    estoque_cantina()
     conferir()

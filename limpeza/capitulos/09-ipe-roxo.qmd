@@ -1,0 +1,241 @@
+# Ipê Roxo, ipe roxo, IPÊ ROXO: categorias com muitos nomes {#sec-cap9}
+
+::: abertura
+**Dona Celeste:** A prefeitura de Vila Serena vai pagar 200 reais por aluno da cidade na escolinha, neste semestre. Preciso mandar o número de alunos por turma até sexta.
+
+**Seu Valdir:** Fácil: são três turmas. Sub-9, sub-11 e sub-13.
+
+**Você:** Na planilha dos professores, são catorze. E a cidade aparece escrita de dez jeitos. Antes de contar, cada coisa vai ter um nome só.
+:::
+
+No Capítulo 8, você padronizou textos livres: nomes, e-mails, telefones. Este capítulo trata de um tipo especial de texto, as **categorias**: colunas com poucos valores possíveis, que se repetem muitas vezes, como a turma, a cidade, a posição ou o adversário. Numa categoria, cada variação de escrita vira uma categoria nova, e todas as contagens, filtros e agrupamentos ficam errados. A limpeza de uma categoria tem um alvo claro: a lista dos nomes oficiais. O trabalho é levar cada variação até o seu nome oficial, e descobrir o que não se encaixa em nenhum.
+
+Ao fim deste capítulo, você vai saber:
+
+- listar as variações de uma categoria com `value_counts`;
+- criar uma chave padronizada, sem acentos e sem diferenças de escrita;
+- extrair a parte útil de um texto com `str.extract`;
+- traduzir variações para nomes oficiais com um dicionário, usando `replace` ou `map`;
+- encontrar o que ficou fora do dicionário;
+- usar o tipo `category`, inclusive com uma ordem entre as categorias.
+
+## Uma categoria, muitos nomes
+
+Cada um dos três professores da escolinha mandou a sua planilha de matrículas do segundo semestre, e a secretaria juntou tudo no arquivo `turmas_escolinha.csv`:
+
+```{.python .executar}
+import pandas as pd
+
+turmas = pd.read_csv("turmas_escolinha.csv")
+```
+
+```{.python .resultado}
+turmas.head()
+```
+
+O primeiro passo, como no Capítulo 2, é ver quais valores aparecem em cada coluna de categoria:
+
+```{.python .resultado linhas="14"}
+turmas["turma"].value_counts()
+```
+
+Catorze valores diferentes para três turmas. A coluna `cidade` tem dez, e a coluna `turno`, sete. Um relatório feito com essas colunas, do jeito que estão, diria que a escolinha tem catorze turmas, e a turma "sub-13 (manhã)" teria um aluno só. A regra da secretaria diz quais são os nomes certos:
+
+::: regra
+As turmas oficiais são `sub-9`, `sub-11` e `sub-13`, nessa ordem. As cidades oficiais são `Vila Serena`, `Ituiutaba` e `Capinópolis`. Os turnos são `manhã` e `tarde`. A verba da prefeitura de Vila Serena é de 200 reais por aluno que mora na cidade, por semestre.
+:::
+
+## Normalizar primeiro
+
+Muitas variações diferem só na escrita: maiúsculas, espaços, acentos. Em vez de listar cada uma, vale a pena reduzi-las antes a uma **chave**, uma versão padronizada que serve só para comparar. Do Capítulo 8, você já conhece três passos: tirar os espaços das pontas, reduzir os espaços repetidos e passar para minúsculas. Falta tirar os acentos.
+
+Tirar acentos em Python leva três métodos encadeados. O `str.normalize("NFKD")` separa cada letra acentuada em duas partes, a letra e o acento; o `str.encode("ascii", "ignore")` converte o texto para o alfabeto ASCII, que não tem acentos, e joga fora o que não cabe nele, ou seja, os acentos separados; e o `str.decode("ascii")` transforma o resultado de volta em texto. Como a sequência é longa, ela vai para uma função, junto com os outros passos:
+
+```{.python .executar}
+def chave(coluna):
+    return (coluna.str.strip()
+                  .str.lower()
+                  .str.replace(r"\s+", " ", regex=True)
+                  .str.normalize("NFKD")
+                  .str.encode("ascii", "ignore")
+                  .str.decode("ascii"))
+```
+
+```{.python .resultado}
+chave(turmas["cidade"]).value_counts()
+```
+
+As dez formas da cidade viraram cinco chaves. A chave não substitui o valor original: ela é a etapa intermediária entre a variação e o nome oficial, e por isso não tem acento, nem maiúscula, nem a aparência que o relatório vai ter.
+
+## Extrair a parte útil
+
+Na turma, a chave ainda deixa várias formas, como `sub-11`, `sub 11` e `sub11`, além das turmas com o turno entre parênteses. Mas todas têm uma coisa em comum: o número da categoria de idade. O método `str.extract` usa uma expressão regular para tirar um pedaço de cada texto. O pedaço que interessa fica entre parênteses no padrão, e o resultado é uma tabela, com uma coluna para cada par de parênteses:
+
+```{.python .resultado linhas="6"}
+turmas["turma"].str.extract(r"(\d+)")
+```
+
+O padrão `r"(\d+)"` quer dizer "um ou mais algarismos seguidos, e eu quero esse pedaço". Com o número na mão, o nome oficial sai de uma soma de textos:
+
+```{.python .resultado}
+turmas["turma"] = "sub-" + turmas["turma"].str.extract(r"(\d+)")[0]
+turmas["turma"].value_counts()
+```
+
+O `[0]` pega a primeira (e única) coluna da tabela devolvida pelo `extract`. Catorze formas viraram três turmas. Extrair funciona quando todas as variações carregam a informação que importa no mesmo formato, como um número. Quando a variação está no próprio nome, como numa abreviação, é preciso outra ferramenta: o dicionário.
+
+## O dicionário de nomes oficiais
+
+Para a cidade, não há um pedaço comum a extrair: `v. serena` e `vila serena` não compartilham um trecho que identifique a cidade sozinho. A solução é escrever um **dicionário** do Python que leva cada chave ao nome oficial. O pandas tem dois métodos para aplicar o dicionário a uma coluna, e eles diferem no que fazem com um valor que não está no dicionário.
+
+O `replace` troca os valores que estão no dicionário e deixa os outros como estão. O `map` troca os valores que estão no dicionário e transforma os outros em `NaN`. Uma primeira versão do dicionário, escrita olhando só a planilha do primeiro professor, esqueceu duas formas:
+
+```{.python .executar}
+cidades = {
+    "vila serena": "Vila Serena",
+    "v. serena": "Vila Serena",
+    "ituiutaba": "Ituiutaba",
+    "capinopolis": "Capinópolis",
+}
+```
+
+```{.python .resultado}
+chave(turmas["cidade"]).replace(cidades).value_counts()
+```
+
+```{.python .resultado}
+chave(turmas["cidade"]).map(cidades).value_counts(dropna=False)
+```
+
+Com o `replace`, o `ituiutaba-mg` passou para o resultado misturado aos nomes oficiais, e quem não olhar com atenção não percebe. Com o `map`, ele virou `NaN`, e a contagem de ausentes denuncia o esquecimento. Por isso, para levar uma categoria a uma lista fechada de nomes oficiais, o `map` é mais seguro: o que não foi previsto aparece.
+
+::: erro-comum
+Confundir o `replace` da coluna com o `str.replace`. O `replace` (sem o `str`) compara o valor inteiro: `"v. serena"` só é trocado se o valor for exatamente `"v. serena"`. O `str.replace` procura um pedaço dentro do texto: um `str.replace("serena", "Serena")` mudaria também `"Vila Serena do Norte"`, se essa cidade existisse. Para traduzir categorias, use o `replace` ou o `map`, com o valor inteiro, depois de criar a chave.
+:::
+
+## O que sobrou fora do dicionário
+
+Depois de um `map`, a pergunta é sempre a mesma: quais chaves ficaram sem nome oficial? Um filtro com a máscara do `isna` responde:
+
+```{.python .resultado}
+chaves = chave(turmas["cidade"])
+chaves[chaves.map(cidades).isna()].unique()
+```
+
+Agora é decidir, para cada chave que sobrou, se ela é uma variação de um nome oficial (e entra no dicionário) ou se é outra coisa (e precisa de uma regra própria). `ituiutaba-mg` é Ituiutaba, com a sigla do estado. Com o dicionário completo, não sobra nada:
+
+```{.python .resultado}
+cidades["ituiutaba-mg"] = "Ituiutaba"
+turmas["cidade"] = chave(turmas["cidade"]).map(cidades)
+turmas["cidade"].value_counts(dropna=False)
+```
+
+O mesmo vale para o turno, com as abreviações `m` e `t`:
+
+```{.python .resultado}
+turnos = {"manha": "manhã", "m": "manhã", "tarde": "tarde", "t": "tarde"}
+turmas["turno"] = chave(turmas["turno"]).map(turnos)
+turmas["turno"].value_counts(dropna=False)
+```
+
+O dicionário é uma regra, e não um remendo: ele diz quais formas correspondem a cada nome oficial e vale para qualquer planilha nova. Mas é uma regra que precisa de manutenção. Quando chegar a planilha de um quarto professor, com uma forma nova, o `map` vai devolver `NaN` para ela, e a conferência das sobras vai mostrar o que acrescentar.
+
+::: {.pare-e-pense momento="durante"}
+Para cada chave que sobrou, pergunte: esta variação é a mesma categoria ou outra? `ituiutaba-mg` é a mesma cidade. Mas, se aparecesse `serena`, seria Vila Serena ou outra cidade? Quando a resposta não for óbvia, não decida sozinho: pergunte a quem conhece os dados e registre a decisão no dicionário.
+:::
+
+## O tipo `category`
+
+Com os nomes oficiais no lugar, as colunas podem ganhar o tipo `category` do pandas. Uma coluna `category` guarda a lista de categorias possíveis uma vez só, e cada linha guarda apenas a referência a uma delas. Isso economiza memória em tabelas grandes, mas a vantagem principal para a limpeza é outra: a coluna passa a saber quais são as categorias válidas e, se você quiser, em que ordem elas vêm.
+
+Ordenadas como texto, as turmas ficam em ordem alfabética, e `sub-11` vem antes de `sub-9`, porque o caractere `1` vem antes do `9`. A turma tem uma ordem natural, das mais novas para as mais velhas, e um `CategoricalDtype` com `ordered=True` registra essa ordem:
+
+```{.python .resultado}
+ordem = pd.CategoricalDtype(["sub-9", "sub-11", "sub-13"], ordered=True)
+turmas["turma"] = turmas["turma"].astype(ordem)
+turmas["turma"].value_counts(sort=False)
+```
+
+Com `sort=False`, o `value_counts` segue a ordem das categorias, e não a quantidade. A ordem vale também para o `sort_values` e para comparações: `turmas["turma"] >= "sub-11"` seleciona as duas turmas mais velhas. Uma categoria sem nenhum aluno também aparece na contagem, com zero, o que é útil num relatório: a turma existe, mesmo vazia.
+
+Para categorias sem ordem, como a cidade, basta `astype("category")`. E um valor fora da lista de categorias vira `NaN` na conversão, outra forma de descobrir sobras.
+
+## A decisão
+
+Com as três colunas limpas, o relatório para a prefeitura é um filtro e uma contagem:
+
+```{.python .resultado}
+serena = turmas[turmas["cidade"] == "Vila Serena"]
+relatorio = serena["turma"].value_counts(sort=False)
+relatorio * 200
+```
+
+A escolinha tem 38 alunos de Vila Serena, e a verba pedida soma 7.600 reais, dividida entre as três turmas oficiais.
+
+## Categorias em detalhe
+
+::: {.larguras valores="52,48"}
+| Forma | O que faz |
+|---|---|
+| `s.value_counts(dropna=False)` | lista as variações e conta os ausentes |
+| `s.str.normalize("NFKD")` `.str.encode("ascii", "ignore")` `.str.decode("ascii")` | remove os acentos (os três métodos encadeados) |
+| `s.str.extract(r"(\d+)")` | extrai o pedaço entre parênteses do padrão (devolve uma tabela) |
+| `s.replace({"a": "A"})` | troca os valores do dicionário e mantém os outros |
+| `s.map({"a": "A"})` | troca os valores do dicionário e transforma os outros em `NaN` |
+| `s[s.map(d).isna()].unique()` | lista o que ficou fora do dicionário `d` |
+| `s.astype("category")` | converte para o tipo `category` |
+| `pd.CategoricalDtype([...], ordered=True)` | define categorias com ordem |
+| `s.cat.categories` | lista as categorias de uma coluna `category` |
+| `s.value_counts(sort=False)` | conta na ordem das categorias |
+:::
+
+Use o `str.extract` quando todas as variações carregam a informação no mesmo formato. Use o dicionário com `map` quando a lista de nomes oficiais é fechada, e confira as sobras depois de cada aplicação. O `replace` serve quando só algumas formas precisam mudar e as outras já estão certas. E crie sempre a chave antes do dicionário: um dicionário de chaves é muito menor do que um dicionário de todas as formas de escrita.
+
+::: ia
+Peça a uma IA generativa um dicionário para unificar a coluna `cidade` de `turmas_escolinha.csv`, colando as variações que o `value_counts` mostrou. A IA é boa nisso: ela reconhece abreviações e acentos com facilidade. Mas confira o dicionário antes de usar. Às vezes ela inventa uma variação que não existe nos dados, às vezes junta duas categorias diferentes que parecem iguais e às vezes "corrige" um nome oficial que estava certo. E aplique o dicionário com `map`, e não com `replace`: se a IA esqueceu alguma forma, o `NaN` vai mostrar.
+:::
+
+## Exercícios
+
+Os exercícios usam o arquivo `estoque_cantina.csv`, com as entradas de mercadoria no estoque da cantina. O Exercício 9.5 usa também o arquivo `estoque_cantina-2.csv`, do mês seguinte. As regras da cantina são estas:
+
+::: regra
+Os fornecedores oficiais são `Distribuidora Pequi`, `Atacadão Serena` e `Sítio Boa Vista`. Os produtos oficiais são `Refrigerante lata 350 ml`, `Água mineral 500 ml`, `Suco caixinha 200 ml` e `Pipoca saco`. O tamanho das embalagens de bebida, em mililitros, faz parte do nome do produto.
+:::
+
+::: {.exercicio nivel="1"}
+Liste as variações da coluna `fornecedor` e diga quantas são.
+:::
+
+::: {.exercicio nivel="1"}
+Crie a chave da coluna `fornecedor` com a função `chave` do capítulo e conte as variações que sobram.
+:::
+
+::: {.exercicio nivel="2"}
+Escreva um dicionário que leve cada chave de fornecedor ao nome oficial, aplique-o com `map` e confira que nenhum valor ficou sem nome. Quantas entradas de mercadoria vieram de cada fornecedor?
+:::
+
+::: {.exercicio nivel="2"}
+Extraia, da coluna `produto`, o tamanho da embalagem em mililitros, numa coluna nova `ml`, com `str.extract`. O que acontece com a pipoca? Por quê?
+:::
+
+::: {.exercicio nivel="3"}
+Escreva uma função `padronizar_estoque(df)` que leve as colunas `fornecedor` e `produto` aos nomes oficiais e mostre, com `print`, as chaves que ficaram fora dos dicionários. Aplique a função, sem mudar nada nela, a `estoque_cantina.csv` e a `estoque_cantina-2.csv`. Alguma forma nova apareceu no segundo arquivo? O que fazer com ela?
+:::
+
+::: {.missao missoes="Fase 9"}
+No Faxineiro de Dados, jogue a fase 9 do Tamanduá F.C., "Ipê Roxo, ipe roxo, IPÊ ROXO". O Seu Valdir quer saber contra quem a defesa sofre mais, e a planilha diz que o Tamanduá enfrentou 21 times numa Copa de 10. Crie a chave, monte o dicionário com os nomes oficiais das regras da fase e confira que nada ficou sem nome.
+:::
+
+![A fase 9 do Faxineiro de Dados.](../figuras/capturas/cap9-fase09.png){width=100%}
+
+## Resumo
+
+- Numa coluna de categoria, cada variação de escrita vira uma categoria nova. O `value_counts` mostra as variações.
+- Uma chave (sem espaços sobrando, em minúsculas e sem acentos) reduz as variações antes da tradução. Os acentos saem com `normalize`, `encode` e `decode`.
+- `str.extract` tira de cada texto o pedaço descrito pelo padrão, entre parênteses.
+- Um dicionário leva cada chave ao nome oficial. O `replace` mantém o que não está no dicionário; o `map` transforma em `NaN`, e por isso mostra o que foi esquecido.
+- Depois de cada `map`, liste as chaves que ficaram sem nome e decida, com quem conhece os dados, o que fazer com cada uma.
+- O tipo `category` guarda as categorias válidas; com `ordered=True`, guarda também a ordem, que o `value_counts(sort=False)` e o `sort_values` respeitam.
+
+O que mudou: em vez de catorze turmas, a prefeitura recebeu três, com 38 alunos de Vila Serena, e aprovou a verba de 7.600 reais para o semestre. Na rodada 15, em casa, o Tamanduá vence o Vereda.

@@ -250,7 +250,7 @@ Escreva uma função `ler_vencimentos(coluna)` que converta uma coluna de vencim
 :::
 
 ::: {.missao missoes="Fase 7"}
-No Faxineiro de Dados, jogue a fase 7 do Tamanduá F.C., "Quatro jeitos de escrever uma data". O calendário de jogos tem as datas escritas em quatro formatos, e alguns jogos ainda estão "a definir". Leia as regras da fase, converta a coluna de datas e confira o resultado com o arquivo, principalmente as datas com o dia até 12.
+No Faxineiro de Dados, jogue a fase 7 do Tamanduá F.C., "Quatro jeitos de escrever uma data". O calendário de jogos tem as datas escritas em quatro formatos, e alguns jogos ainda estão "a definir". Leia as regras da fase e converta a coluna de datas como a função `ler_datas` deste capítulo, cada formato com o seu `format`; a terceira dica da fase mostra o mesmo caminho. Depois, confira o resultado com o arquivo, principalmente as datas com o dia até 12.
 :::
 
 ![A fase 7 do Faxineiro de Dados.](../figuras/capturas/cap7-fase07.png){width=100%}

@@ -483,3 +483,96 @@ for arquivo in ["patrocinadores.csv", "patrocinadores-2.csv"]:
 
 Nos dois arquivos, as contagens pelo CNPJ e pela razão social batem depois da padronização. Antes dela, a razão social daria um número bem maior, com cada grafia contada como uma empresa. O CNPJ, depois de ficar só com os dígitos, é a chave mais segura, porque não depende de como alguém escreveu o nome.
 :::
+
+## Capítulo 9
+
+```{.python .oculto}
+def chave(coluna):
+    return (coluna.str.strip()
+                  .str.lower()
+                  .str.replace(r"\s+", " ", regex=True)
+                  .str.normalize("NFKD")
+                  .str.encode("ascii", "ignore")
+                  .str.decode("ascii"))
+```
+
+::: {.resposta exercicio="9.1"}
+```{.python .resultado}
+estoque = pd.read_csv("estoque_cantina.csv")
+estoque["fornecedor"].value_counts()
+```
+
+São 11 variações para 3 fornecedores.
+:::
+
+::: {.resposta exercicio="9.2"}
+```{.python .resultado}
+chave(estoque["fornecedor"]).value_counts()
+```
+
+Sobram 5 chaves: `dist. pequi`, uma abreviação, continua separada de `distribuidora pequi`, e `atac. serena` continua separada de `atacadao serena`. A chave resolve a escrita, mas não as abreviações.
+:::
+
+::: {.resposta exercicio="9.3"}
+```{.python .resultado}
+fornecedores = {
+    "distribuidora pequi": "Distribuidora Pequi",
+    "dist. pequi": "Distribuidora Pequi",
+    "atacadao serena": "Atacadão Serena",
+    "atac. serena": "Atacadão Serena",
+    "sitio boa vista": "Sítio Boa Vista",
+}
+estoque["fornecedor"] = chave(estoque["fornecedor"]).map(fornecedores)
+estoque["fornecedor"].value_counts(dropna=False)
+```
+
+Nenhum `NaN` na contagem: todas as chaves estavam no dicionário.
+:::
+
+::: {.resposta exercicio="9.4"}
+```{.python .resultado}
+estoque["ml"] = chave(estoque["produto"]).str.extract(r"(\d+) ?ml")[0]
+estoque["ml"].value_counts(dropna=False)
+```
+
+O padrão `r"(\d+) ?ml"` pega os algarismos seguidos de `ml`, com ou sem espaço (o `?` torna o espaço opcional), e usa a chave para não depender de `ML` ou `ml`. A pipoca fica com `NaN`, porque o nome dela não tem nenhum número seguido de `ml`: ela é vendida em saco, e não em mililitros. O `NaN` aqui é correto, e não um erro. Repare também que o `ml` extraído é texto; para fazer contas, converta com `astype(int)` depois de tratar a pipoca.
+:::
+
+::: {.resposta exercicio="9.5"}
+```{.python .executar}
+produtos = {
+    "refrigerante lata 350ml": "Refrigerante lata 350 ml",
+    "refrigerante lata 350 ml": "Refrigerante lata 350 ml",
+    "refri lata 350 ml": "Refrigerante lata 350 ml",
+    "refri lata 350ml": "Refrigerante lata 350 ml",
+    "agua mineral 500ml": "Água mineral 500 ml",
+    "agua mineral 500 ml": "Água mineral 500 ml",
+    "suco caixinha 200ml": "Suco caixinha 200 ml",
+    "suco cx 200 ml": "Suco caixinha 200 ml",
+    "pipoca saco": "Pipoca saco",
+}
+
+def padronizar_estoque(df):
+    for coluna, dicionario in [("fornecedor", fornecedores), ("produto", produtos)]:
+        chaves = chave(df[coluna])
+        sobras = chaves[chaves.map(dicionario).isna()].unique()
+        if len(sobras) > 0:
+            print(coluna, "fora do dicionário:", list(sobras))
+        df[coluna] = chaves.map(dicionario)
+    return df
+```
+
+```{.python .resultado}
+for arquivo in ["estoque_cantina.csv", "estoque_cantina-2.csv"]:
+    print(arquivo)
+    df = padronizar_estoque(pd.read_csv(arquivo))
+```
+
+O primeiro arquivo passa sem sobras. No segundo, aparece `dist pequi ltda`, uma forma que não existia no primeiro mês. Pelo nome, é a Distribuidora Pequi, sem o ponto da abreviação e com o "Ltda" da razão social. A função fez o que devia: não adivinhou, mostrou a sobra e deixou `NaN` nessas linhas. A correção é acrescentar a forma ao dicionário, depois de confirmar com quem recebe as mercadorias, e rodar a função de novo:
+
+```{.python .resultado}
+fornecedores["dist pequi ltda"] = "Distribuidora Pequi"
+df = padronizar_estoque(pd.read_csv("estoque_cantina-2.csv"))
+df["fornecedor"].value_counts(dropna=False)
+```
+:::

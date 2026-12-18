@@ -1,0 +1,47 @@
+# Como usar este livro {.unnumbered}
+
+## O que você precisa saber
+
+O livro pressupõe que você programa em Python: variáveis, listas, dicionários, laços, funções, fatiamento de textos. Ele não pressupõe nada sobre o pandas: o Capítulo 1 apresenta as tabelas do pandas, a seleção de colunas e linhas e os filtros, e cada capítulo seguinte apresenta os métodos que usa. Também não é preciso saber estatística: a única medida usada com frequência é a mediana, explicada no Capítulo 3.
+
+## O caminho de cada capítulo
+
+Os capítulos seguem sempre o mesmo caminho:
+
+1. **Leia o capítulo com o notebook aberto.** Cada capítulo tem um notebook do Google Colab com os mesmos códigos, na mesma ordem, e os arquivos de dados. Execute cada célula quando o texto chegar a ela, e compare o resultado com o do livro. Mude o código, quebre, conserte: é assim que os métodos ficam na memória.
+2. **Faça os exercícios.** Eles estão no fim do capítulo, também no notebook, cada um seguido de uma célula vazia. As respostas estão no Apêndice C. Nos exercícios de três estrelas, que trazem dois arquivos, só confira o gabarito depois de o seu código funcionar nos dois.
+3. **Jogue a fase.** O bloco "Missão no jogo" diz qual fase do Faxineiro de Dados usa o que você estudou. A fase é a prova de que você aprendeu: o jogo confere o seu código na tabela que você vê e numa tabela escondida.
+
+## Os notebooks e os dados
+
+Os notebooks e os arquivos de dados estão no repositório público da série no GitHub:
+
+<https://github.com/andreluizfrancabatista/ciencia-de-dados-em-jogo>
+
+Para abrir o notebook de um capítulo no Colab, use o endereço abaixo, trocando `01` pelo número do capítulo:
+
+<https://colab.research.google.com/github/andreluizfrancabatista/ciencia-de-dados-em-jogo/blob/main/limpeza/notebooks/cap01.ipynb>
+
+A primeira célula de cada notebook baixa os arquivos do capítulo e mostra a versão do pandas. O livro usa o pandas 3. Se o seu Colab tiver uma versão 2, quase tudo funciona do mesmo jeito; as diferenças que importam para a limpeza aparecem nos blocos "Erro comum". Se preferir trabalhar no seu computador, baixe os arquivos da pasta `limpeza/dados` e instale o pandas com `pip install pandas`.
+
+## O jogo
+
+O Faxineiro de Dados está em <https://andrebatista.dev.br/faxineiro-de-dados/>. Ele funciona em qualquer navegador atualizado, no computador, sem instalação e sem cadastro. Na primeira vez, o jogo leva alguns segundos para carregar o Python e o pandas, que rodam no próprio navegador. Escolha o álbum do **Tamanduá F.C.**, que é a história deste livro.
+
+Cada fase concluída cola figurinhas no álbum. Cada fase tem até três dicas; usar uma dica não é proibido, mas a figurinha brilhante da fase só vem para quem conclui sem dicas. Antes de pedir uma dica, releia as regras de negócio da fase e o capítulo correspondente do livro.
+
+O progresso fica salvo no próprio navegador. Para trocar de computador ou de navegador, use a opção **Exportar progresso**: ela gera um código que você guarda e importa depois.
+
+## As partes do livro
+
+- **Convenções usadas neste livro** explica os blocos especiais e como ler o código e os resultados.
+- **O Tamanduá F.C.** apresenta os personagens, o clube e os arquivos de dados usados no livro. Volte a ela sempre que precisar.
+- **Os apêndices** trazem uma referência rápida dos comandos do livro (A), as mensagens de erro do Python e do jogo (B), as respostas dos exercícios (C) e um glossário (D).
+
+## Para o professor
+
+O livro acompanha um tópico da disciplina de Ciência de Dados, e não a disciplina inteira. Os doze capítulos cabem em seis a oito semanas, com uma aula por semana, ou num módulo intensivo de duas semanas. Os capítulos 3 e 4 (valores ausentes) e o Capítulo 12 (a limpeza completa) costumam pedir mais tempo. Os capítulos 6 a 9 são mais curtos e podem ser trabalhados dois a dois.
+
+Uma sequência que funciona bem para cada aula é ler a abertura com a turma e apresentar a decisão que os dados vão apoiar; explicar os métodos executando o notebook do capítulo diante da turma; deixar os exercícios para a sala ou para casa; e fechar com a fase do jogo. Para mostrar uma fase em aula sem jogar as anteriores, abra o jogo com `?teste` no fim do endereço: todas as fases ficam liberadas, e nada é gravado.
+
+O jogo não tem um painel do professor. Para acompanhar a turma, peça o código de "Exportar progresso" ou um registro da tela de resultado de cada fase, que mostra as estrelas, as tentativas e as dicas usadas. Os exercícios de três estrelas, com dois arquivos, servem de modelo para avaliações: troque o segundo arquivo por um que os estudantes nunca viram e confira se o código deles continua funcionando sem mudanças.

@@ -23,7 +23,9 @@ book:
   output-file: "limpeza"
   chapters:
     - index.qmd
+    - capitulos/como-usar.qmd
     - capitulos/convencoes.qmd
+    - capitulos/tamandua.qmd
     - capitulos/01-seis-jogos-sem-vencer.qmd
     - capitulos/02-a-planilha-do-elenco.qmd
     - capitulos/03-o-colete-de-gps.qmd
@@ -37,7 +39,10 @@ book:
     - capitulos/11-o-relatorio-da-federacao.qmd
     - capitulos/12-a-final.qmd
   appendices:
+    - capitulos/a-referencia-rapida.qmd
+    - capitulos/b-mensagens-de-erro.qmd
     - capitulos/c-gabarito.qmd
+    - capitulos/d-glossario.qmd
 
 filters:
   - ../comum/filtros/blocos.lua

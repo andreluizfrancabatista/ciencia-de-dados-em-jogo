@@ -287,6 +287,8 @@ local function Table(t)
     for _, row in ipairs(b.body) do n = n + linhas_da(row) end
   end
   n = math.ceil(n * 1.25)
+  -- Tabelas longas podem quebrar entre páginas: basta caber o começo
+  if n > 30 then n = 8 end
   return {latex("\\Needspace{" .. (n + 5) .. "\\baselineskip}%tabela"), t}
 end
 

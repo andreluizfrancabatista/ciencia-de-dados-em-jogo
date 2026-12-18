@@ -1,0 +1,77 @@
+# Glossário
+
+**Ausente, valor**: Valor que falta numa tabela. O pandas o representa como `NaN`, `None`, `pd.NA` ou, em datas, `NaT`. Um ausente pode significar zero, não medido ou não existe, conforme a regra de negócio (Capítulo 3).
+
+**Categoria**: Coluna com poucos valores possíveis, que se repetem muitas vezes, como a turma ou a posição. No pandas, pode ter o tipo `category` (Capítulo 9).
+
+**Chave (de comparação)**: Versão padronizada de um texto, sem espaços sobrando, em minúsculas e sem acentos, usada só para comparar e traduzir variações (Capítulo 9).
+
+**Coluna auxiliar**: Coluna criada só para uma etapa da limpeza e removida depois, como a chave de um nome (Capítulo 5).
+
+**Coluna constante**: Coluna com o mesmo valor em todas as linhas. Não diferencia nenhuma linha e pode ser removida (Capítulo 11).
+
+**Coluna redundante**: Coluna que pode ser obtida a partir de outras, como uma cópia ou uma idade calculada pelo nascimento (Capítulo 11).
+
+**DataFrame**: Tabela do pandas, com linhas, colunas e um índice (Capítulo 1).
+
+**Dado sujo**: Dado que não representa corretamente o mundo real: repetido, ausente, escrito de vários jeitos, com o tipo errado ou com um valor impossível (Capítulo 1).
+
+**Dataset oculto**: No Faxineiro de Dados, a tabela escondida em que o jogo confere o código, com os mesmos tipos de problema da tabela visível em outras linhas e valores (Capítulo 1).
+
+**Dicionário de nomes oficiais**: Dicionário do Python que leva cada variação de uma categoria ao nome oficial, aplicado com `map` (Capítulo 9).
+
+**dtype**: O tipo dos valores de uma coluna, como `int64`, `float64`, `str`, `datetime64` ou `category` (Capítulo 1).
+
+**Duplicata**: Linha que representa a mesma coisa que outra. Pode ser exata, quando todas as colunas se repetem, ou por chave, quando só as colunas que identificam a coisa se repetem (Capítulo 5).
+
+**Duração**: Diferença entre duas datas, do tipo `timedelta64` (Capítulo 7).
+
+**Explorar**: Examinar uma tabela sem alterá-la, para descobrir o tamanho, os tipos, os valores e os problemas (Capítulo 2).
+
+**Expressão regular**: Texto que descreve um padrão, como "um ou mais espaços" (`r"\s+"`), usado com `regex=True` (Capítulo 8).
+
+**Formato brasileiro (números)**: Ponto como separador de milhar e vírgula como separador decimal, como em `2.500,00` (Capítulo 6).
+
+**Homônimos**: Pessoas diferentes com o mesmo nome. Por causa deles, o nome sozinho raramente identifica uma pessoa (Capítulo 5).
+
+**Impossível, valor**: Valor que contraria o mundo real, como uma idade de 160 anos. É encontrado por uma regra de negócio (Capítulo 10).
+
+**Improvável, valor**: Valor raro, mas possível. É encontrado por estatística, assunto do volume 2 (Capítulo 10).
+
+**Índice**: Rótulo de cada linha de uma tabela do pandas. É um rótulo, e não a posição: depois de remover linhas, ele fica com buracos (Capítulo 1).
+
+**Índice salvo**: Coluna `Unnamed: 0` que aparece quando uma tabela é gravada sem `index=False` (Capítulo 11).
+
+**Interpolação**: Estimativa de um valor ausente a partir dos vizinhos, como o ponto do meio de uma reta (Capítulo 4).
+
+**Limpeza de dados**: Conjunto de etapas que transforma uma tabela suja numa tabela que representa corretamente o mundo real, seguindo regras de negócio.
+
+**Marcar (ausentes)**: Criar uma coluna de `True` e `False` que guarda quais valores estavam vazios, antes de preenchê-los (Capítulo 4).
+
+**Máscara**: `Series` de `True` e `False`, uma para cada linha, usada para filtrar a tabela (Capítulo 1).
+
+**Média**: Soma dos valores dividida pela quantidade. É sensível a valores extremos (Capítulo 3).
+
+**Mediana**: Valor do meio, com os valores em ordem. É resistente a valores extremos (Capítulo 3).
+
+**NaN**: Sigla de *Not a Number*. É a marca mais comum de valor ausente no pandas (Capítulo 3).
+
+**NaT**: Sigla de *Not a Time*. É a marca de data ausente (Capítulo 7).
+
+**Normalizar (texto)**: Separar as letras dos acentos, com `str.normalize("NFKD")`, para depois remover os acentos (Capítulo 9).
+
+**pandas**: Biblioteca do Python para trabalhar com tabelas (Capítulo 1).
+
+**Regra de negócio**: Regra do mundo real que diz o que é um dado correto, definida por quem conhece o assunto, e não pelo pandas (Capítulo 1).
+
+**Regra, não remendo**: Princípio deste livro. Uma limpeza deve descrever o que é um dado correto e funcionar em qualquer arquivo do mesmo tipo, sem depender de saber em que linha está cada erro (Capítulo 1).
+
+**Remendo**: Correção que só vale para um arquivo, numa versão, porque depende da posição dos erros, como apagar a linha 3 (Capítulo 1).
+
+**Series**: Uma coluna do pandas: uma sequência de valores do mesmo tipo, com um índice (Capítulo 1).
+
+**snake_case**: Padrão de nomes com letras minúsculas sem acento, algarismos e sublinhado no lugar dos espaços, como `data_de_nascimento` (Capítulo 11).
+
+**Suspeitas, lista de**: Resultado da exploração: onde estão os problemas, o que foi visto e o que ainda precisa ser decidido (Capítulo 2).
+
+**Timestamp**: Tipo do pandas para um instante no tempo, com data e hora (Capítulo 7).

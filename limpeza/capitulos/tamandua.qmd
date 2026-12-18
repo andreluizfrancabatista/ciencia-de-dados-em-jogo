@@ -1,0 +1,41 @@
+# O Tamanduá F.C. {.unnumbered}
+
+Este livro conta uma história em partes, uma no começo e outra no fim de cada capítulo. Ela é a mesma história do álbum do Tamanduá F.C. no jogo Faxineiro de Dados. O **Tamanduá F.C.** é um clube de futebol amador de **Vila Serena**, uma cidade pequena do interior. Ele disputa a **Copa do Planalto**, um campeonato regional de dez clubes, em turno e returno, e começa a história em último lugar: seis jogos sem vencer, dois pontos e saldo de gols de -7. Você chega ao clube como a nova pessoa cientista de dados. Esta página apresenta o cenário. Volte a ela sempre que precisar lembrar quem é quem.
+
+## Quem você vai encontrar
+
+```{=latex}
+\begin{personagensgrandes}
+\cartagrande{figuras/personagens/voce.png}{Você}{cientista de dados}{Acabou de chegar ao Tamanduá, com um notebook e o pandas. A cada capítulo, recebe uma planilha suja e uma decisão que depende dela. Sua regra: entender os dados antes de mexer neles, e limpar com regras, não com remendos.}
+\cartagrande{figuras/personagens/valdir.png}{Seu Valdir}{técnico}{Treina o Tamanduá há muitos anos e sempre escalou o time "no feeling". Desconfia de planilhas, mas aprende rápido quando um número bem limpo mostra uma coisa que ele não tinha visto.}
+\cartagrande{figuras/personagens/celeste.png}{Dona Celeste}{presidente}{Cuida das contas, dos patrocínios, da escolinha e de tudo o que o clube precisa para existir fora do campo. É ela quem traz a maior parte das planilhas, quase sempre com um prazo para amanhã.}
+\cartagrande{figuras/personagens/tonhao.png}{Tonhão}{capitão}{O capitão e a voz do vestiário. Sabe tudo sobre o elenco e sobre a torcida, e é o primeiro a acreditar num número espetacular, como um sprint de 1,2 segundo.}
+\end{personagensgrandes}
+```
+
+## A Copa do Planalto
+
+Os dez clubes da Copa são o Tamanduá F.C., o Ipê Roxo E.C., o Atlético Serra Azul, o União Buriti, o Vereda F.C., o Real Pequi, o Lobeira E.C., o Jatobá A.C., o Carcará F.C. e o Sabiá E.C. O **Ipê Roxo** é o líder e o grande rival: é contra ele que o Tamanduá disputa a final, no Capítulo 12.
+
+O livro acompanha a campanha rodada a rodada. O Capítulo 1 acontece depois da rodada 6; o Capítulo 2 cobre as rodadas 7 e 8; do Capítulo 3 ao 11, cada capítulo corresponde a uma rodada, da 9 à 17; e o Capítulo 12 é a final. No jogo, cada fase concluída é uma vitória do Tamanduá.
+
+## Os setores do clube e os dados do livro
+
+O jogo e o livro dividem o trabalho. No Faxineiro de Dados, você limpa as planilhas do time: o elenco, as súmulas, os coletes de GPS, a balança, os sócios, a bilheteria, o calendário, o scout, o relatório da federação. Neste livro, os exemplos e os exercícios vêm dos outros setores do clube:
+
+::: {.larguras valores="22,50,28"}
+| Setor | Arquivos | Capítulos |
+|---|---|---|
+| campanha | `resultados.csv`, `publico.csv` | 1 e 4 |
+| escolinha | `escolinha.csv`, `mensalidades.csv`, `turmas_escolinha.csv` | 2, 7 e 9 |
+| preparação física | `testes_fisicos.csv`, `testes_fisicos_2.csv` | 3 e 10 |
+| peneira e base | `peneira.csv`, `inscricoes_peneira.csv`, `planilha_federacao_base.csv`, `promovidos.csv` | 3, 5, 11 e 12 |
+| cantina | `cantina.csv`, `estoque_cantina.csv`, `vendas_cantina.csv` | 2, 9 e 10 |
+| loja | `pedidos_loja.csv`, `loja.csv` | 5 e 6 |
+| patrocínio | `patrocinios.csv`, `patrocinadores.csv`, `planilha_patrocinio.csv` | 6, 8 e 11 |
+| Kombi | `kombi.csv`, `viagens_kombi.csv` | 4 e 7 |
+| torcida | `torcida.csv` | 8 |
+| scout do adversário | `scout_ipe.csv` | 12 |
+:::
+
+Os exercícios de três estrelas usam também um segundo arquivo, com o mesmo nome terminado em `-2`. Todos os arquivos estão na pasta `limpeza/dados` do repositório da série e nos notebooks de cada capítulo.

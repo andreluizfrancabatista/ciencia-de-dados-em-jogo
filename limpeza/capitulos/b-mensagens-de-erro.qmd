@@ -1,0 +1,53 @@
+# Mensagens de erro
+
+Uma mensagem de erro não é um castigo: é a primeira pista do que deu errado. Este apêndice reúne as mensagens do Python e do pandas que aparecem no livro, explica o que cada uma significa e indica o capítulo que trata do assunto. Depois, traz as mensagens do Faxineiro de Dados.
+
+As mensagens do Python são escritas em inglês, e a linha que explica o problema é quase sempre a última. Nas mensagens abaixo, os trechos em itálico, como *coluna*, mudam conforme o código.
+
+## Mensagens do Python e do pandas
+
+::: {.larguras valores="42,44,14"}
+| Mensagem | O que significa | Capítulo |
+|---|---|---|
+| `KeyError: '`*coluna*`'` | Não existe uma coluna com esse nome. Confira o nome exato em `df.columns`: espaços nas pontas, acentos e maiúsculas contam. Também aparece no `loc` com um rótulo de índice que foi removido. | 1, 11 |
+| `ValueError: The truth value of a Series is ambiguous.` | Foi usado `and`, `or` ou `not` com uma máscara. Use `&` (e), a barra vertical (ou) e `~` (não), com cada condição entre parênteses. | 1 |
+| `TypeError: unsupported operand type(s) for -: 'str' and 'str'` | Uma conta com colunas de texto. Converta os números (Capítulo 6) ou as datas (Capítulo 7) antes. | 6, 7 |
+| `TypeError: Cannot perform reduction 'mean' with string dtype` | Uma média (ou outra conta de resumo) numa coluna de texto. A coluna parece numérica, mas é `str`. Confira o `dtypes` e converta. | 6 |
+| `ValueError: could not convert string to float: '`*valor*`'` | O `astype(float)` encontrou um valor que não é número, como `"-"` ou `"2.500.00"`. Limpe o texto, ou use `pd.to_numeric(..., errors="coerce")` se o valor deve virar ausente. | 6 |
+| `IntCastingNaNError: Cannot convert non-finite values (NA or inf) to integer` | O `astype(int)` encontrou um `NaN`. Preencha antes, ou use `astype("Int64")`. | 3 |
+| `ChainedAssignmentError` (aviso) | Um `inplace=True` numa coluna selecionada, como `df["a"].fillna(0, inplace=True)`. No pandas 3, a alteração se perde. Atribua o resultado: `df["a"] = df["a"].fillna(0)`. | 3 |
+| `TypeError: NDFrame.fillna() got an unexpected keyword argument 'method'` | O `fillna(method="ffill")` foi removido no pandas 3. Use `ffill()` ou `bfill()`. | 4 |
+| `ValueError: time data "`*texto*`" doesn't match format "`*formato*`"` | Uma data não segue o `format` indicado, ou o pandas adivinhou o formato pela primeira linha. Indique o formato de cada tipo de data. | 7 |
+| `AttributeError: 'NoneType' object has no attribute '`*método*`'` | Uma função devolveu `None`. Quase sempre falta o `return` na função anterior. | 12 |
+| `AssertionError: `*mensagem* | Um `assert` de conferência falhou: a tabela não cumpre a regra indicada na mensagem. | 12 |
+:::
+
+Três situações não geram mensagem nenhuma, e são as mais perigosas: um número no formato brasileiro lido como decimal (`1.315` virando 1,315, no Capítulo 6), uma data com dia e mês trocados (`format="mixed"` com `dayfirst=True` em datas `aaaa-mm-dd`, no Capítulo 7) e um filtro que remove em silêncio as linhas com `NaN` (Capítulo 10). Contra elas, a única defesa é conferir alguns valores com o arquivo original e escrever as regras como `assert`.
+
+## Mensagens do jogo
+
+Quando um código não passa numa fase, o Faxineiro de Dados diz o motivo. Nas mensagens, as palavras entre chaves são trocadas pelo jogo pelos nomes e números reais da fase.
+
+::: {.larguras valores="42,44,14"}
+| Mensagem | O que significa | Capítulo |
+|---|---|---|
+| Passou no visível, mas não no oculto | O código funcionou na tabela que você vê, mas não na escondida. Quase sempre é um remendo: uma linha apagada pela posição, um número digitado olhando a tabela. | 1, 12 |
+| A variável {variavel} não foi criada. | O resultado precisa ficar na variável que o objetivo da fase pede, com esse nome exato. | 2 |
+| {variavel} deveria ser um DataFrame, mas é {tipo}. | O resultado guardado é uma coluna (`Series`) ou outro valor, e não a tabela inteira. | 1 |
+| Faltam colunas no resultado / Sobraram colunas que não deveriam estar no resultado. | As colunas finais não são as que as regras pedem. | 11 |
+| As colunas estão certas, mas fora de ordem. | Selecione as colunas numa lista, na ordem pedida. | 11 |
+| Ainda restam {n} linhas duplicadas (considerando {colunas}). | Faltou remover duplicatas, ou o `subset` não é o da regra. Padronize o texto antes. | 5, 8 |
+| A coluna {coluna} ainda tem {n} valores ausentes a mais do que deveria. | Algum vazio que devia ser preenchido ficou vazio. | 3, 4 |
+| A coluna {coluna} ainda tem {n} valores com espaços sobrando. | Faltou o `strip`, ou a troca dos espaços repetidos. | 8 |
+| A coluna {coluna} ainda tem {n} valores com letras maiúsculas. | A regra pede a coluna em minúsculas. | 8 |
+| A coluna {coluna} ainda tem {n} valores fora da lista oficial. | Alguma variação não foi traduzida para o nome oficial. | 9 |
+| A coluna {coluna} ficou com {n} valores vazios: alguma variação não foi traduzida. | O dicionário do `map` está incompleto. Liste as sobras. | 9 |
+| A coluna {coluna} ainda tem {n} valores fora da faixa de {min} a {max}. | Faltou aplicar a regra de faixa (`clip`, `mask` ou filtro). | 10 |
+| Ainda há {n} linhas com {regra}. | Uma regra de negócio entre colunas ainda é violada. | 10 |
+| A coluna {coluna} ainda é do tipo {atual}; deveria ser {esperado}. | Falta converter a coluna (número, inteiro, data). | 3, 6, 7 |
+| Você removeu {removidas} linhas, mas só {deveriam} eram inválidas. | O filtro ou o `dropna` foi largo demais: confira o `subset` e os `NaN` nas comparações. | 3, 10 |
+| O resultado tem {atuais} linhas; deveria ter {esperadas}. | Sobraram linhas que deviam ter saído. | 3, 5, 10 |
+| A estrutura está certa, mas {n} valores da coluna {coluna} não batem. | Os valores foram transformados de um jeito diferente do que as regras pedem, como uma mediana calculada na hora errada. | 3, 4 |
+| Seu código escolheu estratégias diferentes nos dois datasets. | Nas fases de decisão, a escolha precisa ser uma regra, e não depender da tabela. | 4 |
+| A resposta em {variavel} não confere. | Nas fases de exploração, a resposta calculada está errada. Se ela foi digitada, calcule com o pandas. | 2 |
+:::

@@ -1,0 +1,132 @@
+# Referência rápida
+
+Este apêndice reúne os comandos do livro, na ordem dos capítulos. Nos quadros, `df` é uma tabela (`DataFrame`) e `s` é uma coluna (`Series`). O capítulo indicado em cada quadro explica os detalhes e quando usar cada forma.
+
+## Ler, olhar e selecionar (Capítulos 1 e 2)
+
+::: {.larguras valores="50,50"}
+| Forma | O que faz |
+|---|---|
+| `import pandas as pd` | importa o pandas com o nome curto `pd` |
+| `pd.read_csv("arquivo.csv")` | lê um arquivo CSV e devolve uma tabela |
+| `df.head(n)`, `df.tail(n)` | as primeiras ou as últimas `n` linhas |
+| `df.shape` | número de linhas e de colunas |
+| `df.info()` | colunas, tipos e valores preenchidos |
+| `df.dtypes` | o tipo de cada coluna |
+| `df.describe()` | resumo das colunas numéricas |
+| `df["a"]`, `df[["a", "b"]]` | uma coluna (`Series`), várias colunas (`DataFrame`) |
+| `df.loc[rotulo, "a"]` | linhas e colunas pelo rótulo do índice |
+| `df.iloc[[0, -1]]` | linhas pela posição |
+| `df[mascara]` | só as linhas em que a máscara é `True` |
+| `(cond1) & (cond2)`, `~cond` | e, não, numa máscara; para ou, a barra vertical |
+| `s.unique()`, `s.nunique()` | os valores diferentes e quantos são |
+| `s.value_counts(dropna=False)` | quantas vezes cada valor aparece, com os ausentes |
+| `s.sum()`, `s.mean()`, `s.median()`, `s.max()` | soma, média, mediana, máximo |
+:::
+
+## Valores ausentes (Capítulos 3 e 4)
+
+::: {.larguras valores="50,50"}
+| Forma | O que faz |
+|---|---|
+| `df.isna().sum()` | ausentes por coluna |
+| `s.notna()` | `True` onde há valor |
+| `df.dropna(subset=["a"])` | remove as linhas com vazio em `a` |
+| `df.dropna(how="all")`, `df.dropna(thresh=n)` | remove linhas todas vazias, ou com menos de `n` valores |
+| `s.fillna(valor)` | preenche com uma constante ou uma estatística |
+| `df.fillna({"a": 0, "b": "x"})` | um valor diferente por coluna |
+| `s.ffill()`, `s.bfill()` | repete o valor anterior, usa o seguinte |
+| `s.interpolate(limit_area="inside")` | estima entre os vizinhos, sem mexer nas pontas |
+| `df["a_estimado"] = df["a"].isna()` | marca os valores que serão estimados |
+| `s.diff()` | diferença entre cada linha e a anterior |
+| `s.astype("Int64")` | inteiro que aceita ausentes |
+:::
+
+## Duplicatas (Capítulo 5)
+
+::: {.larguras valores="56,44"}
+| Forma | O que faz |
+|---|---|
+| `df.duplicated().sum()` | quantas linhas são cópias exatas |
+| `df.duplicated(subset=["a", "b"], keep=False)` | marca todas as linhas repetidas em `a` e `b` |
+| `df.drop_duplicates(subset=[...], keep="last")` | remove e mantém a última de cada grupo |
+| `df.sort_values("a")` | ordena pela coluna `a` |
+| `s.is_unique` | `True` se não há valores repetidos |
+:::
+
+## Números e datas (Capítulos 6 e 7)
+
+::: {.larguras valores="56,44"}
+| Forma | O que faz |
+|---|---|
+| `s.str.replace(".", "").str.replace(",", ".")` | formato brasileiro para o do Python |
+| `pd.to_numeric(s, errors="coerce")` | converte e transforma em `NaN` o que não for número |
+| `s.astype(float)`, `s.astype(int)` | converte e para com erro se algo não servir |
+| `pd.read_csv(..., thousands=".", decimal=",")` | lê números no formato brasileiro |
+| `pd.read_csv(..., na_values=["-"], dtype=str)` | textos como ausentes; tudo como texto |
+| `pd.to_datetime(s, format="%d/%m/%Y")` | converte datas com um formato exato |
+| `internacionais.fillna(brasileiras)` | junta duas conversões de formatos diferentes |
+| `s.dt.year`, `s.dt.month`, `s.dt.day`, `s.dt.dayofweek` | partes da data |
+| `fim - inicio`, `duracao.dt.total_seconds()` | duração e duração em segundos |
+| `pd.Timestamp("2026-09-06")`, `pd.Timedelta(minutes=90)` | uma data e uma duração no código |
+:::
+
+## Texto e categorias (Capítulos 8 e 9)
+
+::: {.larguras valores="56,44"}
+| Forma | O que faz |
+|---|---|
+| `s.str.strip()` | remove os espaços das pontas |
+| `s.str.lower()`, `s.str.upper()` | minúsculas, maiúsculas |
+| `s.str.replace(r"\s+", " ", regex=True)` | reduz espaços repetidos |
+| `s.str.replace(r"\D", "", regex=True)` | mantém só os algarismos |
+| `s.str.len()`, `s.str[2:]` | tamanho, pedaço de cada texto |
+| `s.str.contains("@", regex=False)` | `True` se o texto contém o trecho |
+| `s.str.normalize("NFKD")` `.str.encode("ascii", "ignore")` `.str.decode("ascii")` | remove os acentos |
+| `s.str.extract(r"(\d+)")[0]` | extrai o pedaço entre parênteses |
+| `s.map(dicionario)` | traduz para os nomes oficiais; o resto vira `NaN` |
+| `s.replace(dicionario)` | traduz e mantém o resto |
+| `s.astype(pd.CategoricalDtype([...], ordered=True))` | categorias com ordem |
+:::
+
+## Valores impossíveis e colunas (Capítulos 10 e 11)
+
+::: {.larguras valores="52,48"}
+| Forma | O que faz |
+|---|---|
+| `s.between(a, b)` | `True` entre `a` e `b`, pontas incluídas |
+| `s.mask(condicao)` | troca por `NaN` onde a condição é `True` |
+| `s.where(condicao)` | troca por `NaN` onde a condição é `False` |
+| `s.clip(lower=a, upper=b)` | leva para a ponta da faixa; aceita uma coluna como limite |
+| `df.columns` | os nomes exatos das colunas |
+| `df.rename(columns={"a": "b"})` | troca nomes de colunas |
+| `df.columns = funcao(df.columns)` | troca todos os nomes por uma regra |
+| `df.drop(columns=["a"])` | remove colunas |
+| `df.nunique()`, `df.isna().mean()` | encontra colunas constantes e quase vazias |
+| `df["a"].equals(df["b"])` | `True` se as colunas são idênticas |
+| `df.to_csv("x.csv", index=False)` | grava sem o índice |
+:::
+
+## A limpeza completa (Capítulo 12)
+
+::: {.larguras valores="52,48"}
+| Forma | O que faz |
+|---|---|
+| `df.pipe(f).pipe(g)` | o mesmo que `g(f(df))`, na ordem em que acontece |
+| `df.reset_index(drop=True)` | renumera o índice a partir de 0 |
+| `s.isin(lista)` | `True` se o valor está na lista |
+| `assert condicao, "mensagem"` | para o programa se a condição for falsa |
+| `df.sort_values(["a", "b"], ascending=False)` | ordena por `a` e, nos empates, por `b` |
+:::
+
+## A ordem de uma limpeza
+
+1. **Explore** sem mudar nada e monte a lista de suspeitas (Capítulo 2).
+2. **Colunas**: nomes no padrão e só as colunas necessárias (Capítulo 11).
+3. **Texto**: espaços e capitalização; remova as linhas sem a informação essencial (Capítulos 3 e 8).
+4. **Tipos**: números e datas, convertidos com as regras do arquivo (Capítulos 6 e 7).
+5. **Categorias**: chave e dicionário de nomes oficiais (Capítulo 9).
+6. **Ausentes**: remover, preencher ou marcar, pelo uso dos dados (Capítulos 3 e 4).
+7. **Impossíveis**: remover a linha, trocar por `NaN` ou limitar, pela regra de negócio (Capítulo 10).
+8. **Duplicatas**: por último, com tudo padronizado (Capítulo 5).
+9. **Confira** com `assert` e aplique a mesma limpeza a outro arquivo (Capítulo 12).

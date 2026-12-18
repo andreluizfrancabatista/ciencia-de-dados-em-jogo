@@ -1,3 +1,21 @@
 # Apresentação {.unnumbered}
 
-*(A Apresentação será escrita depois dos capítulos. Esta página existe só para a amostra do visual.)*
+Este livro ensina a limpar dados com o pandas: a encontrar o que está errado numa tabela, a decidir o que fazer com cada problema e a escrever essa decisão como código que funciona em qualquer arquivo do mesmo tipo. Ele foi escrito para estudantes de Ciência da Computação e de cursos superiores de Tecnologia da Informação que já sabem programar em Python, mas ainda não conhecem o pandas. Profissionais de outras áreas que trabalham com planilhas e querem dar o passo para o código também podem usá-lo.
+
+O livro nasceu da sala de aula. A limpeza de dados é a parte menos glamorosa da ciência de dados e, ao mesmo tempo, a que mais consome tempo de quem trabalha com dados de verdade. Nas aulas de Ciência de Dados do Instituto Federal do Triângulo Mineiro (IFTM), campus Ituiutaba, ela era também o ponto em que muitos estudantes resolviam o exercício do jeito mais rápido: olhando a tabela e apagando à mão a linha errada. Funcionava naquele arquivo, e só nele.
+
+O livro tem um companheiro: o **Faxineiro de Dados**, um jogo educacional gratuito que funciona no navegador e executa o pandas de verdade, sem instalar nada. Cada capítulo do livro corresponde a uma fase do jogo (o Capítulo 2, a duas). O livro traz a explicação, os exemplos e os exercícios; o jogo coloca o que você aprendeu em prática e confere o seu código em duas tabelas: a que você vê e uma escondida, com os mesmos tipos de problema em outras linhas e com outros valores. Um código que só funciona na tabela que você vê não passa na fase.
+
+Os exemplos e os exercícios do livro usam tabelas próprias, diferentes das tabelas das fases do jogo. Assim, o livro ensina o caminho sem entregar as respostas das fases. Todos os resultados mostrados nas páginas foram gerados executando o código de verdade, com o pandas 3, a mesma versão do jogo, e nenhum foi digitado à mão.
+
+Livro e jogo contam a mesma história. O **Tamanduá F.C.**, um clube de futebol amador de Vila Serena, está em último lugar na Copa do Planalto, com seis jogos sem vencer. Você é a nova pessoa cientista de dados do clube. A cada capítulo, uma planilha do clube chega suja, e uma decisão depende dela: escalar o time, cobrar um patrocinador, marcar a hora da Kombi, escolher quem vai para o banco da final. Os exemplos do livro vêm dos setores do clube que o jogo não mostra, como a escolinha, a peneira, a cantina, a loja e a tesouraria. O jogo tem também uma segunda história, que não aparece neste livro.
+
+Dois princípios atravessam o texto. O primeiro dá nome a uma ideia repetida em todos os capítulos: **regra, não remendo**. Uma limpeza bem-feita não depende de saber em que linha está cada erro. Ela descreve o que é um dado correto, a partir das regras de quem conhece o assunto, e por isso vale para o arquivo de hoje e para o da semana que vem. É por isso que os exercícios mais difíceis trazem dois arquivos, e o seu código precisa funcionar nos dois sem mudar nada.
+
+O segundo princípio é que cada limpeza serve a uma decisão. Todo capítulo começa por uma decisão que os dados vão apoiar e termina mostrando o que mudou depois da limpeza. Limpar dados não é deixar a tabela bonita: é fazer com que a decisão tomada a partir dela seja a certa.
+
+Os blocos "Pare e pense" pedem que você reflita sobre o seu próprio processo, antes, durante e depois de cada limpeza, seguindo o Ciclo Reflexivo de Programação [(BATISTA; SILVA, 2027)]{.crp}. E os blocos "IA na prática" tratam das ferramentas de inteligência artificial generativa, que escrevem código de limpeza em segundos. Elas são úteis, e erram de um jeito previsível: sem as regras de negócio, adivinham. Os blocos mostram onde a adivinhação falha e como conferir o que a IA escreveu.
+
+Este é o primeiro volume da série *Ciência de Dados em Jogo*. Os dois volumes seguintes acompanham o jogo Liga da turma, em que cada estudante é o cientista de dados de um clube e a limpeza é só o começo: vêm depois a estatística, a visualização e os modelos. Os volumes são independentes: este pode ser estudado sozinho, num curso ou por conta própria.
+
+Bom trabalho, e boa campanha ao Tamanduá.

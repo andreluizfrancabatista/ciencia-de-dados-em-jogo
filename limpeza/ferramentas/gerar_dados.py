@@ -60,22 +60,41 @@ def escolinha():
         presenca = rnd.randint(45, 100)
         if i in (17, 41):
             presenca = rnd.choice([108, 112])
+        if i == 2:
+            bairro = "Baduy"  # nome curto, para a primeira tabela do livro caber na largura
         linhas.append([i, nome, nasc.isoformat(), turma, bairro, mensalidade, presenca])
     salvar("escolinha.csv", ["matricula", "nome", "nascimento", "turma", "bairro", "mensalidade", "presenca_pct"], linhas)
 
 
 def resultados():
-    """Capítulo 1: os seis jogos do turno, com um jogo copiado duas vezes e o placar como texto."""
+    """Capítulo 1: os seis jogos do Tamanduá antes do jogo começar, com o jogo da rodada 3
+    copiado duas vezes. Adversários, mandos e placares iguais aos do Faxineiro de Dados
+    (src/narrativa/liga.js: calendario() e ANTES), para bater com a tabela do jogo."""
     jogos = [
-        (1, "Ipê Roxo E.C.", "fora", "0 x 2"),
-        (2, "Vereda F.C.", "casa", "1 x 1"),
-        (3, "Atlético Serra Azul", "fora", "0 x 3"),
-        (4, "Real Pequi", "casa", "2 x 2"),
-        (4, "Real Pequi", "casa", "2 x 2"),
-        (5, "Carcará F.C.", "fora", "0 x 1"),
-        (6, "União Buriti", "casa", "1 x 2"),
+        (1, "Sabiá E.C.", "casa", 0, 2),
+        (2, "Carcará F.C.", "fora", 1, 1),
+        (3, "Jatobá A.C.", "casa", 0, 3),
+        (3, "Jatobá A.C.", "casa", 0, 3),
+        (4, "Lobeira E.C.", "fora", 2, 2),
+        (5, "Real Pequi", "casa", 0, 1),
+        (6, "Vereda F.C.", "fora", 1, 2),
     ]
-    salvar("resultados.csv", ["rodada", "adversario", "mando", "placar"], [list(j) for j in jogos])
+    salvar("resultados.csv", ["rodada", "adversario", "mando", "gols_pro", "gols_contra"], [list(j) for j in jogos])
+    # segundo arquivo (exercício de nível 3): o time sub-13 da escolinha na Copa Regional de Base,
+    # com dois jogos copiados em outras posições
+    sub13 = [
+        (1, "Ipê Roxo E.C.", "fora", 2, 1),
+        (2, "União Buriti", "casa", 3, 0),
+        (3, "Carcará F.C.", "fora", 1, 1),
+        (4, "Vereda F.C.", "casa", 0, 2),
+        (5, "Sabiá E.C.", "fora", 4, 2),
+        (5, "Sabiá E.C.", "fora", 4, 2),
+        (6, "Real Pequi", "casa", 1, 0),
+        (7, "Lobeira E.C.", "fora", 2, 3),
+        (8, "Jatobá A.C.", "casa", 2, 2),
+        (8, "Jatobá A.C.", "casa", 2, 2),
+    ]
+    salvar("resultados-2.csv", ["rodada", "adversario", "mando", "gols_pro", "gols_contra"], [list(j) for j in sub13])
 
 
 if __name__ == "__main__":

@@ -24,7 +24,9 @@ book:
   chapters:
     - index.qmd
     - capitulos/convencoes.qmd
-    - capitulos/amostra.qmd
+    - capitulos/01-seis-jogos-sem-vencer.qmd
+  appendices:
+    - capitulos/c-gabarito.qmd
 
 filters:
   - ../comum/filtros/blocos.lua

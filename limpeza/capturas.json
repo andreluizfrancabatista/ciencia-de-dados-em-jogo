@@ -1,0 +1,19 @@
+{
+  "jogo": "Faxineiro de Dados (repositório faxineiro-de-dados, commit 899d014, dez/2026). Gerar com: npm ci && npm run build, e servir a pasta que contém faxineiro-de-dados -> dist (o jogo usa a base /faxineiro-de-dados/).",
+  "saida": "figuras/capturas",
+  "largura": 1440,
+  "altura": 900,
+  "escala": 2,
+  "css": ".modo-teste::after{display:none !important}",
+  "capturas": [
+    {
+      "arquivo": "cap1-campanha.png",
+      "url": "faxineiro-de-dados/?teste",
+      "acoes": [
+        {"clicar": "text=ABRIR ESTE ÁLBUM →"},
+        {"pausa": 800}
+      ],
+      "recorte": {"seletor": "main"}
+    }
+  ]
+}

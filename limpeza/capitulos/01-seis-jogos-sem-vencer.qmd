@@ -1,0 +1,266 @@
+# Seis jogos sem vencer: por que limpar dados {#sec-cap1}
+
+::: abertura
+**Dona Celeste:** Fiz as contas da campanha. Em sete jogos, perdemos cinco e levamos dois gols por partida. O Seu Valdir quer trocar a zaga inteira antes da rodada 7.
+
+**Seu Valdir:** Dois gols por jogo. Não tem zagueiro que aguente.
+
+**Você:** Sete jogos? A Copa do Planalto só teve seis rodadas até agora. Antes de trocar alguém, deixa eu olhar essa planilha.
+:::
+
+O Tamanduá F.C. está em último lugar na Copa do Planalto, com dois pontos em seis jogos e nenhuma vitória. A comissão técnica precisa decidir o que mudar no time, e a decisão vai sair de uma planilha. Se a planilha estiver errada, a decisão também vai estar, por mais bem-feita que seja a conta. Este capítulo mostra como isso acontece e apresenta a ferramenta que você vai usar no livro inteiro: o pandas.
+
+Ao fim deste capítulo, você vai saber:
+
+- explicar o que é um dado sujo e por que ele leva a decisões erradas;
+- abrir um arquivo CSV no Colab com o pandas;
+- reconhecer um `DataFrame` e uma `Series`;
+- selecionar colunas e linhas de uma tabela;
+- filtrar linhas com condições;
+- diferenciar uma limpeza feita como regra de uma limpeza feita como remendo.
+
+## Dado sujo, decisão errada
+
+A planilha da Dona Celeste se chama `resultados.csv`. Cada linha é um jogo do Tamanduá: a rodada, o adversário, o mando de campo (em casa ou fora) e os gols marcados e sofridos. Este é o arquivo inteiro:
+
+::: {.dados alinhamento="centro"}
+| `rodada` | `adversario` | `mando` | `gols_pro` | `gols_contra` |
+|---|---|---|---|---|
+| 1 | Sabiá E.C. | casa | 0 | 2 |
+| 2 | Carcará F.C. | fora | 1 | 1 |
+| 3 | Jatobá A.C. | casa | 0 | 3 |
+| 3 | Jatobá A.C. | casa | 0 | 3 |
+| 4 | Lobeira E.C. | fora | 2 | 2 |
+| 5 | Real Pequi | casa | 0 | 1 |
+| 6 | Vereda F.C. | fora | 1 | 2 |
+:::
+
+A conta da Dona Celeste está certa para a tabela que ela tinha: 14 gols sofridos em 7 linhas dão 2 gols por jogo, e 5 das 7 linhas são derrotas. O problema não está na conta, está nos dados. A derrota por 3 a 0 para o Jatobá aparece duas vezes. Com o jogo contado só uma vez, são 11 gols em 6 jogos, menos de 2 por partida, e 4 derrotas, e não 5.
+
+Uma linha a mais numa tabela de sete linhas é fácil de ver. Numa tabela de sete mil, não é. É por isso que a limpeza de dados existe: **dado sujo** é qualquer dado que não representa corretamente o mundo real, seja por estar repetido, faltando, escrito de vários jeitos, com o tipo errado ou com um valor impossível. Cada capítulo deste livro trata de um desses problemas.
+
+::: {.pare-e-pense momento="antes"}
+Antes de abrir qualquer arquivo, responda: que decisão estes dados vão apoiar? Aqui, é a decisão de trocar ou não a zaga. Saber a decisão diz quais números importam (gols sofridos, derrotas) e quais erros podem mudar a resposta.
+:::
+
+## O ambiente: Colab e pandas
+
+Neste livro, o código roda no **Google Colab**, um ambiente de notebooks gratuito que funciona no navegador. Você só precisa de uma conta Google. Um notebook é formado por **células**: você escreve o código numa célula, executa com Shift+Enter e o resultado aparece logo abaixo dela.
+
+Cada capítulo tem um notebook pronto, com os arquivos de dados, os exemplos e os exercícios. O do Capítulo 1 está em <https://colab.research.google.com/github/andreluizfrancabatista/ciencia-de-dados-em-jogo/blob/main/limpeza/notebooks/cap01.ipynb>. A primeira célula de cada notebook baixa os arquivos do capítulo; execute-a antes das outras.
+
+O **pandas** é a biblioteca do Python para trabalhar com tabelas. Ela já vem instalada no Colab. Por costume, ela é importada com o nome curto `pd`:
+
+```{.python .executar}
+import pandas as pd
+```
+
+Para abrir um arquivo CSV, use a função `read_csv`. Ela lê o arquivo e devolve uma tabela, que guardamos numa variável:
+
+```{.python .resultado}
+resultados = pd.read_csv("resultados.csv")
+resultados
+```
+
+A última linha de uma célula, quando é só o nome de uma variável, mostra o seu conteúdo. Repare na coluna cinza à esquerda, com os números de 0 a 6: é o **índice**, o rótulo de cada linha. O pandas criou o índice sozinho, contando a partir de zero.
+
+::: dica
+Este livro usa o pandas 3, a mesma versão do jogo Faxineiro de Dados. Para saber a versão do seu Colab, execute `pd.__version__`. Se aparecer uma versão 2, quase tudo funciona do mesmo jeito; quando houver diferença, um bloco Erro comum vai avisar.
+:::
+
+## DataFrame e Series
+
+Uma tabela do pandas se chama **`DataFrame`**. Ela tem linhas, colunas e um índice. Três atributos dizem como ela é por dentro:
+
+```{.python .resultado}
+resultados.shape
+```
+
+O `shape` devolve o número de linhas e o de colunas, nessa ordem. O `columns` lista os nomes das colunas, e o `dtypes`, o tipo de cada uma:
+
+```{.python .resultado}
+resultados.dtypes
+```
+
+As colunas com números inteiros têm o tipo `int64`; as colunas de texto, o tipo `str`. O tipo importa: só dá para fazer contas com colunas numéricas. No Capítulo 6, você vai encontrar números que chegaram como texto e vai ver o problema que isso causa.
+
+Cada coluna de um `DataFrame` é uma **`Series`**: uma sequência de valores, todos do mesmo tipo, com o mesmo índice da tabela. Para pegar uma coluna, escreva o nome dela entre colchetes:
+
+```{.python .resultado}
+resultados["gols_contra"]
+```
+
+Uma `Series` tem métodos para resumir os seus valores, como `sum`, `mean`, `min` e `max`. A média de gols sofridos, com a tabela do jeito que está, é a mesma da conta da Dona Celeste:
+
+```{.python .resultado}
+resultados["gols_contra"].mean()
+```
+
+O resultado aparece como `np.float64(2.0)`. É o número 2,0, guardado num tipo de número do NumPy, a biblioteca de cálculo que o pandas usa por baixo. O Colab mostra os números assim, e você pode usá-los em contas como qualquer outro número. Para ver só o valor, use `print`.
+
+## Selecionar colunas e linhas
+
+Com um nome entre colchetes, você pega uma coluna e recebe uma `Series`. Com uma **lista** de nomes, você pega várias colunas e recebe um `DataFrame`. Por isso aparecem dois pares de colchetes: os de fora selecionam, os de dentro formam a lista:
+
+```{.python .resultado}
+resultados[["rodada", "adversario", "gols_contra"]]
+```
+
+Para pegar linhas, use o `loc`, que seleciona pelo rótulo do índice. Com um rótulo só, ele devolve a linha inteira; com um rótulo e o nome de uma coluna, devolve um único valor:
+
+```{.python .resultado}
+resultados.loc[3, "adversario"]
+```
+
+O `loc` também aceita intervalos. Diferente das fatias do Python, o intervalo do `loc` inclui o último rótulo: `resultados.loc[2:4]` devolve as linhas 2, 3 e 4.
+
+```{.python .resultado}
+resultados.loc[2:4, ["rodada", "adversario"]]
+```
+
+As linhas 2 e 3 mostram o problema da abertura: o mesmo jogo, duas vezes.
+
+## Filtrar com condições
+
+Quase sempre, as linhas que interessam não são escolhidas pela posição, e sim por uma condição: os jogos em casa, as derrotas, os jogos da rodada 3. Uma comparação feita com uma coluna inteira devolve uma `Series` de valores `True` e `False`, um para cada linha:
+
+```{.python .resultado}
+resultados["mando"] == "casa"
+```
+
+Essa `Series` de verdadeiros e falsos se chama **máscara**. Colocada entre colchetes, ela filtra a tabela: ficam só as linhas marcadas com `True`.
+
+```{.python .resultado}
+em_casa = resultados["mando"] == "casa"
+resultados[em_casa]
+```
+
+Para combinar condições, use `&` (e), `|` (ou) e `~` (não), sempre com cada condição entre parênteses. As derrotas em casa, por exemplo, são as linhas em que o mando é `"casa"` e o Tamanduá marcou menos gols do que sofreu:
+
+```{.python .resultado}
+derrota = resultados["gols_pro"] < resultados["gols_contra"]
+resultados[(resultados["mando"] == "casa") & derrota]
+```
+
+Para contar quantas linhas uma máscara marca, some a máscara: no Python, `True` vale 1 e `False` vale 0. Com a tabela do jeito que está, são estas as derrotas:
+
+```{.python .resultado}
+derrota.sum()
+```
+
+::: erro-comum
+Usar `and`, `or` e `not` do Python no lugar de `&`, `|` e `~`. As palavras do Python comparam um valor com outro; o pandas precisa comparar linha por linha. O resultado é um erro:
+
+```{.python .resultado}
+resultados[(resultados["mando"] == "casa") and derrota]
+```
+
+A mensagem diz que o "valor de verdade" de uma `Series` é ambíguo: o Python não sabe se a `Series` inteira é verdadeira ou falsa. Troque `and` por `&` e coloque cada condição entre parênteses.
+:::
+
+## Regra, não remendo
+
+Agora que você sabe filtrar, dá para procurar o problema com o pandas em vez de procurar com os olhos. A regra que diz o que é um dado correto aqui vem do regulamento da Copa:
+
+::: regra
+A Copa do Planalto tem 10 clubes, e cada clube joga uma única vez por rodada. Na planilha de um clube, cada rodada aparece no máximo uma vez.
+:::
+
+O método `value_counts` conta quantas vezes cada valor aparece numa coluna. Se a regra for respeitada, todas as contagens da coluna `rodada` são 1:
+
+```{.python .resultado}
+contagem = resultados["rodada"].value_counts()
+contagem[contagem > 1]
+```
+
+A rodada 3 aparece duas vezes. Existem dois jeitos de corrigir a tabela. O primeiro é apagar a linha 3, que você já sabe que é a cópia:
+
+```python
+resultados.drop(3)
+```
+
+Funciona hoje, mas é um **remendo**: uma correção que vale para este arquivo, nesta versão, porque alguém olhou e viu que a cópia está na linha 3. Na semana que vem, a Dona Celeste acrescenta a rodada 7, alguém ordena a planilha, a cópia muda de lugar, e o mesmo código passa a apagar um jogo verdadeiro.
+
+O segundo jeito é escrever a **regra**: "uma linha que é cópia exata de outra é removida". O método `drop_duplicates` faz isso, em qualquer posição e com qualquer número de cópias. O Capítulo 5 explica esse método em detalhes.
+
+```{.python .resultado}
+jogos = resultados.drop_duplicates()
+jogos
+```
+
+Repare no índice: as linhas mantiveram os seus rótulos, e o 3 sumiu. O índice é um rótulo, e não a posição da linha. É por isso que `jogos.loc[3]` agora daria erro, e `jogos.loc[4]` devolve o jogo contra o Lobeira.
+
+Com os seis jogos de verdade, as contas mudam:
+
+```{.python .resultado}
+jogos["gols_contra"].mean()
+```
+
+```{.python .resultado}
+(jogos["gols_pro"] < jogos["gols_contra"]).sum()
+```
+
+Esse é o princípio que atravessa o livro: **regra, não remendo**. Uma limpeza bem-feita não depende de saber onde está cada erro. Ela descreve o que é um dado correto e se aplica a qualquer arquivo que siga o mesmo formato. O jogo Faxineiro de Dados confere isso: ele testa o seu código numa tabela que você vê e, depois, numa tabela escondida, com os mesmos problemas em outras linhas. Um remendo passa na primeira e falha na segunda.
+
+::: ia
+Cole o conteúdo de `resultados.csv` numa conversa com uma IA generativa e peça a média de gols sofridos pelo Tamanduá. A resposta mais provável é 2: a IA faz a conta com as sete linhas, como a Dona Celeste, sem perguntar se alguma está repetida. Agora pergunte se a tabela tem algum problema. Muitas vezes ela encontra a cópia, mas só quando você pergunta. A conta certa depende da regra de negócio, e quem conhece a regra é você. Confira sempre o resultado da IA com o pandas, como fizemos neste capítulo.
+:::
+
+## O caminho do livro
+
+A planilha da campanha tinha um único problema, e ele era pequeno. As planilhas que você vai encontrar nos próximos capítulos têm problemas maiores e mais variados. Cada capítulo corresponde a uma ou duas fases do Faxineiro de Dados e a uma rodada da Copa do Planalto:
+
+| Capítulo | Problema | Rodada |
+|---|---|---|
+| 2 | explorar antes de limpar | 7 e 8 |
+| 3 | valores ausentes | 9 |
+| 4 | decidir o que fazer com os ausentes | 10 |
+| 5 | duplicatas | 11 |
+| 6 | números guardados como texto | 12 |
+| 7 | datas em vários formatos | 13 |
+| 8 | texto sem padrão | 14 |
+| 9 | categorias com muitos nomes | 15 |
+| 10 | valores impossíveis | 16 |
+| 11 | colunas com nomes ruins ou inúteis | 17 |
+| 12 | todos os problemas juntos | final |
+
+## Exercícios
+
+Os exercícios usam o arquivo `resultados.csv`. O Exercício 1.5 usa também o arquivo `resultados-2.csv`, com os jogos do time sub-13 da escolinha do Tamanduá na Copa Regional de Base.
+
+::: {.exercicio nivel="1"}
+Mostre só as colunas `adversario`, `gols_pro` e `gols_contra` da tabela `jogos`, já sem a linha repetida.
+:::
+
+::: {.exercicio nivel="1"}
+Filtre os jogos fora de casa na tabela `jogos`. Quantos foram?
+:::
+
+::: {.exercicio nivel="2"}
+Uma vitória vale 3 pontos e um empate vale 1. Usando máscaras na tabela `jogos`, calcule quantos pontos o Tamanduá tem e qual é o seu saldo de gols (gols marcados menos gols sofridos). Compare com a tabela da Copa no jogo Faxineiro de Dados.
+:::
+
+::: {.exercicio nivel="2"}
+A cópia do jogo da rodada 3 faz a média de gols sofridos subir e a de gols marcados cair. Calcule as duas médias com a tabela `resultados` e com a tabela `jogos` e explique, olhando para o placar desse jogo, por que cada média muda nessa direção.
+:::
+
+::: {.exercicio nivel="3"}
+Escreva um código que mostre as rodadas que aparecem mais de uma vez numa planilha de resultados, sem que você precise olhar o arquivo antes. Teste com `resultados.csv` e, sem mudar nada além do nome do arquivo, com `resultados-2.csv`. Depois, remova as cópias de `resultados-2.csv` e diga quantos jogos o time sub-13 disputou de verdade.
+:::
+
+::: {.missao missoes="Abertura do jogo"}
+Abra o Faxineiro de Dados em <https://andrebatista.dev.br/faxineiro-de-dados/>, escolha o álbum do Tamanduá F.C. e confira a tabela da Copa do Planalto, ao lado das fases. O Tamanduá está em último, com 2 pontos e saldo de -7. São os números da tabela `jogos`, e não os da planilha com a cópia. No próximo capítulo, você começa a primeira fase.
+:::
+
+![A campanha do Tamanduá no jogo, antes da primeira fase.](../figuras/capturas/cap1-campanha.png){width=100%}
+
+## Resumo
+
+- Dado sujo é o dado que não representa corretamente o mundo real. Ele leva a decisões erradas mesmo quando a conta está certa.
+- O pandas lê um CSV com `pd.read_csv` e devolve um `DataFrame`; cada coluna é uma `Series`.
+- `shape`, `columns` e `dtypes` mostram o tamanho, os nomes e os tipos de uma tabela.
+- `df["coluna"]` seleciona uma coluna; `df[["a", "b"]]`, várias; `df.loc[rótulo, "coluna"]`, linhas e valores pelo índice.
+- Uma comparação com uma coluna gera uma máscara de `True` e `False`, que filtra a tabela. As condições se combinam com `&`, `|` e `~`, cada uma entre parênteses.
+- Regra, não remendo: a limpeza descreve o que é um dado correto e não depende de saber em que linha está o erro.
+
+O que mudou: sem o jogo repetido, o Tamanduá sofreu 1,83 gol por partida, e não 2, e perdeu 4 jogos, e não 5. A defesa continua precisando de ajustes, mas a troca da zaga inteira estava apoiada num jogo que não existiu. Seu Valdir decide mexer em uma posição só e esperar os próximos dados.

@@ -1,0 +1,63 @@
+# Gabarito {#sec-gabarito}
+
+As respostas com código mostram uma solução possível. Outras soluções também estão certas, desde que cheguem ao mesmo resultado seguindo a regra de negócio, e não um remendo.
+
+## Capítulo 1
+
+```{.python .oculto}
+import pandas as pd
+resultados = pd.read_csv("resultados.csv")
+jogos = resultados.drop_duplicates()
+```
+
+::: {.resposta exercicio="1.1"}
+```{.python .resultado}
+jogos[["adversario", "gols_pro", "gols_contra"]]
+```
+:::
+
+::: {.resposta exercicio="1.2"}
+```{.python .resultado}
+fora = jogos[jogos["mando"] == "fora"]
+len(fora)
+```
+
+Foram 3 jogos fora de casa.
+:::
+
+::: {.resposta exercicio="1.3"}
+```{.python .resultado}
+vitorias = (jogos["gols_pro"] > jogos["gols_contra"]).sum()
+empates = (jogos["gols_pro"] == jogos["gols_contra"]).sum()
+pontos = 3 * vitorias + empates
+saldo = jogos["gols_pro"].sum() - jogos["gols_contra"].sum()
+print(pontos, saldo)
+```
+
+São 2 pontos e saldo de -7, os mesmos números da tabela da Copa no jogo. Com a tabela `resultados`, os pontos não mudariam (a cópia é uma derrota), mas o saldo seria -10.
+:::
+
+::: {.resposta exercicio="1.4"}
+```{.python .resultado}
+print("gols sofridos:", resultados["gols_contra"].mean(), jogos["gols_contra"].mean())
+print("gols marcados:", resultados["gols_pro"].mean(), jogos["gols_pro"].mean())
+```
+
+O jogo copiado terminou 3 a 0 para o Jatobá. Na média de gols sofridos, ele soma 3, mais do que a média dos outros jogos, e por isso a puxa para cima (de 1,83 para 2,0). Na média de gols marcados, ele soma 0 e aumenta o número de jogos, e por isso a puxa para baixo (de 0,67 para 0,57). Uma linha repetida não "erra" na mesma direção em todas as colunas: o efeito depende dos valores da linha.
+:::
+
+::: {.resposta exercicio="1.5"}
+```{.python .resultado}
+sub13 = pd.read_csv("resultados-2.csv")
+contagem = sub13["rodada"].value_counts()
+contagem[contagem > 1]
+```
+
+O mesmo código, com `resultados.csv`, mostra só a rodada 3. Com `resultados-2.csv`, mostra as rodadas 5 e 8, que estão em outras posições do arquivo. Depois de remover as cópias:
+
+```{.python .resultado}
+len(sub13.drop_duplicates())
+```
+
+O time sub-13 disputou 8 jogos.
+:::

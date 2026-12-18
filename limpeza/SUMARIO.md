@@ -5,7 +5,7 @@ Aprovado em 18/12/2026.
 ## Princípios deste volume
 
 - Narrativa: Tamanduá F.C., de Vila Serena, na Copa do Planalto (10 clubes, turno e returno). O leitor é "você", a nova pessoa cientista de dados do clube, ao lado de Seu Valdir (técnico), Dona Celeste (presidente) e Tonhão (capitão).
-- Fio da história: o livro segue a campanha do jogo. O Capítulo 1 acontece depois da rodada 6 (último lugar, seis jogos sem vencer). Cada capítulo seguinte corresponde a uma rodada vencida, e o Capítulo 12 é a final contra o Ipê Roxo.
+- Fio da história: o livro segue a campanha do jogo. O Capítulo 1 acontece depois da rodada 6 (último lugar, 2 pontos, saldo -7, como na tabela do jogo). Como no jogo, a fase n corresponde à rodada 6 + n: o Capítulo 2 (fases 1 e 2) cobre as rodadas 7 e 8, o Capítulo k (de 3 a 11) corresponde à rodada 6 + k, e o Capítulo 12 é a final contra o Ipê Roxo.
 - Eixo "do dado à decisão": cada abertura apresenta a decisão que os dados vão apoiar (escalar, contratar, cobrar o patrocinador) e cada resumo termina mostrando o que mudou depois da limpeza.
 - "Regra, não remendo": a limpeza é escrita como regra, não como correção de linhas específicas. Os exercícios de nível 3 trazem dois arquivos (`x.csv` e `x-2.csv`): o leitor escreve a solução no primeiro e confere se ela funciona no segundo sem alterar o código, como o dataset oculto do jogo.
 - Dados do livro: exemplos e exercícios usam **setores do clube que não aparecem no jogo** (escolinha, peneira, cantina, loja, patrocínio, Kombi, torcida) e nunca repetem as soluções das fases.
@@ -20,7 +20,7 @@ CSVs gerados por `ferramentas/gerar_dados.py`, com semente fixa, para que os res
 
 | Arquivo | Setor | Problema | Capítulo |
 |---|---|---|---|
-| `resultados.csv` | campanha | um jogo repetido e placares como texto ("2 x 1") | 1 |
+| `resultados.csv` e `resultados-2.csv` | campanha | um jogo repetido (o mesmo calendário e os mesmos placares do jogo) | 1 |
 | `escolinha.csv` | escolinha | nenhum para limpar: só explorar | 2 |
 | `cantina.csv` | cantina | nenhum para limpar: só explorar | 2 (exercícios) |
 | `testes_fisicos.csv` | preparação física | ausentes em colunas essenciais e não essenciais | 3 |
@@ -53,7 +53,7 @@ CSVs gerados por `ferramentas/gerar_dados.py`, com semente fixa, para que os res
 
 ## Capítulo 1. Seis jogos sem vencer: por que limpar dados
 
-- **Abertura**: Dona Celeste mostra a planilha da campanha. A média de gols sofridos assusta, mas a planilha tem sete jogos e foram seis.
+- **Abertura**: Dona Celeste mostra a planilha da campanha. A média de gols sofridos assusta, mas a planilha tem sete jogos e foram seis (o jogo da rodada 3 está copiado).
 - **Decisão**: o que mudar no time para a rodada 7.
 - **Objetivos**: explicar o que é dado sujo e por que ele leva a decisões erradas; abrir um CSV no Colab; reconhecer `DataFrame` e `Series`; selecionar colunas e filtrar linhas com condições; entender a ideia de "regra, não remendo".
 - **Seções**:
@@ -67,12 +67,12 @@ CSVs gerados por `ferramentas/gerar_dados.py`, com semente fixa, para que os res
 - **Blocos**: Regra de negócio (a Copa tem 10 clubes e cada um joga uma vez por rodada); Erro comum (usar `and` no lugar de `&` numa máscara); Pare e pense (antes): que decisão estes dados vão apoiar?
 - **IA na prática**: pedir a uma IA a média de gols a partir do CSV colado no chat e comparar com a média calculada no pandas depois de remover o jogo repetido.
 - **Exercícios** (5, `resultados.csv`): selecionar colunas (1); filtrar jogos em casa (1); contar derrotas com máscara (2); dizer por que a linha repetida muda a média (2); escrever a regra para achar a linha repetida sem olhar o arquivo (3).
-- **Missão no jogo**: abrir o jogo, escolher o Tamanduá e ver o álbum. Captura: `cap1-album.png`.
+- **Missão no jogo**: abrir o jogo, escolher o Tamanduá e conferir a tabela da Copa (2 pontos, saldo -7). Captura: `cap1-campanha.png`.
 - **Resumo**: o que mudou: com seis jogos, a defesa é ruim, mas não tão ruim quanto parecia.
 
 ## Capítulo 2. A planilha do elenco: explorar antes de limpar
 
-- **Abertura**: Seu Valdir escala "no feeling". Antes de mexer em qualquer coisa, você quer entender os dados. Rodada 7.
+- **Abertura**: Seu Valdir escala "no feeling". Antes de mexer em qualquer coisa, você quer entender os dados. Rodadas 7 e 8.
 - **Decisão**: quantas turmas a escolinha precisa abrir (exemplo do capítulo).
 - **Objetivos**: usar `head`, `tail`, `shape`, `info`, `dtypes`, `describe`, `value_counts`, `unique`, `nunique` e `isna().sum()`; responder perguntas sobre um dataset sem alterá-lo; reconhecer sinais de sujeira (tipo `str` numa coluna numérica, contagens estranhas).
 - **Seções**:
@@ -89,7 +89,7 @@ CSVs gerados por `ferramentas/gerar_dados.py`, com semente fixa, para que os res
 
 ## Capítulo 3. O colete de GPS: valores ausentes
 
-- **Abertura**: a preparação física quer saber quem está pronto para jogar, mas metade dos testes tem buracos. Rodada 8.
+- **Abertura**: a preparação física quer saber quem está pronto para jogar, mas metade dos testes tem buracos. Rodada 9.
 - **Decisão**: quem fica no banco por falta de condição física.
 - **Objetivos**: reconhecer `NaN`, `None` e `pd.NA`; remover linhas sem informação essencial com `dropna(subset=...)`; preencher com `fillna` (constante, média, mediana); escolher entre média e mediana; converter a coluna de volta para inteiro; entender que a ordem das operações muda o resultado.
 - **Seções**:
@@ -107,7 +107,7 @@ CSVs gerados por `ferramentas/gerar_dados.py`, com semente fixa, para que os res
 
 ## Capítulo 4. A balança do goleiro: remover, preencher ou marcar?
 
-- **Abertura**: Dona Celeste quer saber se o público cresceu desde o início da Copa, mas faltam registros de vários jogos. Rodada 9.
+- **Abertura**: Dona Celeste quer saber se o público cresceu desde o início da Copa, mas faltam registros de vários jogos. Rodada 10.
 - **Decisão**: manter o preço do ingresso ou baixá-lo.
 - **Objetivos**: comparar três estratégias (remover, preencher com o anterior com `ffill`, marcar com coluna booleana); escolher a estratégia pelo uso dos dados; justificar a escolha e prever a consequência.
 - **Seções**:
@@ -124,7 +124,7 @@ CSVs gerados por `ferramentas/gerar_dados.py`, com semente fixa, para que os res
 
 ## Capítulo 5. Sócios em dobro: duplicatas
 
-- **Abertura**: a peneira tem 40 vagas e 52 inscritos, mas vários se inscreveram duas vezes. Rodada 10.
+- **Abertura**: a peneira tem 40 vagas e 52 inscritos, mas vários se inscreveram duas vezes. Rodada 11.
 - **Decisão**: quantos horários de peneira marcar.
 - **Objetivos**: distinguir duplicata exata de duplicata por subconjunto de colunas; usar `duplicated` e `drop_duplicates` com `subset` e `keep`; escolher que registro manter; reconhecer duplicatas que só aparecem depois de padronizar o texto.
 - **Seções**:
@@ -141,7 +141,7 @@ CSVs gerados por `ferramentas/gerar_dados.py`, com semente fixa, para que os res
 
 ## Capítulo 6. Bilheteria em reais (e em texto): números que são texto
 
-- **Abertura**: o patrocinador diz que pagou mais do que o clube registrou, e a soma da planilha dá erro. Rodada 11.
+- **Abertura**: o patrocinador diz que pagou mais do que o clube registrou, e a soma da planilha dá erro. Rodada 12.
 - **Decisão**: cobrar ou não a diferença do patrocinador.
 - **Objetivos**: reconhecer números guardados como texto; usar métodos `.str` (`replace`, `strip`); converter com `astype` e `pd.to_numeric(errors="coerce")`; tratar o formato brasileiro (ponto de milhar, vírgula decimal); converter porcentagens; decidir o que vira `NaN` e o que vira zero.
 - **Seções**:
@@ -158,7 +158,7 @@ CSVs gerados por `ferramentas/gerar_dados.py`, com semente fixa, para que os res
 
 ## Capítulo 7. Quatro jeitos de escrever uma data: datas
 
-- **Abertura**: a Kombi chegou atrasada a dois jogos, e a planilha de viagens tem datas de todo jeito. Rodada 12.
+- **Abertura**: a Kombi chegou atrasada a dois jogos, e a planilha de viagens tem datas de todo jeito. Rodada 13.
 - **Decisão**: a que horas a Kombi precisa sair para os jogos fora de casa.
 - **Objetivos**: converter com `pd.to_datetime`; usar `dayfirst`, `format` e `format="mixed"`; tratar textos como "a definir" com `errors="coerce"` (`NaT`); extrair partes da data com `.dt`; calcular diferenças de tempo.
 - **Seções**:
@@ -175,7 +175,7 @@ CSVs gerados por `ferramentas/gerar_dados.py`, com semente fixa, para que os res
 
 ## Capítulo 8. Zagueiro, ZAGUEIRO e " zagueiro ": texto padronizado
 
-- **Abertura**: o clube quer mandar um aviso para a torcida, mas metade dos e-mails não serve e há torcedores repetidos. Rodada 13.
+- **Abertura**: o clube quer mandar um aviso para a torcida, mas metade dos e-mails não serve e há torcedores repetidos. Rodada 14.
 - **Decisão**: para quantas pessoas mandar o aviso.
 - **Objetivos**: usar `str.strip`, `str.lower`, `str.upper`, `str.title`; reduzir espaços repetidos com `str.replace` e regex; extrair só os dígitos de um telefone; saber quando não mudar a capitalização.
 - **Seções**:
@@ -192,7 +192,7 @@ CSVs gerados por `ferramentas/gerar_dados.py`, com semente fixa, para que os res
 
 ## Capítulo 9. Ipê Roxo, ipe roxo, IPÊ ROXO: categorias com muitos nomes
 
-- **Abertura**: a escolinha tem "sub-11", "Sub 11" e "sub11", e o relatório para a prefeitura mostra seis turmas onde há três. Rodada 14.
+- **Abertura**: a escolinha tem "sub-11", "Sub 11" e "sub11", e o relatório para a prefeitura mostra seis turmas onde há três. Rodada 15.
 - **Decisão**: quanto pedir de verba para cada turma.
 - **Objetivos**: listar as variações com `value_counts`; unificar com `replace` e `map` (dicionário de nomes oficiais); usar `str.extract` para tirar a informação útil; usar o tipo `category`; tratar o que não está no dicionário.
 - **Seções**:
@@ -210,7 +210,7 @@ CSVs gerados por `ferramentas/gerar_dados.py`, com semente fixa, para que os res
 
 ## Capítulo 10. Trinta e sete gols numa partida: valores impossíveis e regras de negócio
 
-- **Abertura**: um atleta da base correu 30 metros em 1,2 segundo. Rodada 15.
+- **Abertura**: um atleta da base correu 30 metros em 1,2 segundo. Rodada 16.
 - **Decisão**: quem da base sobe para treinar com o profissional.
 - **Objetivos**: transformar uma regra de negócio em máscara booleana; decidir entre remover, limitar com `clip` ou trocar por `NaN`; validar relações entre colunas; usar `between`.
 - **Seções**:
@@ -228,7 +228,7 @@ CSVs gerados por `ferramentas/gerar_dados.py`, com semente fixa, para que os res
 
 ## Capítulo 11. O relatório da federação: colunas
 
-- **Abertura**: a federação manda a planilha das categorias de base com colunas a mais e nomes impossíveis de digitar. Rodada 16.
+- **Abertura**: a federação manda a planilha das categorias de base com colunas a mais e nomes impossíveis de digitar. Rodada 17.
 - **Decisão**: inscrever a base no campeonato estadual.
 - **Objetivos**: renomear com `rename` e com funções; levar nomes para `snake_case`; remover colunas com `drop`; reconhecer colunas inúteis (constantes, vazias, `Unnamed`) e redundantes (calculáveis a partir de outras); reordenar colunas.
 - **Seções**:

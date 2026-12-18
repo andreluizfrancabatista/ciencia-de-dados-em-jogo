@@ -49,7 +49,7 @@ def coluna_em_texto(s):
     saida = []
     for v in s:
         if v is pd.NaT or (not isinstance(v, (list, dict)) and pd.isna(v)):
-            saida.append({"nulo": "NaT" if pd.api.types.is_datetime64_any_dtype(s.dtype) else
+            saida.append({"nulo": "NaT" if (pd.api.types.is_datetime64_any_dtype(s.dtype) or pd.api.types.is_timedelta64_dtype(s.dtype)) else
                           ("<NA>" if v is pd.NA else ("None" if v is None else "NaN"))})
         elif isinstance(v, pd.Timestamp):
             saida.append(str(v.date()) if v == v.normalize() else str(v))
@@ -119,7 +119,8 @@ def executar(codigo, ambiente, limite):
                 if v:
                     resultado["valor"] = v
     except Exception as e:  # o erro faz parte do exemplo
-        resultado["erro"] = traceback.format_exception_only(type(e), e)[-1].strip()
+        # só a primeira linha da mensagem (algumas mensagens do pandas trazem sugestões em várias linhas)
+        resultado["erro"] = traceback.format_exception_only(type(e), e)[-1].strip().split("\n")[0]
         avisos = []
     # avisos do pandas aparecem no Colab, em destaque; aqui, só a primeira frase de cada um
     vistos = []

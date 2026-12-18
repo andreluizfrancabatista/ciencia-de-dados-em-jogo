@@ -1,0 +1,269 @@
+# Quatro jeitos de escrever uma data: datas {#sec-cap7}
+
+::: abertura
+**Seu Valdir:** Na rodada 14 a gente joga em Pequi, às quatro da tarde. Da última vez, a Kombi chegou com o aquecimento já acabando.
+
+**Tonhão:** O motorista diz que a viagem leva duas horas. O roupeiro jura que leva três.
+
+**Você:** O diário da Kombi tem a hora de saída e de chegada de todas as viagens. Só que cada motorista escreveu a data de um jeito. Primeiro eu ensino o pandas a ler as quatro datas; depois, a conta é fácil.
+:::
+
+Datas parecem simples até aparecerem numa planilha. A mesma data pode ser escrita como `05/10/2025`, `05-10-2025`, `5.10.2025` ou `2025-10-05`, e, até virar uma data de verdade, ela é só um texto: não dá para ordenar, subtrair nem perguntar o mês. Pior: `03/04/2026` é 3 de abril no Brasil e 4 de março nos Estados Unidos, e o pandas, se ninguém avisar, pensa como um americano. Um erro de data não aparece como erro. Ele aparece como uma viagem em setembro que aconteceu em março.
+
+Ao fim deste capítulo, você vai saber:
+
+- reconhecer datas guardadas como texto e o que não dá para fazer com elas;
+- converter textos em datas com `pd.to_datetime`, usando `format` e `dayfirst`;
+- converter uma coluna com vários formatos sem trocar o dia pelo mês;
+- tratar textos que não são datas com `errors="coerce"`;
+- extrair partes de uma data com o acessório `dt`;
+- calcular a diferença entre duas datas e trabalhar com a duração.
+
+## Data como texto
+
+O diário de bordo das viagens da Kombi para os jogos fora de casa está no arquivo `viagens_kombi.csv`:
+
+```{.python .executar}
+import pandas as pd
+
+viagens = pd.read_csv("viagens_kombi.csv")
+```
+
+```{.python .resultado linhas="15"}
+viagens
+```
+
+Cada motorista escreveu as datas de um jeito: com barra, com hífen, com ponto ou no formato `ano-mês-dia`. A última viagem, a da rodada 14, ainda está "a definir". Para o pandas, as duas colunas de data são `str`, e isso tem consequências. Ordenar textos é ordenar em ordem alfabética, caractere por caractere:
+
+```{.python .resultado linhas="6"}
+viagens.sort_values("saida")["saida"]
+```
+
+O primeiro da lista é `01/06/2025`, porque o texto começa com `0`, e não porque é a viagem mais antiga. E a pergunta da abertura, quanto tempo dura cada viagem, nem chega a ser feita:
+
+```{.python .resultado}
+viagens["chegada"] - viagens["saida"]
+```
+
+Não existe subtração de textos. Para fazer contas com datas, é preciso convertê-las num tipo próprio, o `datetime64`.
+
+## `pd.to_datetime` e o dia antes do mês
+
+A função `pd.to_datetime` converte textos em datas. Sem nenhuma outra informação, ela olha a primeira linha, adivinha o formato e tenta usar o mesmo formato em todas as outras. Com formatos misturados, a adivinhação falha logo na segunda linha:
+
+```{.python .resultado}
+pd.to_datetime(viagens["saida"])
+```
+
+Para ver a conversão funcionando antes de enfrentar a mistura, comece por um único formato. O argumento `format` diz exatamente como a data está escrita, com códigos que representam cada parte:
+
+| Código | Significa | Exemplo |
+|---|---|---|
+| `%d` | dia, com um ou dois algarismos | `5`, `05` |
+| `%m` | mês, com um ou dois algarismos | `4`, `04` |
+| `%Y` | ano com quatro algarismos | `2026` |
+| `%y` | ano com dois algarismos | `26` |
+| `%H` | hora, de 0 a 23 | `16` |
+| `%M` | minuto | `30` |
+
+Os caracteres entre os códigos, como a barra, o espaço e os dois-pontos, precisam ser iguais aos do texto. Uma data como `05/10/2025 11:00` corresponde ao formato `"%d/%m/%Y %H:%M"`:
+
+```{.python .resultado}
+pd.to_datetime("05/10/2025 11:00", format="%d/%m/%Y %H:%M")
+```
+
+O resultado é um `Timestamp`, o tipo do pandas para um instante no tempo: 5 de outubro de 2025, às 11 horas. Sem o `format`, a mesma data seria lida no padrão americano, com o mês antes do dia:
+
+```{.python .resultado}
+pd.to_datetime("05/10/2025 11:00")
+```
+
+Agora é 10 de maio. Nenhum erro, nenhum aviso. O argumento `dayfirst=True` avisa ao pandas que o dia vem antes do mês, quando ele precisa adivinhar o formato:
+
+```{.python .resultado}
+pd.to_datetime("05/10/2025 11:00", dayfirst=True)
+```
+
+Sempre que puder, prefira o `format`: ele não adivinha nada, e uma data que não segue o formato gera erro, em vez de ser lida de outro jeito.
+
+## Formatos misturados
+
+Com quatro formatos numa coluna, um único `format` não serve. O pandas oferece `format="mixed"`, que adivinha o formato de cada valor separadamente, e o `dayfirst=True` diz que o dia vem primeiro. O `errors="coerce"`, que você conhece do Capítulo 6, transforma em `NaT` (*Not a Time*, o `NaN` das datas) o que não for data:
+
+```{.python .resultado linhas="15"}
+pd.to_datetime(viagens["saida"], format="mixed", dayfirst=True, errors="coerce")
+```
+
+Parece ter dado certo, mas confira a linha 0. No arquivo, a primeira viagem é `2025-03-09`: 9 de março de 2025. A conversão diz 3 de setembro. O mesmo aconteceu com as linhas 4 e 12.
+
+::: erro-comum
+Usar `dayfirst=True` numa coluna que também tem datas no formato `ano-mês-dia`. O `dayfirst` vale para todos os valores, inclusive para os que já estão no formato internacional, e o pandas lê `2025-03-09` como ano, dia, mês. Quando o dia é maior do que 12, como em `2026-03-15`, não há outra leitura possível e a data sai certa; quando o dia vai até 12, a data sai trocada, sem nenhum aviso. Esse erro passa despercebido justamente porque quase todas as datas parecem certas.
+:::
+
+A solução é não pedir ao pandas que adivinhe. A regra do diário de bordo diz exatamente quais são os formatos:
+
+::: regra
+As datas no formato `ano-mês-dia` seguem o padrão internacional. Todas as outras, com barra, hífen ou ponto, seguem o padrão brasileiro: dia, mês e ano. Uma viagem "a definir" ainda não tem data, e a linha não deve ser removida.
+:::
+
+A regra vira código em três passos. Primeiro, converta só as datas internacionais, com o `format` exato; as outras viram `NaT`. Depois, troque o hífen e o ponto por barra, para todas as brasileiras ficarem no mesmo formato, e converta só essas. Por fim, junte as duas conversões com o `fillna`, que você conhece do Capítulo 3: onde a primeira deu `NaT`, entra a segunda.
+
+```{.python .executar}
+def ler_datas(coluna):
+    internacionais = pd.to_datetime(coluna, format="%Y-%m-%d %H:%M", errors="coerce")
+    texto_br = coluna.str.replace(".", "/").str.replace("-", "/")
+    brasileiras = pd.to_datetime(texto_br, format="%d/%m/%Y %H:%M", errors="coerce")
+    return internacionais.fillna(brasileiras)
+```
+
+```{.python .resultado linhas="15"}
+viagens["saida"] = ler_datas(viagens["saida"])
+viagens["chegada"] = ler_datas(viagens["chegada"])
+viagens
+```
+
+A troca do hífen por barra também altera as datas internacionais, mas isso não importa: elas já foram convertidas no primeiro passo, e o `fillna` só usa a segunda conversão onde a primeira falhou. Agora todas as datas estão certas, inclusive a de 9 de março, e as duas colunas são `datetime64`.
+
+## O que não é data
+
+A viagem da rodada 14 ficou com `NaT` nas duas colunas, porque `"a definir"` não segue nenhum dos dois formatos. É o que a regra pede: a viagem existe, só não tem data ainda. Como o `NaN`, o `NaT` é reconhecido pelo `isna`:
+
+```{.python .resultado}
+viagens[viagens["saida"].isna()]
+```
+
+O `errors="coerce"` tem aqui o mesmo perigo do Capítulo 6: uma data digitada errado, como `31/02/2026` ou `15/13/2026`, também vira `NaT`, sem aviso. Depois da conversão, conte os `NaT` e confira se todos eram esperados. Se a sua conversão produziu mais `NaT` do que o arquivo tinha de "a definir", alguma data escapou.
+
+## Usar a data
+
+Com as datas convertidas, a coluna ganha o acessório `dt`, que dá acesso às partes de cada data, como o `str` dá acesso aos métodos de texto:
+
+```{.python .resultado linhas="6"}
+saidas = viagens["saida"].dropna()
+pd.DataFrame({
+    "saida": saidas,
+    "ano": saidas.dt.year,
+    "mes": saidas.dt.month,
+    "dia": saidas.dt.day,
+    "hora": saidas.dt.hour,
+    "dia_semana": saidas.dt.dayofweek,
+})
+```
+
+O `dropna` deixa de fora a viagem sem data. Com ela, as partes da data viriam como `float64`, porque o `NaT` vira `NaN`, e o ano apareceria como `2025.0`. O `dt.dayofweek` numera os dias da semana de 0 (segunda-feira) a 6 (domingo). Todas as viagens são em domingos, o dia dos jogos da Copa: uma boa conferência de que nenhuma data foi trocada. O `dt.day_name()` devolve o nome do dia, em inglês.
+
+As datas agora se ordenam como datas, e podem ser comparadas com uma data escrita no código, com `pd.Timestamp`:
+
+```{.python .resultado}
+viagens[viagens["saida"] >= pd.Timestamp("2026-01-01")]["destino"].tolist()
+```
+
+E a subtração, que deu erro com os textos, agora funciona. A diferença entre duas datas é uma duração, do tipo `timedelta64`:
+
+```{.python .resultado linhas="6"}
+viagens["duracao"] = viagens["chegada"] - viagens["saida"]
+viagens["duracao"]
+```
+
+O `dt.total_seconds()` converte a duração em segundos; dividindo por 60, você tem os minutos, que são mais fáceis de comparar e de somar:
+
+```{.python .executar}
+viagens["minutos"] = viagens["duracao"].dt.total_seconds() / 60
+```
+
+## A decisão
+
+A rodada 14 é em Pequi. A Kombi já fez essa viagem três vezes:
+
+```{.python .resultado}
+pequi = viagens[(viagens["destino"] == "Pequi") & viagens["minutos"].notna()]
+pequi[["saida", "chegada", "minutos"]]
+```
+
+O método `notna` é o contrário do `isna`: ele marca com `True` os valores preenchidos, e aqui deixa de fora a viagem que ainda não aconteceu. A viagem mais rápida levou pouco mais de duas horas, e a mais lenta, a de outubro de 2025, levou 2 horas e 40 minutos. O motorista e o roupeiro estavam os dois um pouco certos.
+
+::: regra
+O time precisa chegar ao estádio 1 hora e 30 minutos antes do jogo, para o aquecimento. O horário de saída é calculado pela viagem mais demorada já registrada para o destino.
+:::
+
+```{.python .resultado}
+jogo = pd.Timestamp("2026-09-06 16:00")
+chegar = jogo - pd.Timedelta(minutes=90)
+sair = chegar - pd.Timedelta(minutes=pequi["minutos"].max())
+sair
+```
+
+O `pd.Timedelta` cria uma duração para somar ou subtrair de uma data. A Kombi precisa sair às 11h50.
+
+## Datas em detalhe
+
+::: {.larguras valores="52,48"}
+| Forma | O que faz |
+|---|---|
+| `pd.to_datetime(s, format="%d/%m/%Y")` | converte com um formato exato |
+| `pd.to_datetime(s, dayfirst=True)` | adivinha o formato, com o dia antes do mês |
+| `pd.to_datetime(s, format="mixed", dayfirst=True)` | adivinha o formato de cada valor (cuidado com `ano-mês-dia`) |
+| `pd.to_datetime(s, errors="coerce")` | transforma em `NaT` o que não for data |
+| `pd.read_csv(..., parse_dates=["a"])` | converte a coluna `a` na leitura (formato único) |
+| `s.dt.year`, `s.dt.month`, `s.dt.day` | ano, mês e dia |
+| `s.dt.hour`, `s.dt.minute` | hora e minuto |
+| `s.dt.dayofweek` | dia da semana, de 0 (segunda) a 6 (domingo) |
+| `s.dt.date` | só a data, sem a hora |
+| `fim - inicio` | duração (`timedelta64`) |
+| `duracao.dt.total_seconds()` | duração em segundos |
+| `pd.Timestamp("2026-09-06 16:00")` | uma data escrita no código |
+| `pd.Timedelta(minutes=90)` | uma duração escrita no código |
+:::
+
+Use o `format` exato sempre que souber como as datas estão escritas: é o caminho mais seguro. Use o `dayfirst=True` com o `format="mixed"` só quando nenhuma data estiver no formato `ano-mês-dia`. Quando a coluna mistura formatos, converta cada formato com o seu `format` e junte com `fillna`, como na função `ler_datas`. E, depois de qualquer conversão, confira algumas datas com o arquivo, principalmente as que têm o dia até 12.
+
+::: ia
+Peça a uma IA generativa o código para converter a coluna `saida` de `viagens_kombi.csv` em datas, colando o arquivo na conversa e avisando que as datas estão no padrão brasileiro. A resposta mais comum é `pd.to_datetime(..., format="mixed", dayfirst=True)`, às vezes com `errors="coerce"`. Execute o código e confira a primeira viagem: 9 de março ou 3 de setembro? Depois, mostre à IA o resultado e pergunte o que aconteceu. Esse é um bom exemplo de código que parece certo, roda sem erro e erra em silêncio. Só a conferência com o arquivo revela o problema.
+:::
+
+## Exercícios
+
+Os exercícios usam o arquivo `mensalidades.csv`, com os vencimentos e os pagamentos das mensalidades da escolinha. O Exercício 7.5 usa também o arquivo `mensalidades-2.csv`, de outra turma. As regras da secretaria são estas:
+
+::: regra
+Os vencimentos com barra, hífen ou ponto estão no padrão brasileiro (dia, mês e ano); os vencimentos no formato `ano-mês-dia` seguem o padrão internacional. "A combinar" significa que a família ainda vai negociar a data: o vencimento fica vazio, e a linha não é removida. Os pagamentos estão sempre no formato `ano-mês-dia`, e um pagamento vazio significa que a mensalidade ainda não foi paga.
+:::
+
+::: {.exercicio nivel="1"}
+Mostre o tipo das colunas `vencimento` e `pagamento`. Ordene a tabela pela coluna `vencimento`, ainda como texto, e explique por que a ordem não é a das datas.
+:::
+
+::: {.exercicio nivel="1"}
+Converta a coluna `pagamento` para data com o `format` adequado. Quantos pagamentos estão vazios?
+:::
+
+::: {.exercicio nivel="2"}
+Converta a coluna `vencimento` seguindo a regra da secretaria. Quantos vencimentos ficaram vazios, e eles são exatamente os "a combinar"?
+:::
+
+::: {.exercicio nivel="2"}
+Quantas mensalidades foram pagas com atraso, ou seja, com o pagamento depois do vencimento? E quantas estavam em aberto (sem pagamento) em 20 de abril de 2026, com vencimento anterior a essa data?
+:::
+
+::: {.exercicio nivel="3"}
+Escreva uma função `ler_vencimentos(coluna)` que converta uma coluna de vencimentos seguindo a regra da secretaria. Aplique a função, sem mudar nada nela, a `mensalidades.csv` e a `mensalidades-2.csv`. Para conferir que nenhum dia foi trocado pelo mês, mostre, para cada arquivo, os meses e os dias que aparecem nos vencimentos: a escolinha só tem vencimentos nos dias 5, 10 e 15 de março e abril.
+:::
+
+::: {.missao missoes="Fase 7"}
+No Faxineiro de Dados, jogue a fase 7 do Tamanduá F.C., "Quatro jeitos de escrever uma data". O calendário de jogos tem as datas escritas em quatro formatos, e alguns jogos ainda estão "a definir". Leia as regras da fase, converta a coluna de datas e confira o resultado com o arquivo, principalmente as datas com o dia até 12.
+:::
+
+![A fase 7 do Faxineiro de Dados.](../figuras/capturas/cap7-fase07.png){width=100%}
+
+## Resumo
+
+- Datas guardadas como texto não se ordenam como datas e não permitem contas.
+- `pd.to_datetime` converte textos em datas (`datetime64`); `NaT` é o ausente das datas.
+- Sem `format` ou `dayfirst`, o pandas lê `05/10/2025` com o mês antes do dia, sem aviso.
+- `format` diz o formato exato (`%d`, `%m`, `%Y`, `%H`, `%M`); prefira-o a adivinhar.
+- `format="mixed"` com `dayfirst=True` troca o dia e o mês das datas no formato `ano-mês-dia` com dia até 12. Com formatos misturados, converta cada um com o seu `format` e junte com `fillna`.
+- `errors="coerce"` transforma o que não é data em `NaT`: conte os `NaT` depois.
+- O acessório `dt` dá as partes da data (`year`, `month`, `day`, `hour`, `dayofweek`).
+- A diferença entre datas é uma duração; `dt.total_seconds()` a converte em segundos. `pd.Timestamp` e `pd.Timedelta` escrevem datas e durações no código.
+
+O que mudou: a Kombi saiu às 11h50, e o time chegou a Pequi com tempo de sobra para o aquecimento. Antes disso, na rodada 13, em casa, o Tamanduá vence o Lobeira.

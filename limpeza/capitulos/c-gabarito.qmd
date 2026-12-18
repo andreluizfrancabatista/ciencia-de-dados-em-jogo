@@ -362,3 +362,70 @@ for arquivo in ["loja.csv", "loja-2.csv"]:
 
 O `thousands="."` resolve o estoque na leitura. O `replace("-", "0%")` traduz o traço da regra antes de tirar o sinal de porcentagem: o `replace` sem `str`, aplicado à coluna, troca o valor inteiro, e não um pedaço do texto. Com o traço trocado, todos os descontos viram número, e o `astype` pode ser usado sem medo, porque um valor inesperado faria a função parar com erro, em vez de virar `NaN` em silêncio.
 :::
+
+## Capítulo 7
+
+::: {.resposta exercicio="7.1"}
+```{.python .resultado}
+mens = pd.read_csv("mensalidades.csv")
+mens[["vencimento", "pagamento"]].dtypes
+```
+
+```{.python .resultado linhas="8"}
+mens.sort_values("vencimento")["vencimento"]
+```
+
+As duas colunas são `str`. Ordenados como texto, os vencimentos seguem o primeiro caractere: `10-04-2026` vem antes de `15/03/2026`, porque `"10"` vem antes de `"15"`, embora 10 de abril seja depois de 15 de março. Os vencimentos no formato `ano-mês-dia` ficam juntos no meio, porque começam com `"2"`, e os "a combinar" vão para o fim.
+:::
+
+::: {.resposta exercicio="7.2"}
+```{.python .resultado}
+mens["pagamento"] = pd.to_datetime(mens["pagamento"], format="%Y-%m-%d")
+mens["pagamento"].isna().sum()
+```
+
+Como todos os pagamentos seguem o mesmo formato, o `format` exato basta, e não é preciso `errors="coerce"`: as células vazias já são lidas como ausentes e viram `NaT`.
+:::
+
+::: {.resposta exercicio="7.3"}
+```{.python .executar}
+def ler_vencimentos(coluna):
+    internacionais = pd.to_datetime(coluna, format="%Y-%m-%d", errors="coerce")
+    texto_br = coluna.str.replace(".", "/").str.replace("-", "/")
+    brasileiras = pd.to_datetime(texto_br, format="%d/%m/%Y", errors="coerce")
+    return internacionais.fillna(brasileiras)
+```
+
+```{.python .resultado}
+original = mens["vencimento"]
+mens["vencimento"] = ler_vencimentos(original)
+print("vazios:", mens["vencimento"].isna().sum())
+print("a combinar:", (original == "a combinar").sum())
+```
+
+A função é a mesma do capítulo, sem a hora nos formatos. Os vencimentos vazios são exatamente os "a combinar": nenhuma data escapou da conversão.
+:::
+
+::: {.resposta exercicio="7.4"}
+```{.python .resultado}
+atrasadas = mens["pagamento"] > mens["vencimento"]
+print("pagas com atraso:", atrasadas.sum())
+referencia = pd.Timestamp("2026-04-20")
+em_aberto = mens["pagamento"].isna() & (mens["vencimento"] < referencia)
+print("em aberto em 20/04:", em_aberto.sum())
+```
+
+Uma comparação com `NaT` dá sempre `False`. Por isso, as mensalidades sem pagamento não contam como pagas com atraso, e as "a combinar" não contam como em aberto: o que é o esperado pelas regras.
+:::
+
+::: {.resposta exercicio="7.5"}
+```{.python .resultado}
+for arquivo in ["mensalidades.csv", "mensalidades-2.csv"]:
+    venc = ler_vencimentos(pd.read_csv(arquivo)["vencimento"])
+    venc = venc.dropna()
+    print(arquivo, "| meses:", sorted(venc.dt.month.unique().tolist()),
+          "| dias:", sorted(venc.dt.day.unique().tolist()))
+```
+
+Nos dois arquivos, só aparecem os meses 3 e 4 e os dias 5, 10 e 15, como a escolinha prevê. Se algum dia tivesse sido trocado pelo mês, apareceriam meses como 5 ou 10 e dias como 3 ou 4.
+:::

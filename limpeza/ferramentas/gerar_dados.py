@@ -382,6 +382,69 @@ def loja():
     salvar("loja-2.csv", colunas, gerar(62, itens2, True))
 
 
+def data_em(d, formato):
+    """Escreve uma data (date ou datetime) num dos formatos encontrados nas planilhas do clube."""
+    hora = f" {d:%H:%M}" if isinstance(d, datetime) else ""
+    if formato == "iso":
+        return f"{d:%Y-%m-%d}" + hora
+    if formato == "barra":
+        return f"{d:%d/%m/%Y}" + hora
+    if formato == "hifen":
+        return f"{d:%d-%m-%Y}" + hora
+    if formato == "ponto":
+        return f"{d.day}.{d.month}.{d.year}" + hora
+    raise ValueError(formato)
+
+
+def viagens_kombi():
+    """Capítulo 7: saída e chegada da Kombi nos jogos fora de casa (2025 e 2026).
+    Problemas: datas e horas em quatro formatos (ISO, barra, hífen e ponto), muitas com o dia
+    menor ou igual a 12 (ambíguas), e a próxima viagem ainda "a definir"."""
+    rnd = random.Random(7)
+    duracao = {"Carcará": 95, "Lobeira": 70, "Vereda": 120, "Atlético Serra Azul": 150,
+               "Pequi": 135, "Sabiá": 85, "Jatobá": 110, "Buriti": 60, "Ipê Roxo": 100}
+    viagens = [
+        (date(2025, 3, 9), "Buriti"), (date(2025, 4, 6), "Pequi"), (date(2025, 5, 4), "Sabiá"),
+        (date(2025, 6, 1), "Vereda"), (date(2025, 7, 6), "Pequi"), (date(2025, 8, 3), "Lobeira"),
+        (date(2025, 9, 7), "Carcará"), (date(2025, 10, 5), "Pequi"), (date(2026, 3, 15), "Carcará"),
+        (date(2026, 4, 12), "Lobeira"), (date(2026, 5, 10), "Vereda"), (date(2026, 6, 7), "Atlético Serra Azul"),
+        (date(2026, 7, 5), "Sabiá"), (date(2026, 8, 9), "Jatobá"),
+    ]
+    formatos = ["barra", "iso", "hifen", "ponto"]
+    linhas = []
+    for k, (dia, destino) in enumerate(viagens, start=1):
+        saida = datetime(dia.year, dia.month, dia.day, rnd.choice([10, 11, 12]), rnd.choice([0, 15, 30]))
+        atraso = rnd.choice([-10, 0, 5, 15, 25]) if destino == "Pequi" else rnd.choice([-5, 0, 10])
+        chegada = saida + timedelta(minutes=duracao[destino] + atraso)
+        f = formatos[k % 4]
+        linhas.append([k, destino, data_em(saida, f), data_em(chegada, f)])
+    linhas.append([len(viagens) + 1, "Pequi", "a definir", "a definir"])
+    salvar("viagens_kombi.csv", ["viagem", "destino", "saida", "chegada"], linhas)
+
+
+def mensalidades():
+    """Capítulo 7 (exercícios): vencimentos e pagamentos das mensalidades da escolinha.
+    Problemas: vencimentos em quatro formatos, "a combinar" para quem negocia a data, e
+    pagamentos vazios (ainda não pagou)."""
+    def gerar(semente, arquivo, nomes_semente, n):
+        rnd = random.Random(semente)
+        formatos = ["barra", "iso", "hifen", "ponto"]
+        linhas = []
+        for k, nome in enumerate(nomes(random.Random(nomes_semente), n), start=1):
+            venc = date(2026, rnd.choice([3, 4]), rnd.choice([5, 10, 15]))
+            if rnd.random() < 0.1:
+                venc_txt = "a combinar"
+                pago = ""
+            else:
+                venc_txt = data_em(venc, rnd.choice(formatos))
+                r = rnd.random()
+                pago = "" if r < 0.2 else data_em(venc + timedelta(days=rnd.choice([-3, -1, 0, 2, 9, 16])), "iso")
+            linhas.append([k, nome, venc_txt, pago])
+        salvar(arquivo, ["matricula", "nome", "vencimento", "pagamento"], linhas)
+    gerar(71, "mensalidades.csv", 72, 30)
+    gerar(73, "mensalidades-2.csv", 74, 26)
+
+
 def conferir():
     """Confere os limites de tamanho de nomes e bairros em todos os arquivos de dados."""
     problemas = []
@@ -409,4 +472,6 @@ if __name__ == "__main__":
     pedidos_loja()
     patrocinios()
     loja()
+    viagens_kombi()
+    mensalidades()
     conferir()

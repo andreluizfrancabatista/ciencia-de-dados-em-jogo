@@ -104,6 +104,27 @@
       "recorte": {
         "seletor": "main"
       }
+    },
+    {
+      "arquivo": "cap5-fase05.png",
+      "url": "faxineiro-de-dados/?teste",
+      "acoes": [
+        {
+          "clicar": "text=ABRIR ESTE ÁLBUM →"
+        },
+        {
+          "pausa": 600
+        },
+        {
+          "clicar": "text=Sócios em dobro"
+        },
+        {
+          "pausa": 15000
+        }
+      ],
+      "recorte": {
+        "seletor": "main"
+      }
     }
   ]
 }

@@ -80,12 +80,14 @@ Os nove jogos de 2025 ficaram com 10 reais, e os cinco de 2026, com 15. O `ffill
 
 O método `bfill` (de *backward fill*, preencher para trás) faz o contrário: troca cada vazio pelo próximo valor preenchido depois dele. Os dois aceitam o argumento `limit`, que diz quantos vazios seguidos podem ser preenchidos; os outros continuam vazios.
 
+::: {.larguras valores="30,70"}
 | Forma | O que faz |
 |---|---|
 | `s.ffill()` | repete o último valor anterior em cada vazio |
 | `s.bfill()` | usa o próximo valor seguinte em cada vazio |
 | `s.ffill(limit=1)` | preenche só o primeiro vazio de cada sequência de vazios |
 | `df.ffill()` | aplica o `ffill` em todas as colunas da tabela |
+:::
 
 O `ffill` não preenche um vazio na primeira linha, porque não existe valor antes dele. Do mesmo jeito, o `bfill` não preenche um vazio na última linha.
 

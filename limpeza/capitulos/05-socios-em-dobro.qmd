@@ -1,0 +1,217 @@
+# Sócios em dobro: duplicatas {#sec-cap5}
+
+::: abertura
+**Dona Celeste:** A peneira da base foi um sucesso: 52 inscrições! Vou reservar o campo para seis horários de dez meninos cada.
+
+**Tonhão:** Seis? Meu sobrinho se inscreveu duas vezes, porque achou que a primeira não tinha ido.
+
+**Você:** Então os 52 talvez não sejam 52 pessoas. Antes de reservar o campo, vou contar gente, e não linhas.
+:::
+
+No Capítulo 1, uma linha repetida mudou a média de gols sofridos. Lá, a cópia era exata, e o `drop_duplicates` resolveu tudo numa linha de código. Na maioria das tabelas reais, as duplicatas não são tão simples: a mesma pessoa aparece com outro número de inscrição, em outro horário, às vezes com outro telefone ou com o nome escrito de outro jeito. Para encontrá-las, é preciso responder antes a uma pergunta que não é técnica: o que faz duas linhas serem "a mesma coisa"?
+
+Ao fim deste capítulo, você vai saber:
+
+- distinguir uma duplicata exata de uma duplicata por algumas colunas;
+- encontrar e contar duplicatas com `duplicated`;
+- remover duplicatas com `drop_duplicates`, escolhendo as colunas com `subset` e a linha que fica com `keep`;
+- ordenar uma tabela com `sort_values` para conferir as duplicatas;
+- reconhecer duplicatas escondidas por diferenças de escrita.
+
+## Duplicata exata
+
+As inscrições estão no arquivo `inscricoes_peneira.csv`, em ordem de chegada. Cada linha tem o número da inscrição, a data e a hora, o nome, o nascimento, a posição e o telefone do candidato.
+
+```{.python .executar}
+import pandas as pd
+
+inscricoes = pd.read_csv("inscricoes_peneira.csv")
+```
+
+```{.python .resultado}
+inscricoes.head(9)
+```
+
+As linhas 6 e 7 são idênticas, inclusive no número da inscrição. Isso não é uma pessoa que se inscreveu duas vezes: é a mesma inscrição exportada duas vezes pelo formulário. O método `duplicated` marca com `True` cada linha que é cópia exata de uma linha anterior:
+
+```{.python .resultado}
+inscricoes.duplicated().sum()
+```
+
+```{.python .resultado}
+inscricoes[inscricoes.duplicated()]
+```
+
+São três cópias exatas. Repare que a primeira ocorrência de cada uma não aparece no filtro: para o `duplicated`, a linha 6 é a original e só a linha 7 é a cópia. Para remover as cópias exatas, use o `drop_duplicates` sem argumentos:
+
+```{.python .resultado}
+inscricoes = inscricoes.drop_duplicates()
+len(inscricoes)
+```
+
+Restam 49 inscrições. Ainda não são 49 pessoas.
+
+## A mesma pessoa, duas linhas
+
+Quando alguém se inscreve de novo, a linha nova tem outro número de inscrição e outro horário. Ela não é uma cópia exata, e o `drop_duplicates` sem argumentos não a encontra. Para encontrá-la, é preciso dizer quais colunas identificam uma pessoa. O formulário da peneira não pede documento, e a organização decidiu assim:
+
+::: regra
+A mesma pessoa é identificada pelo nome e pela data de nascimento. Quem se inscreveu mais de uma vez fica com a primeira inscrição, porque a ordem de chegada define o horário da peneira.
+:::
+
+O argumento `subset` diz quais colunas o `duplicated` deve comparar. Com `keep=False`, ele marca todas as linhas envolvidas, e não só as cópias, o que ajuda a conferir:
+
+```{.python .resultado linhas="12"}
+repetidos = inscricoes.duplicated(subset=["nome", "nascimento"], keep=False)
+inscricoes[repetidos].sort_values("nome")
+```
+
+O método `sort_values` ordena a tabela por uma coluna, e aqui ele deixa cada pessoa junto da sua reinscrição. São seis pessoas inscritas duas vezes. Os números de inscrição e os horários são diferentes, e em alguns casos o telefone ou a posição também mudaram.
+
+::: {.pare-e-pense momento="durante"}
+Por que nome **e** nascimento? Não bastaria o nome? Antes de continuar a leitura, conte quantas inscrições sobram com cada uma das duas escolhas e tente explicar a diferença.
+:::
+
+```{.python .resultado}
+print("nome e nascimento:", len(inscricoes.drop_duplicates(subset=["nome", "nascimento"])))
+print("só o nome:        ", len(inscricoes.drop_duplicates(subset=["nome"])))
+```
+
+A diferença de uma linha é um par de **homônimos**: dois candidatos diferentes com o mesmo nome. Com só o nome no `subset`, um deles seria removido, e um menino perderia a vaga na peneira.
+
+```{.python .resultado}
+mesmo_nome = inscricoes.duplicated(subset=["nome"], keep=False)
+so_nome = mesmo_nome & ~repetidos
+inscricoes[so_nome]
+```
+
+::: erro-comum
+Escolher o `subset` pelo que parece óbvio, e não pela regra de negócio. Um `subset` com colunas de menos junta pessoas diferentes, como os homônimos acima; um `subset` com colunas demais, como incluir o telefone, deixa passar a mesma pessoa quando ela muda o telefone na reinscrição. E o `drop_duplicates()` sem `subset` só encontra cópias exatas, que são a minoria das duplicatas reais.
+:::
+
+## Qual linha fica
+
+O argumento `keep` decide qual linha de cada grupo de duplicatas é mantida:
+
+- `keep="first"` (o padrão) mantém a primeira e remove as outras;
+- `keep="last"` mantém a última e remove as anteriores;
+- `keep=False` remove todas as linhas do grupo, sem manter nenhuma.
+
+A regra da peneira manda manter a primeira inscrição, que é o padrão:
+
+```{.python .resultado}
+pessoas = inscricoes.drop_duplicates(subset=["nome", "nascimento"], keep="first")
+len(pessoas)
+```
+
+O `keep="first"` e o `keep="last"` só fazem sentido se a ordem das linhas tiver um significado. Aqui, o arquivo está em ordem de chegada, e "primeira" quer dizer "a mais antiga". Se o arquivo tivesse sido ordenado por nome, ou se viesse de duas planilhas juntadas, a primeira linha poderia ser qualquer uma. Quando a ordem importa para a regra, garanta a ordem antes de remover:
+
+```python
+inscricoes = inscricoes.sort_values("data_hora")
+```
+
+O `keep=False` serve para outro tipo de regra, como "pedido duplicado é suspeito de fraude e não deve ser processado". Ele também é útil para olhar todas as linhas envolvidas antes de decidir, como você fez com o `duplicated(keep=False)`.
+
+Manter a primeira inscrição tem um custo: quem mudou o telefone na reinscrição fica com o telefone antigo. Juntar as informações das duas linhas, ficando com o horário da primeira e o telefone da última, é possível, mas exige o `groupby`, que fica para o volume 2. Por enquanto, a regra da organização decide o que é mais importante, e o custo fica registrado.
+
+## Duplicatas escondidas
+
+Ainda sobraram 43 inscrições. Uma busca pelos nomes com letras minúsculas revela outro problema:
+
+```{.python .resultado}
+pessoas[pessoas["nome"] != pessoas["nome"].str.title()]
+```
+
+O método `str.title` deixa a primeira letra de cada palavra em maiúscula, e o filtro mostra os nomes que não seguem esse padrão. Um candidato digitou o nome todo em minúsculas, e outro, todo em maiúsculas e com espaços nas pontas. Para o `drop_duplicates`, "Sofia Almeida" e "sofia almeida" são textos diferentes, e as duas reinscrições passaram.
+
+A solução é comparar uma versão padronizada do nome. Os métodos `str.strip` e `str.lower` removem os espaços das pontas e passam tudo para minúsculas; o Capítulo 8 trata deles em detalhes. A versão padronizada vai para uma coluna auxiliar, que serve de chave para o `subset`:
+
+```{.python .resultado}
+pessoas["chave"] = pessoas["nome"].str.strip().str.lower()
+pessoas = pessoas.drop_duplicates(subset=["chave", "nascimento"], keep="first")
+pessoas = pessoas.drop(columns="chave")
+len(pessoas)
+```
+
+Restam 41 pessoas. O nome original continua na tabela, do jeito que a pessoa escreveu na primeira inscrição; a coluna auxiliar só existiu para a comparação e foi removida em seguida, com o `drop`, que o Capítulo 11 apresenta.
+
+Essa é uma razão para a ordem dos capítulos deste livro não ser a ordem da limpeza: muitas duplicatas só aparecem depois que o texto é padronizado. Numa limpeza completa, como a do Capítulo 12, a padronização do texto vem antes da remoção de duplicatas.
+
+## O `duplicated` e o `drop_duplicates` em detalhe
+
+::: {.larguras valores="56,44"}
+| Forma | O que faz |
+|---|---|
+| `df.duplicated()` | marca com `True` cada linha que é cópia exata de uma anterior |
+| `df.duplicated().sum()` | conta as cópias |
+| `df.duplicated(subset=["a", "b"])` | compara só as colunas `a` e `b` |
+| `df.duplicated(keep="last")` | marca as anteriores, e não a última |
+| `df.duplicated(keep=False)` | marca todas as linhas que têm alguma cópia |
+| `df.drop_duplicates()` | remove as cópias exatas e mantém a primeira |
+| `df.drop_duplicates(subset=[...], keep="last")` | remove pelas colunas escolhidas e mantém a última |
+| `df.drop_duplicates(ignore_index=True)` | remove e renumera o índice a partir de 0 |
+| `df["a"].duplicated()` | marca os valores repetidos de uma coluna |
+| `df["a"].is_unique` | diz se a coluna não tem nenhum valor repetido |
+:::
+
+O `ignore_index=True` é útil quando o índice antigo não significa nada e os buracos deixados pelas linhas removidas atrapalham, por exemplo, ao usar `loc` com números. O `is_unique` é a forma curta da conferência que você fez no Capítulo 2, com `nunique() == len(df)`.
+
+Use o `drop_duplicates` com um `subset` que reflita a regra de negócio, depois de conferir as linhas envolvidas com `duplicated(keep=False)`. Evite removê-las sem olhar: uma duplicata pode ser um erro de cadastro ou um fato real, como duas compras iguais feitas pela mesma pessoa no mesmo dia. Nesse caso, quem decide é a regra, e não a aparência das linhas.
+
+Com as 41 pessoas, a reserva do campo sai da conta. Cada horário recebe dez candidatos:
+
+```{.python .resultado}
+import math
+math.ceil(len(pessoas) / 10)
+```
+
+A função `ceil`, do módulo `math` do Python, arredonda para cima: 41 candidatos precisam de 5 horários, e não de 6.
+
+::: ia
+Peça a uma IA generativa o código para "remover as inscrições duplicadas" de `inscricoes_peneira.csv`. Depois, procure no código o `subset` e o `keep`. É comum a resposta usar só o nome, o que remove o homônimo, ou não usar `subset` nenhum, o que deixa passar todas as reinscrições. Quase nunca a resposta trata as diferenças de maiúsculas e espaços. Pergunte à IA "como você definiu que duas linhas são a mesma pessoa?" e compare a resposta com a regra da organização. A definição de duplicata é uma decisão de negócio, e a IA só a conhece se você contar.
+:::
+
+## Exercícios
+
+Os exercícios usam o arquivo `pedidos_loja.csv`, com os pedidos da loja virtual do clube. O Exercício 5.5 usa também o arquivo `pedidos_loja-2.csv`, do mês seguinte. As regras da loja são estas:
+
+::: regra
+Cada pedido tem um número único. O sistema exporta uma linha nova sempre que o status do pedido muda, e às vezes exporta a mesma linha duas vezes. O arquivo está em ordem de exportação, e vale a linha mais recente de cada pedido.
+:::
+
+::: {.exercicio nivel="1"}
+Quantas linhas de `pedidos_loja.csv` são cópias exatas de uma linha anterior?
+:::
+
+::: {.exercicio nivel="1"}
+Remova as cópias exatas. Quantas linhas sobram? Quantos pedidos diferentes existem?
+:::
+
+::: {.exercicio nivel="2"}
+Mostre todas as linhas dos pedidos que ainda aparecem mais de uma vez, ordenadas pelo número do pedido. O que muda entre as linhas de um mesmo pedido?
+:::
+
+::: {.exercicio nivel="2"}
+Aplique a regra da loja e conte quantos pedidos estão em cada status. Por que `keep="first"` daria uma contagem errada?
+:::
+
+::: {.exercicio nivel="3"}
+Escreva uma função `limpar_pedidos(df)` que aplique todas as regras da loja e devolva uma tabela com uma linha por pedido, com o índice renumerado a partir de 0. Aplique a função, sem mudar nada nela, a `pedidos_loja.csv` e a `pedidos_loja-2.csv`, e confira, em cada resultado, que a coluna `pedido` não tem valores repetidos.
+:::
+
+::: {.missao missoes="Fase 5"}
+No Faxineiro de Dados, jogue a fase 5 do Tamanduá F.C., "Sócios em dobro". O clube tem mais sócios cadastrados do que torcedores no estádio, e o cadastro tem os dois tipos de duplicata deste capítulo. Leia as regras da fase com atenção: elas dizem o que identifica uma pessoa e qual cadastro vale.
+:::
+
+![A fase 5 do Faxineiro de Dados.](../figuras/capturas/cap5-fase05.png){width=100%}
+
+## Resumo
+
+- Uma duplicata exata repete todas as colunas; uma duplicata por chave repete só as colunas que identificam a coisa (a pessoa, o pedido).
+- `duplicated` marca as cópias; `duplicated().sum()` conta; `duplicated(keep=False)` marca todas as linhas envolvidas.
+- `drop_duplicates(subset=[...], keep=...)` remove as duplicatas. O `subset` vem da regra de negócio: colunas de menos juntam coisas diferentes, colunas demais deixam passar a mesma coisa.
+- `keep="first"` e `keep="last"` dependem da ordem das linhas; se a ordem importa, ordene com `sort_values` antes.
+- Diferenças de escrita escondem duplicatas: compare uma chave padronizada, numa coluna auxiliar.
+- Confira as duplicatas antes de removê-las: nem toda linha repetida é um erro.
+
+O que mudou: em vez de seis horários de peneira, o clube reservou cinco, e nenhum candidato ficou de fora, nem o homônimo. Na rodada 11, em casa, o Tamanduá vence o Carcará.

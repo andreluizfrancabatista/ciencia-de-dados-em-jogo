@@ -246,3 +246,55 @@ for arquivo in ["kombi.csv", "kombi-2.csv"]:
 
 A marca é criada antes da interpolação, senão não haveria mais como saber quais leituras estavam vazias. Em `kombi-2.csv`, as duas últimas leituras estão vazias: elas são marcadas, mas continuam vazias, porque não têm vizinho depois.
 :::
+
+## Capítulo 5
+
+::: {.resposta exercicio="5.1"}
+```{.python .resultado}
+pedidos = pd.read_csv("pedidos_loja.csv")
+pedidos.duplicated().sum()
+```
+:::
+
+::: {.resposta exercicio="5.2"}
+```{.python .resultado}
+pedidos = pedidos.drop_duplicates()
+print("linhas:", len(pedidos))
+print("pedidos diferentes:", pedidos["pedido"].nunique())
+```
+:::
+
+::: {.resposta exercicio="5.3"}
+```{.python .resultado}
+repetidos = pedidos.duplicated(subset=["pedido"], keep=False)
+pedidos[repetidos].sort_values("pedido")
+```
+
+Entre as linhas de um mesmo pedido, só muda o status: a primeira linha é sempre "recebido", e a seguinte traz o status atualizado. A chave do pedido é a coluna `pedido`.
+:::
+
+::: {.resposta exercicio="5.4"}
+```{.python .resultado}
+atuais = pedidos.drop_duplicates(subset=["pedido"], keep="last")
+atuais["status"].value_counts()
+```
+
+Com `keep="first"`, ficaria a primeira linha de cada pedido, que é sempre a do status "recebido". Os pedidos já enviados, entregues ou cancelados apareceriam como recebidos, e a loja mandaria de novo um pedido que já foi entregue.
+:::
+
+::: {.resposta exercicio="5.5"}
+```{.python .executar}
+def limpar_pedidos(df):
+    df = df.drop_duplicates()
+    df = df.drop_duplicates(subset=["pedido"], keep="last", ignore_index=True)
+    return df
+```
+
+```{.python .resultado}
+for arquivo in ["pedidos_loja.csv", "pedidos_loja-2.csv"]:
+    limpos = limpar_pedidos(pd.read_csv(arquivo))
+    print(arquivo, "| pedidos:", len(limpos), "| sem repetição:", limpos["pedido"].is_unique)
+```
+
+O primeiro `drop_duplicates` não é necessário para o resultado final, porque o segundo também remove as cópias exatas, que têm o mesmo número de pedido. Ele foi mantido para deixar cada regra da loja visível no código. A função não depende da ordem das linhas além da ordem de exportação, que a regra garante.
+:::

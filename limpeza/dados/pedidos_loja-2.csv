@@ -1,0 +1,33 @@
+pedido,cliente,produto,tamanho,quantidade,status
+801,Pietra Santos,chaveiro,M,2,recebido
+802,Bruno Rodrigues,chaveiro,GG,1,recebido
+802,Bruno Rodrigues,chaveiro,GG,1,recebido
+803,Arthur Rocha,agasalho,GG,1,recebido
+804,Gustavo Barbosa,camisa 1,M,1,recebido
+805,Enzo Gomes,agasalho,M,1,recebido
+806,Nina Costa,agasalho,P,1,recebido
+807,Laura Mendes,camisa 1,G,1,recebido
+808,Rafael Gomes,caneca,M,1,recebido
+809,Yasmin Pereira,camisa 2,M,1,recebido
+810,Caio Costa,chaveiro,G,2,recebido
+810,Caio Costa,chaveiro,G,2,recebido
+811,Enzo Costa,camisa 1,G,1,recebido
+812,Nina Santos,camisa 2,P,2,recebido
+813,Wesley Nunes,caneca,GG,1,recebido
+814,Laura Pereira,agasalho,M,1,recebido
+815,Enzo Ribeiro,caneca,GG,1,recebido
+816,Arthur Martins,boné,único,1,recebido
+817,Bruno Ribeiro,camisa 2,P,1,recebido
+818,Gustavo Nunes,agasalho,P,1,recebido
+819,Wesley Alves,caneca,GG,1,recebido
+819,Wesley Alves,caneca,GG,1,recebido
+820,Bruno Alves,boné,M,1,recebido
+807,Laura Mendes,camisa 1,G,1,enviado
+819,Wesley Alves,caneca,GG,1,entregue
+806,Nina Costa,agasalho,P,1,enviado
+821,Thiago Alves,caneca,GG,1,recebido
+822,Wesley Rocha,camisa 2,M,1,recebido
+823,Otávio Oliveira,agasalho,G,1,recebido
+824,Felipe Pereira,caneca,M,2,recebido
+825,Lívia Carvalho,boné,M,2,recebido
+826,Felipe Gomes,camisa 2,único,1,recebido

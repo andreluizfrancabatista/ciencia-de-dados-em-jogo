@@ -1,0 +1,37 @@
+pedido,cliente,produto,tamanho,quantidade,status
+501,Caio Carvalho,boné,P,2,recebido
+502,Wesley Ferreira,boné,GG,1,recebido
+503,Miguel Pereira,camisa 2,M,2,recebido
+504,Laura Santos,camisa 2,G,2,recebido
+505,Valentina Souza,agasalho,P,1,recebido
+505,Valentina Souza,agasalho,P,1,recebido
+503,Miguel Pereira,camisa 2,M,2,entregue
+506,Gustavo Lima,chaveiro,GG,2,recebido
+507,Wesley Lima,camisa 1,M,1,recebido
+508,Ana Ribeiro,camisa 2,M,2,recebido
+509,Caio Nunes,camisa 2,G,2,recebido
+510,Valentina Alves,caneca,GG,1,recebido
+511,Lívia Almeida,camisa 1,único,2,recebido
+512,Heitor Costa,camisa 1,único,2,recebido
+513,Beatriz Santos,agasalho,G,1,recebido
+514,João Barbosa,camisa 2,GG,1,recebido
+515,Valentina Lima,boné,P,1,recebido
+516,Valentina Costa,camisa 2,GG,2,recebido
+516,Valentina Costa,camisa 2,GG,2,recebido
+517,Valentina Gomes,chaveiro,P,1,recebido
+513,Beatriz Santos,agasalho,G,1,enviado
+518,Otávio Gomes,camisa 1,M,2,recebido
+519,Isadora Pereira,caneca,M,1,recebido
+520,Manuela Mendes,agasalho,P,1,recebido
+521,Yasmin Rocha,camisa 1,M,1,recebido
+522,Bruno Lima,boné,M,2,recebido
+523,Manuela Santos,camisa 1,único,1,recebido
+524,Davi Lima,agasalho,M,1,recebido
+525,Caio Santos,chaveiro,M,2,recebido
+526,Lívia Alves,chaveiro,M,1,recebido
+509,Caio Nunes,camisa 2,G,2,enviado
+527,Miguel Rocha,chaveiro,GG,1,recebido
+528,Rafael Santos,camisa 1,M,1,recebido
+529,Heitor Pereira,agasalho,único,1,recebido
+520,Manuela Mendes,agasalho,P,1,cancelado
+530,Kaique Almeida,boné,G,1,recebido

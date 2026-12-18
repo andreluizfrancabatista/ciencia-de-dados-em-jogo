@@ -13,7 +13,7 @@ solução é uma regra, e não um remendo.
 """
 import csv
 import random
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 PASTA = Path(__file__).resolve().parent.parent / "dados"
@@ -247,13 +247,83 @@ def kombi():
            ["Carcará", "Jatobá", "Sabiá", "Ipê Roxo", "treino"]))
 
 
+def inscricoes_peneira():
+    """Capítulo 5: inscrições para a peneira, em ordem de chegada.
+    Problemas: 3 linhas exportadas duas vezes (cópias exatas), 6 pessoas que se inscreveram de novo
+    (outra inscrição, outro horário, às vezes outro telefone ou posição), 2 reinscrições escondidas
+    por maiúsculas e espaços, e um par de homônimos (mesmo nome, nascimentos diferentes),
+    que não é duplicata."""
+    rnd = random.Random(5)
+    pessoas = []
+    for nome in nomes(random.Random(51), 41):
+        nasc = date(rnd.choice([2010, 2011, 2012]), 1, 1) + timedelta(days=rnd.randrange(365))
+        pos = rnd.choice(["goleiro", "zagueiro", "lateral", "meia", "atacante"])
+        tel = f"(34) 9{rnd.randint(8000, 9999)}-{rnd.randint(1000, 9999)}"
+        pessoas.append([nome, nasc.isoformat(), pos, tel])
+    pessoas[29][0] = pessoas[11][0]  # homônimos: mesmo nome, outro nascimento
+    while pessoas[29][1] == pessoas[11][1]:
+        pessoas[29][1] = date(2011, 6, 1).isoformat()
+    eventos = [list(p) for p in pessoas]
+    # reinscrições: a mesma pessoa, mais tarde
+    for k in (3, 8, 15, 22, 27, 33):
+        p = list(pessoas[k])
+        if k in (8, 27):
+            p[3] = f"(34) 9{rnd.randint(8000, 9999)}-{rnd.randint(1000, 9999)}"
+        if k == 15:
+            p[2] = "meia"
+        eventos.append(p)
+    # reinscrições escondidas: nome com outra grafia
+    for k, transforma in ((5, lambda n: n.lower()), (19, lambda n: " " + n.upper() + " ")):
+        p = list(pessoas[k])
+        p[0] = transforma(p[0])
+        eventos.append(p)
+    # mistura as reinscrições no meio das inscrições, depois da original
+    ordem = eventos[:41]
+    for e in eventos[41:]:
+        original = next(i for i, x in enumerate(ordem) if x[1] == e[1] and x[0].strip().lower() == e[0].strip().lower())
+        pos = rnd.randint(original + 2, len(ordem))
+        ordem.insert(pos, e)
+    inicio = datetime(2026, 4, 1, 8, 0)
+    linhas = []
+    for i, e in enumerate(ordem, start=1):
+        quando = inicio + timedelta(minutes=37 * i + rnd.randint(0, 20))
+        linhas.append([i, quando.strftime("%Y-%m-%d %H:%M")] + e)
+    for k in (7, 20, 34):  # exportadas duas vezes: cópia exata logo depois
+        linhas.insert(linhas.index(next(l for l in linhas if l[0] == k)) + 1, list(next(l for l in linhas if l[0] == k)))
+    salvar("inscricoes_peneira.csv", ["inscricao", "data_hora", "nome", "nascimento", "posicao", "telefone"], linhas)
+
+
+def pedidos_loja():
+    """Capítulo 5 (exercícios): pedidos da loja virtual do clube.
+    Problemas: pedidos exportados duas vezes (cópias exatas) e pedidos que aparecem de novo
+    com o status atualizado (vale a linha mais recente de cada pedido)."""
+    def gerar(semente, n, copias, atualizados, primeiro):
+        rnd = random.Random(semente)
+        produtos = ["camisa 1", "camisa 2", "boné", "caneca", "chaveiro", "agasalho"]
+        clientes = nomes(random.Random(semente + 100), n)
+        linhas = []
+        for k in range(n):
+            linhas.append([primeiro + k, clientes[k], rnd.choice(produtos),
+                           rnd.choice(["P", "M", "G", "GG", "único"]), rnd.choice([1, 1, 1, 2]), "recebido"])
+        for k in atualizados:
+            novo = list(linhas[k])
+            novo[5] = rnd.choice(["enviado", "entregue", "cancelado"])
+            linhas.insert(rnd.randint(k + 2, len(linhas)), novo)
+        for k in copias:
+            linhas.insert(k + 1, list(linhas[k]))
+        return linhas
+    colunas = ["pedido", "cliente", "produto", "tamanho", "quantidade", "status"]
+    salvar("pedidos_loja.csv", colunas, gerar(52, 30, (4, 17), (2, 9, 13, 21), 501))
+    salvar("pedidos_loja-2.csv", colunas, gerar(53, 26, (1, 10, 20), (5, 6, 18), 801))
+
+
 def conferir():
     """Confere os limites de tamanho de nomes e bairros em todos os arquivos de dados."""
     problemas = []
     for arquivo in sorted(PASTA.glob("*.csv")):
         with open(arquivo, encoding="utf-8") as f:
             for linha in csv.DictReader(f):
-                for coluna, limite in (("bairro", MAX_BAIRRO), ("nome", MAX_NOME), ("atleta", MAX_NOME), ("candidato", MAX_NOME)):
+                for coluna, limite in (("bairro", MAX_BAIRRO), ("nome", MAX_NOME), ("atleta", MAX_NOME), ("candidato", MAX_NOME), ("cliente", MAX_NOME)):
                     valor = linha.get(coluna)
                     if valor and len(valor) > limite:
                         problemas.append(f"{arquivo.name}: {coluna} {valor!r} ({len(valor)})")
@@ -270,4 +340,6 @@ if __name__ == "__main__":
     peneira()
     publico()
     kombi()
+    inscricoes_peneira()
+    pedidos_loja()
     conferir()

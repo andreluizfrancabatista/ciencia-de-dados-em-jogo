@@ -203,6 +203,7 @@ Os dois métodos deste capítulo têm mais opções do que as usadas até aqui. 
 
 ### Remover com `dropna`
 
+::: {.larguras valores="45,55"}
 | Forma | O que remove |
 |---|---|
 | `df.dropna()` | as linhas com pelo menos um vazio, em qualquer coluna |
@@ -213,6 +214,7 @@ Os dois métodos deste capítulo têm mais opções do que as usadas até aqui. 
 | `df.dropna(thresh=4)` | as linhas com menos de 4 valores preenchidos |
 | `df.dropna(axis="columns")` | as colunas com pelo menos um vazio |
 | `df["a"].dropna()` | os vazios de uma única coluna (uma `Series`) |
+:::
 
 O argumento `how` diz se basta um vazio (`"any"`, o padrão) ou se todos precisam estar vazios (`"all"`). Ele é útil para encontrar linhas em branco, que aparecem em planilhas digitadas, e para casos como "o atleta não fez nenhum dos dois testes":
 
@@ -240,6 +242,7 @@ Use o `dropna` quando a informação que falta é essencial e não pode ser esti
 
 ### Preencher com `fillna`
 
+::: {.larguras valores="45,55"}
 | Forma | Com o que preenche |
 |---|---|
 | `df["a"].fillna(0)` | uma constante |
@@ -247,6 +250,7 @@ Use o `dropna` quando a informação que falta é essencial e não pode ser esti
 | `df.fillna({"a": 0, "b": "sem posição"})` | um valor diferente para cada coluna |
 | `df["a"].fillna(df["b"])` | o valor da coluna `b` na mesma linha |
 | `df.fillna(0)` | uma constante, em todas as colunas da tabela |
+:::
 
 O valor do preenchimento precisa combinar com o tipo da coluna. Numa coluna de texto, o preenchimento é um texto:
 

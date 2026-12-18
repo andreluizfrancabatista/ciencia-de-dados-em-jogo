@@ -28,6 +28,7 @@ book:
     - capitulos/02-a-planilha-do-elenco.qmd
     - capitulos/03-o-colete-de-gps.qmd
     - capitulos/04-a-balanca-do-goleiro.qmd
+    - capitulos/05-socios-em-dobro.qmd
   appendices:
     - capitulos/c-gabarito.qmd
 

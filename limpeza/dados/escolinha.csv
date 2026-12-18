@@ -1,0 +1,65 @@
+matricula,nome,nascimento,turma,bairro,mensalidade,presenca_pct
+1,Lívia Oliveira,2017-07-11,sub-9,Centro,60.0,92
+2,Carla Santos,2017-07-17,sub-9,Jardim das Flores,60.0,54
+3,Larissa Alves,2013-06-26,sub-13,Buritis,60.0,63
+4,Beatriz Martins,2015-06-07,sub-11,Vila Nova,60.0,61
+5,Isadora Pereira,2013-08-31,sub-13,Buritis,,88
+6,Valentina Oliveira,2015-01-13,sub-11,Vila Nova,60.0,78
+7,Thiago Alves,2016-09-06,sub-11,Vila Nova,75.0,61
+8,Nina Carvalho,2018-12-01,sub-9,Centro,60.0,87
+9,Laura Mendes,2017-03-09,sub-9,Centro,,85
+10,Larissa Barbosa,2017-05-07,sub-9,Centro,75.0,50
+11,Manuela Almeida,2016-05-11,sub-11,Alto da Serra,60.0,54
+12,Rafael Rodrigues,2018-03-24,sub-9,Centro,60.0,51
+13,Gustavo Oliveira,2017-04-29,sub-9,Centro,,87
+14,Lívia Souza,2016-10-01,sub-11,Jardim das Flores,60.0,91
+15,Larissa Almeida,2014-09-19,sub-13,Centro,90.0,78
+16,Manuela Gomes,2015-12-06,sub-11,São Bento,60.0,84
+17,Manuela Carvalho,2016-06-06,sub-11,Centro,60.0,112
+18,Nina Mendes,2017-08-20,sub-9,Centro,90.0,58
+19,Felipe Barbosa,2013-01-03,sub-13,Centro,60.0,59
+20,Felipe Costa,2013-03-01,sub-13,Jardim das Flores,90.0,53
+21,Heitor Souza,2014-03-04,sub-13,Centro,75.0,86
+22,Felipe Gomes,2015-12-21,sub-11,Centro,90.0,94
+23,Felipe Ferreira,2018-05-29,sub-9,Vila Nova,75.0,62
+24,Rafael Mendes,2016-08-02,sub-11,Buritis,75.0,70
+25,Larissa Mendes,2018-11-02,sub-9,Centro,60.0,82
+26,Yasmin Barbosa,2015-02-06,sub-11,Vila Nova,60.0,96
+27,Felipe Almeida,2015-02-14,sub-11,Buritis,60.0,53
+28,Laura Rocha,2014-04-29,sub-13,Alto da Serra,75.0,73
+29,Beatriz Mendes,2018-02-27,sub-9,Centro,90.0,51
+30,Manuela Ribeiro,2015-09-21,sub-11,Centro,90.0,90
+31,Laura Ribeiro,2018-10-21,sub-9,Alto da Serra,60.0,96
+32,Felipe Carvalho,2015-07-21,sub-11,Vila Nova,90.0,61
+33,Arthur Almeida,2016-12-27,sub-11,Jardim das Flores,75.0,90
+34,Wesley Mendes,2015-04-26,sub-11,Jardim das Flores,90.0,85
+35,Heitor Nunes,2014-08-26,sub-13,Vila Nova,90.0,86
+36,Isadora Nunes,2017-01-09,sub-9,Vila Nova,90.0,58
+37,Enzo Ribeiro,2013-07-19,sub-13,São Bento,60.0,62
+38,Yasmin Almeida,2015-09-08,sub-11,São Bento,90.0,75
+39,Gustavo Almeida,2017-08-28,sub-9,Alto da Serra,60.0,67
+40,Beatriz Almeida,2018-09-30,sub-9,São Bento,90.0,88
+41,Pietra Costa,2014-05-17,sub-13,São Bento,60.0,112
+42,Kaique Alves,2018-05-11,sub-9,Alto da Serra,60.0,48
+43,Gustavo Rodrigues,2018-08-26,sub-9,Alto da Serra,75.0,80
+44,Caio Nunes,2015-07-07,sub-11,Centro,90.0,58
+45,João Martins,2014-09-13,sub-13,Jardim das Flores,75.0,49
+46,Sofia Mendes,2018-06-05,sub-9,Vila Nova,75.0,86
+47,Rafael Rocha,2015-09-18,sub-11,Jardim das Flores,60.0,96
+48,João Pereira,2015-06-07,sub-11,Centro,60.0,78
+49,Pietra Mendes,2017-02-27,sub-9,Alto da Serra,75.0,58
+50,Larissa Santos,2015-06-21,sub-11,Vila Nova,90.0,100
+51,Laura Gomes,2017-08-15,sub-9,Buritis,75.0,65
+52,Beatriz Souza,2017-08-29,sub-9,Centro,75.0,56
+53,Manuela Pereira,2015-04-30,sub-11,Centro,90.0,70
+54,Beatriz Lima,2014-05-24,sub-13,São Bento,75.0,92
+55,Bruno Oliveira,2016-09-29,sub-11,Jardim das Flores,75.0,64
+56,Isadora Costa,2015-05-13,sub-11,Buritis,90.0,50
+57,Yasmin Lima,2013-06-11,sub-13,Buritis,60.0,51
+58,Caio Mendes,2016-02-09,sub-11,Buritis,90.0,45
+59,Elisa Rodrigues,2015-11-01,sub-11,Vila Nova,60.0,68
+60,Heitor Pereira,2016-02-18,sub-11,Buritis,75.0,61
+61,Nina Oliveira,2018-05-09,sub-9,Centro,60.0,91
+62,Bruno Ribeiro,2016-07-09,sub-11,Jardim das Flores,60.0,56
+63,Carla Lima,2014-08-16,sub-13,São Bento,60.0,66
+64,Carla Souza,2016-04-26,sub-11,Buritis,90.0,76

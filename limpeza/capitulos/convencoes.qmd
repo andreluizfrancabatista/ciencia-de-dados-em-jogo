@@ -1,0 +1,120 @@
+# Convenções usadas neste livro {.unnumbered}
+
+Este livro usa alguns blocos especiais para separar o que é explicação, o que é código, o que é prática e o que é hora de jogar. Cada bloco tem sempre a mesma cor e o mesmo símbolo, do primeiro ao último capítulo. Vale a pena conhecê-los antes de começar.
+
+## Texto, nomes e valores
+
+No meio do texto, nomes de arquivos, de colunas, de variáveis e de funções aparecem em fonte de largura fixa: `escolinha.csv`, `mensalidade`, `df`, `dropna`. Os valores de texto aparecem entre aspas, como no Python: `"sub-11"`.
+
+## Código
+
+Os comandos em Python aparecem numa caixa escura, com o rótulo PYTHON no canto:
+
+```{.python .executar}
+import pandas as pd
+```
+
+As cores ajudam a ler o código: palavras da linguagem em amarelo, textos entre aspas em verde-água, números em laranja e comentários em cinza.
+
+## Resultado
+
+Quando um código produz alguma coisa, o resultado aparece logo abaixo dele, numa caixa branca com o rótulo Resultado. É o mesmo que o Colab mostraria embaixo da célula. Uma tabela do pandas (um `DataFrame`) aparece com o índice em cinza, à esquerda, e com o tamanho da tabela no canto inferior:
+
+```{.python .resultado}
+df = pd.read_csv("escolinha.csv")
+df.head(4)
+```
+
+Todos os resultados deste livro foram gerados executando o código de verdade, com o pandas 3, a mesma versão do jogo. Nenhum foi digitado à mão. Os códigos de um mesmo capítulo rodam em sequência, como as células de um notebook: o `df` criado acima continua valendo nos exemplos seguintes do capítulo.
+
+Quando a tabela é longa, o resultado mostra o começo e o fim, separados por reticências, como o próprio pandas faz:
+
+```{.python .resultado linhas="6"}
+df[["nome", "turma", "presenca_pct"]]
+```
+
+Uma coluna sozinha (uma `Series`) aparece do mesmo jeito, com o nome e o tipo no rodapé. Um valor ausente aparece em cinza e em itálico, como *NaN*:
+
+```{.python .resultado}
+df["turma"].value_counts()
+```
+
+O que um código imprime, como o relatório de `info()`, aparece no próprio Resultado, em texto:
+
+```{.python .resultado}
+df.info()
+```
+
+## Mensagem do Python
+
+Quando um código não pode ser executado, o Python mostra uma mensagem de erro. No livro, ela aparece numa caixa vermelha, só com a última linha, que é a que explica o problema:
+
+```{.python .resultado}
+df["idade"]
+```
+
+As mensagens do Python são escritas em inglês, e é assim que elas aparecem no Colab e em qualquer outro lugar. O Apêndice B traduz e explica as mensagens que aparecem no livro.
+
+## Dados de um arquivo
+
+Quando o texto mostra um trecho de um arquivo como ele é, antes de qualquer código, a tabela aparece inteira em fonte de largura fixa, sem cores alternadas nas linhas:
+
+::: {.dados alinhamento="centro"}
+| `rodada` | `adversario` | `mando` | `placar` |
+|---|---|---|---|
+| 3 | Atlético Serra Azul | fora | 0 x 3 |
+| 4 | Real Pequi | casa | 2 x 2 |
+| 4 | Real Pequi | casa | 2 x 2 |
+:::
+
+Já os quadros, que organizam ideias do texto, têm linhas alternadas em cor clara:
+
+| Método | Para que serve |
+|---|---|
+| `head` | mostrar as primeiras linhas |
+| `info` | listar as colunas, os tipos e os valores preenchidos |
+| `value_counts` | contar quantas vezes cada valor aparece |
+
+## Regra de negócio
+
+::: regra
+A regra de negócio é a regra do mundo real que diz o que é um dado correto e, por isso, justifica a limpeza. Ela vem de quem conhece o assunto, e não do pandas. Por exemplo: a escolinha tem três turmas, sub-9, sub-11 e sub-13; qualquer outro nome de turma é um erro de digitação.
+:::
+
+## Dica
+
+::: dica
+Uma dica é um atalho, um cuidado ou uma forma mais fácil de fazer alguma coisa. Por exemplo: `value_counts(dropna=False)` conta também os valores ausentes, que o `value_counts()` comum esconde.
+:::
+
+## Erro comum
+
+::: erro-comum
+Um erro comum mostra um engano que muitos estudantes cometem, por que ele acontece e como evitar. Pode ser um erro de raciocínio, como calcular a mediana antes de remover as linhas inválidas, ou uma armadilha do próprio pandas, como ler "1.315" como o número 1,315, e não 1315.
+:::
+
+## Pare e pense
+
+::: {.pare-e-pense momento="antes"}
+Um bloco Pare e pense pede que você pare a leitura por um instante e pense sobre o seu próprio jeito de resolver o problema. As perguntas seguem o Ciclo Reflexivo de Programação [(BATISTA; SILVA, 2027)]{.crp}, que organiza a reflexão em três momentos: antes, durante e depois de resolver. O momento aparece ao lado do título do bloco.
+
+Por exemplo, antes de limpar uma tabela: que decisão estes dados vão apoiar? Como vou saber se a limpeza deu certo?
+:::
+
+## Exercício
+
+::: {.exercicio nivel="1"}
+Os exercícios aparecem no fim de cada capítulo, numerados pelo capítulo (o Exercício 3.2 é o segundo exercício do Capítulo 3). As estrelas indicam a dificuldade: uma estrela para aplicar diretamente o que foi explicado, duas para combinar ideias e três para desafios. Os exercícios de três estrelas trazem dois arquivos: você escreve a solução com o primeiro e confere, sem mudar nada no código, se ela também funciona com o segundo. As respostas estão no Apêndice C.
+:::
+
+## IA na prática
+
+::: ia
+Este bloco mostra como uma inteligência artificial generativa pode ajudar a limpar dados, e também onde ela erra. Uma IA escreve código de limpeza em segundos, mas não conhece as regras de negócio do Tamanduá: ela adivinha. Por isso, a regra deste livro é: use a IA só para aquilo que você consegue conferir.
+:::
+
+## Missão no jogo
+
+::: {.missao missoes="Fases 1 e 2"}
+No fim de cada capítulo, este bloco indica quais fases do Faxineiro de Dados usam o que você acabou de estudar. O jogo está em <https://andrebatista.dev.br/faxineiro-de-dados/>. Ele funciona no navegador, sem instalação e sem cadastro, e roda o mesmo pandas que você usa no Colab.
+:::

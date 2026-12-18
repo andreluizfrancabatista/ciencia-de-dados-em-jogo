@@ -1,6 +1,6 @@
-# Sumário esquemático: Ciência de Dados em Jogo, vol. 1: limpeza de dados com pandas
+# Sumário esquemático: Ciência de Dados em Jogo: Limpeza de Dados com pandas
 
-Proposta de 18/12/2026, para aprovação antes de qualquer prosa. Título do volume ainda a definir.
+Aprovado em 18/12/2026.
 
 ## Princípios deste volume
 
@@ -47,7 +47,7 @@ CSVs gerados por `ferramentas/gerar_dados.py`, com semente fixa, para que os res
 
 - **Folha de rosto e verso**: padrão da série Banco de Dados na prática; ISBN, DOI e ficha a definir.
 - **Apresentação**: a sala de aula de Ciência de Dados; o jogo Faxineiro de Dados; a série Ciência de Dados em Jogo (três volumes, cada um usado sozinho); os princípios "do dado à decisão" e "regra, não remendo"; o Pare e pense do CRP e a IA na prática.
-- **Como usar este livro**: o que se espera saber (Python básico, nenhum pandas); roteiro de estudo (ler, jogar a fase, fazer os exercícios no Colab); como o jogo corrige (dataset visível e oculto); "Para o professor", curto: sequência em aulas, tempo previsto e a narrativa da Vega-3 do jogo como revisão.
+- **Como usar este livro**: o que se espera saber (Python básico, nenhum pandas); roteiro de estudo (ler, jogar a fase, fazer os exercícios no Colab); como o jogo corrige (dataset visível e oculto); "Para o professor", curto: sequência em aulas e tempo previsto. A narrativa da Vega-3 do jogo não é citada.
 - **Convenções usadas neste livro**: blocos (Regra de negócio, Dica, Erro comum, Pare e pense, IA na prática, Exercício, Missão no jogo); código e resultado; os dois arquivos dos exercícios de nível 3.
 - **O Tamanduá F.C.** (página do universo): Seu Valdir, Dona Celeste e Tonhão em cartões grandes; o elenco que aparece no livro (Paredão, Rato, Foguinho, Bigode) num quadro; a Copa do Planalto e a tabela depois da rodada 6.
 
@@ -270,9 +270,9 @@ CSVs gerados por `ferramentas/gerar_dados.py`, com semente fixa, para que os res
 - **Apêndice C. Gabarito**.
 - **Apêndice D. Glossário**.
 
-## Pontos a confirmar
+## Decisões confirmadas
 
-1. Título do volume.
-2. Seção "Para o professor" curta, dentro de "Como usar este livro" (como na outra série), mesmo sem material do professor à parte.
-3. Capítulo 1 com uma introdução rápida a `DataFrame`, seleção e filtros, já que o jogo não exige saber pandas.
+1. Título: **Ciência de Dados em Jogo: Limpeza de Dados com pandas**.
+2. "Para o professor": seção curta dentro de "Como usar este livro". A Vega-3 não aparece em nenhuma parte do livro.
+3. O Capítulo 1 traz uma introdução rápida a `DataFrame`, seleção e filtros.
 4. Notebooks no Colab: um por capítulo, com os exemplos e os exercícios.

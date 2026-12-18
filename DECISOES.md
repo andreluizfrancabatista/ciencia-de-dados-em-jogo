@@ -45,6 +45,10 @@ Série com três volumes independentes:
 
 - Quarto, PDF A4 digital, sem versão web, só português.
 - Pasta `comum/` copiada da série Banco de Dados na prática e adaptada. As duas séries evoluem separadas.
+  - `comum/filtros/blocos.lua`: blocos da série (com Regra de negócio) e execução do Python.
+  - `comum/ferramentas/executar_python.py`: roda os blocos de um capítulo em ordem, numa sessão só, como um notebook.
+  - Código: `{.python .resultado}` mostra código e resultado; `{.python .executar}` só executa; `{.python .oculto}` executa sem mostrar.
+- Paleta do vol. 1: a do Faxineiro (`src/css/estilo.css`): azul-marinho, laranja, papel creme, verde-água, ouro.
 - Fontes: Source Serif 4 no texto, Oswald nos títulos, JetBrains Mono no código.
 - Visual de cada volume segue o seu jogo: álbum de figurinhas retrô no vol. 1, transmissão esportiva de TV nos vols. 2 e 3. Estrutura dos blocos e fontes iguais nos três.
 - Regras de diagramação: sem hifenização, sem travessão, legendas curtas, blocos e quadros que não quebram de página.

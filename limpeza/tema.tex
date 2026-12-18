@@ -1,0 +1,90 @@
+% Tema visual do volume "Limpeza de Dados com pandas": paleta do Faxineiro de Dados
+% (álbum de figurinhas retrô; cores copiadas de src/css/estilo.css do jogo).
+\definecolor{albumpapel}{HTML}{F3E6C9}
+\definecolor{albumpapelescuro}{HTML}{E4D2AB}
+\definecolor{albumtinta}{HTML}{2A2420}
+\definecolor{albumtintasuave}{HTML}{5B4E43}
+\definecolor{albumprim}{HTML}{1F3550}     % azul-marinho das capas
+\definecolor{albumsec}{HTML}{E07A2E}      % laranja
+\definecolor{albumacento}{HTML}{2F8F8B}   % verde-água escurecido para ler bem em fundo branco
+\definecolor{albumamarelo}{HTML}{F2B33D}
+\definecolor{albumazul}{HTML}{2C5D8F}
+\definecolor{albumouro}{HTML}{B08A1C}     % ouro escurecido
+\definecolor{albumverde}{HTML}{2F7D4A}
+\definecolor{albumvermelho}{HTML}{C8412F}
+
+% Nomes usados pela estrutura comum (comum/tex/blocos-base.tex)
+\colorlet{cortexto}{albumtinta}
+\colorlet{cordestaque}{albumsec}
+\colorlet{corcodigofundo}{albumprim}
+\colorlet{corcodigotexto}{albumpapel}
+\colorlet{corregra}{albumouro}
+\colorlet{cordica}{albumverde}
+\colorlet{corerro}{albumvermelho}
+\colorlet{corpense}{albumazul}
+\colorlet{corexercicio}{albumprim}
+\colorlet{cormissao}{albumsec}
+\colorlet{coria}{albumacento}
+\colorlet{corresultado}{albumacento}
+\colorlet{corzebra}{albumpapel!70}
+
+% Fontes: Source Serif 4 (texto, no _quarto.yml), Oswald (títulos e rótulos, a mesma do jogo),
+% JetBrains Mono (código). Arquivos em comum/fontes.
+\newfontfamily\fontetitulo{Oswald_500Medium.ttf}[Path=../comum/fontes/, BoldFont=Oswald_600SemiBold.ttf]
+\newfontfamily\fontetitulopesada{Oswald_700Bold.ttf}[Path=../comum/fontes/]
+\newfontfamily\fontesimbolos{DejaVu Sans}
+
+\input{../comum/tex/blocos-base.tex}
+\usetikzlibrary{arrows.meta,fit,calc}
+
+% Títulos
+\setkomafont{disposition}{\fontetitulo\color{albumprim}}
+\setkomafont{chapter}{\fontetitulopesada\Huge\color{albumprim}}
+\setkomafont{chapterprefix}{\fontetitulo\large\color{albumpapel}}
+\setkomafont{section}{\fontetitulo\bfseries\Large\color{albumprim}}
+\setkomafont{subsection}{\fontetitulo\large\color{albumsec!85!black}}
+\setkomafont{part}{\fontetitulopesada\Huge\color{albumprim}}
+\setkomafont{pageheadfoot}{\fontetitulo\small\color{albumtintasuave}}
+\setkomafont{pagenumber}{\fontetitulo\bfseries\small\color{albumprim}}
+
+% "CAPÍTULO 3" numa etiqueta laranja, como o número de uma figurinha
+\renewcommand*{\chapterformat}{%
+  \tikz[baseline=(e.base)]\node[fill=albumsec, rounded corners=1.5mm, inner xsep=7pt, inner ysep=4pt]
+    (e) {\fontetitulo\large\addfontfeatures{LetterSpace=8}\color{white}\MakeUppercase{\chapapp}~\thechapter};%
+  \par\vspace{4mm}}
+\RedeclareSectionCommand[beforeskip=0pt, afterskip=12mm]{chapter}
+\renewcommand*{\chapterheadstartvskip}{\vspace*{4mm}}
+\renewcommand*{\chapterheadendvskip}{\vspace{4mm}{\color{albumsec}\rule{25mm}{2.5pt}}\par\vspace{8mm}}
+
+% Abertura narrativa: página do álbum (papel creme, borda tracejada como o picote da figurinha)
+\newtcolorbox{abertura}{enhanced, colback=albumpapel, colframe=albumpapelescuro, coltext=albumtinta,
+  boxrule=0.8pt, arc=2mm, left=14pt, right=14pt, top=10pt, bottom=10pt, before skip=4pt, after skip=14pt,
+  borderline={0.8pt}{-4pt}{albumsec!60, dashed},
+  parbox=false, before upper={\setlength{\parskip}{5pt}}}
+
+\usepackage{microtype}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt plus 1pt}
+\raggedbottom
+\renewcommand{\maketitle}{}
+\usepackage{pdfpages}
+
+% Cartões de personagem (O Tamanduá F.C.): figurinha com retrato, nome, papel e uma frase
+\newcommand{\cartapersonagem}[4]{%
+\begin{tcolorbox}[enhanced, colback=white, colframe=albumpapelescuro, boxrule=0.8pt, arc=2mm,
+  left=5pt, right=5pt, top=5pt, bottom=6pt, halign=center]
+\begin{tcolorbox}[enhanced, colback=albumpapel, colframe=albumpapel, boxrule=0pt, arc=1.5mm,
+  left=0pt, right=0pt, top=0pt, bottom=0pt, before skip=0pt, after skip=4pt, halign=center]
+\includegraphics[width=0.72\linewidth]{#1}
+\end{tcolorbox}
+{\fontetitulo\bfseries\normalsize\color{albumprim}#2\par}
+{\fontetitulo\footnotesize\color{albumsec!85!black}#3\par}\vspace{2pt}
+{\footnotesize\linespread{1}\selectfont #4\par}
+\end{tcolorbox}}
+\newenvironment{personagens}{\par\noindent\begin{minipage}{\linewidth}\begin{tcbraster}[raster columns=4, raster equal height=rows,
+  raster column skip=3mm, raster row skip=3mm, raster before skip=8pt, raster after skip=10pt]}{\end{tcbraster}\end{minipage}\par\medskip}
+
+% Sem hifenização em todo o livro (palavras nunca são partidas no fim da linha)
+\hyphenpenalty=10000
+\exhyphenpenalty=10000
+\emergencystretch=3em

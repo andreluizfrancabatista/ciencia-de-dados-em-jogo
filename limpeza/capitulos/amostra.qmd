@@ -1,0 +1,60 @@
+# A planilha do elenco: explorar antes de limpar {#sec-amostra}
+
+::: abertura
+**Dona Celeste:** Que bom ter você no Tamanduá. Último lugar da Copa do Planalto, seis jogos sem vencer, e a escolinha pedindo mais uma turma.
+
+**Seu Valdir:** Eu escalo no feeling. O feeling anda péssimo.
+
+**Você:** Antes de mudar qualquer coisa, vou entender os dados. Começando pela planilha da escolinha.
+:::
+
+*(Página de amostra do visual: o texto definitivo do capítulo será escrito depois da aprovação.)*
+
+Ao fim deste capítulo, você vai saber:
+
+- abrir um arquivo CSV com o pandas e ver as primeiras linhas;
+- descobrir o tamanho de uma tabela e o tipo de cada coluna;
+- contar valores e valores ausentes sem alterar nada;
+- montar uma lista de suspeitas antes de começar a limpeza.
+
+## Primeiro olhar
+
+```{.python .executar}
+import pandas as pd
+
+escolinha = pd.read_csv("escolinha.csv")
+```
+
+```{.python .resultado}
+escolinha.shape
+```
+
+::: {.pare-e-pense momento="antes"}
+Antes de rodar o próximo comando, escreva o que você espera encontrar em cada coluna. Quais valores fazem sentido para `presenca_pct`? E para `mensalidade`?
+:::
+
+```{.python .resultado}
+escolinha.describe()
+```
+
+::: erro-comum
+O `describe()` só mostra as colunas numéricas. Uma coluna de números guardados como texto, como `"R$ 60,00"`, simplesmente some do resumo, e você nem percebe que ela existe.
+:::
+
+::: regra
+A presença é uma porcentagem das aulas do mês: fica entre 0 e 100.
+:::
+
+A presença máxima é maior do que 100. Isso vai para a lista de suspeitas:
+
+```{.python .resultado}
+escolinha[escolinha["presenca_pct"] > 100]
+```
+
+::: {.exercicio nivel="2"}
+Quantos alunos estão sem mensalidade registrada? Use `isna()` e explique, em uma frase, por que isso pode não ser um erro.
+:::
+
+::: {.missao missoes="Fases 1 e 2"}
+Escolha o Tamanduá F.C. e jogue as fases 1 e 2: a planilha do elenco e as súmulas da temporada passada. Nas duas, você só explora: ainda não precisa limpar nada.
+:::

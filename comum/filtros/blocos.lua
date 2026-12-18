@@ -90,7 +90,7 @@ local function tabela_latex(r)
   end
   table.insert(t, table.concat(cab, " & ") .. " \\\\ \\hline")
   for i, linha in ipairs(r.linhas) do
-    local cel = {"\\indiceresultado{" .. escapar(r.indice[i]) .. "}"}
+    local cel = {"\\indiceresultado{" .. celula(r.indice[i]) .. "}"}
     for _, v in ipairs(linha) do table.insert(cel, celula(v)) end
     table.insert(t, table.concat(cel, " & ") .. " \\\\")
     if r.corte and i == math.floor(r.corte) then

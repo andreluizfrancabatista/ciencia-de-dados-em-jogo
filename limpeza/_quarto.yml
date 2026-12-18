@@ -25,6 +25,7 @@ book:
     - index.qmd
     - capitulos/convencoes.qmd
     - capitulos/01-seis-jogos-sem-vencer.qmd
+    - capitulos/02-a-planilha-do-elenco.qmd
   appendices:
     - capitulos/c-gabarito.qmd
 

@@ -1,5 +1,5 @@
 {
-  "jogo": "Faxineiro de Dados (repositório faxineiro-de-dados, commit 899d014, dez/2026). Gerar com: npm ci && npm run build, e servir a pasta que contém faxineiro-de-dados -> dist (o jogo usa a base /faxineiro-de-dados/).",
+  "jogo": "Faxineiro de Dados (repositório faxineiro-de-dados, commit 899d014, dez/2026). Gerar com: npm ci, python3 tools/baixar_pyodide.py e npm run build; servir a pasta que contém faxineiro-de-dados -> dist (o jogo usa a base /faxineiro-de-dados/). As telas de fase esperam o motor Python carregar.",
   "saida": "figuras/capturas",
   "largura": 1440,
   "altura": 900,
@@ -10,10 +10,58 @@
       "arquivo": "cap1-campanha.png",
       "url": "faxineiro-de-dados/?teste",
       "acoes": [
-        {"clicar": "text=ABRIR ESTE ÁLBUM →"},
-        {"pausa": 800}
+        {
+          "clicar": "text=ABRIR ESTE ÁLBUM →"
+        },
+        {
+          "pausa": 800
+        }
       ],
-      "recorte": {"seletor": "main"}
+      "recorte": {
+        "seletor": "main"
+      }
+    },
+    {
+      "arquivo": "cap2-fase01.png",
+      "url": "faxineiro-de-dados/?teste",
+      "acoes": [
+        {
+          "clicar": "text=ABRIR ESTE ÁLBUM →"
+        },
+        {
+          "pausa": 600
+        },
+        {
+          "clicar": "text=A planilha do elenco"
+        },
+        {
+          "pausa": 15000
+        }
+      ],
+      "recorte": {
+        "seletor": "main"
+      }
+    },
+    {
+      "arquivo": "cap2-fase02.png",
+      "url": "faxineiro-de-dados/?teste",
+      "acoes": [
+        {
+          "clicar": "text=ABRIR ESTE ÁLBUM →"
+        },
+        {
+          "pausa": 600
+        },
+        {
+          "clicar": "text=Súmulas da temporada passada"
+        },
+        {
+          "pausa": 15000
+        }
+      ],
+      "recorte": {
+        "seletor": "main"
+      }
     }
   ]
 }

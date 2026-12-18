@@ -61,3 +61,71 @@ len(sub13.drop_duplicates())
 
 O time sub-13 disputou 8 jogos.
 :::
+
+## Capítulo 2
+
+::: {.resposta exercicio="2.1"}
+```{.python .resultado}
+cantina = pd.read_csv("cantina.csv")
+cantina.shape
+```
+
+São 80 linhas e 6 colunas. Cada linha é uma venda da cantina, com a rodada, o produto, a quantidade, o preço e a forma de pagamento.
+:::
+
+::: {.resposta exercicio="2.2"}
+```{.python .resultado}
+cantina.dtypes
+```
+
+A coluna `preco` deveria ser numérica, mas é `str`. Dá para perceber pelo tipo e, olhando as primeiras linhas com `head`, pelo formato dos valores, como `"R$ 7,00"`: o símbolo da moeda e a vírgula fazem o pandas ler a coluna como texto. O Capítulo 6 mostra como convertê-la.
+:::
+
+::: {.resposta exercicio="2.3"}
+```{.python .resultado}
+cantina["produto"].value_counts()
+```
+
+```{.python .resultado}
+cantina["produto"].nunique()
+```
+
+O refrigerante aparece em mais vendas, e a cantina vende 6 produtos diferentes. Repare que a pergunta é sobre o número de vendas, e não sobre a quantidade de unidades vendidas: somar a coluna `quantidade` por produto exige o `groupby`, que fica para o volume 2.
+:::
+
+::: {.resposta exercicio="2.4"}
+```{.python .resultado}
+cantina.isna().sum()
+```
+
+```{.python .resultado linhas="8"}
+cantina[cantina["pagamento"].isna()]
+```
+
+A coluna `pagamento` tem 8 valores ausentes. Eles não atrapalham saber qual produto vende mais, porque essa pergunta usa só a coluna `produto`, que está completa. Atrapalhariam uma pergunta sobre as formas de pagamento.
+:::
+
+::: {.resposta exercicio="2.5"}
+Uma forma compacta é montar uma tabela com uma linha por coluna do arquivo:
+
+```{.python .executar}
+def explorar(df):
+    print("Tamanho:", df.shape)
+    resumo = pd.DataFrame({
+        "tipo": df.dtypes,
+        "ausentes": df.isna().sum(),
+        "diferentes": df.nunique(),
+    })
+    print(resumo)
+```
+
+```{.python .resultado}
+explorar(pd.read_csv("cantina.csv"))
+```
+
+```{.python .resultado}
+explorar(pd.read_csv("cantina-2.csv"))
+```
+
+Em `cantina.csv`, as suspeitas são o preço guardado como texto e os 8 pagamentos ausentes. Em `cantina-2.csv`, a mesma função mostra outras: o preço também é texto, há 9 pagamentos ausentes, a coluna `observacao` está quase toda vazia (56 de 57) e a coluna `rodada` tem um único valor, o que pede uma olhada (é 0, porque a festa não foi um jogo). Com `describe`, aparece mais uma: a quantidade mínima é -1, o que é impossível numa venda.
+:::

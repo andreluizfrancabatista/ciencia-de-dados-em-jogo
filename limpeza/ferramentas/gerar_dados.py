@@ -97,6 +97,45 @@ def resultados():
     salvar("resultados-2.csv", ["rodada", "adversario", "mando", "gols_pro", "gols_contra"], [list(j) for j in sub13])
 
 
+PRODUTOS_CANTINA = {"pastel": 7.0, "refrigerante": 5.0, "água": 3.0, "pipoca": 4.5, "espetinho": 9.0, "café": 2.5}
+
+
+def preco_texto(v):
+    return "R$ " + f"{v:.2f}".replace(".", ",")
+
+
+def cantina():
+    """Capítulo 2 (exercícios): vendas da cantina nos três jogos em casa do turno.
+    Para explorar, não para limpar. Suspeitas: preço guardado como texto ("R$ 4,50")
+    e forma de pagamento vazia em algumas vendas."""
+    rnd = random.Random(22)
+    linhas, venda = [], 1
+    for rodada, n in ((1, 26), (3, 31), (5, 23)):
+        for _ in range(n):
+            produto = rnd.choices(list(PRODUTOS_CANTINA), weights=[6, 7, 4, 3, 3, 2])[0]
+            qtd = rnd.choices([1, 2, 3, 4], weights=[10, 5, 2, 1])[0]
+            pagamento = "" if rnd.random() < 0.1 else rnd.choice(["pix", "pix", "dinheiro", "cartão"])
+            linhas.append([venda, rodada, produto, qtd, preco_texto(PRODUTOS_CANTINA[produto]), pagamento])
+            venda += 1
+    salvar("cantina.csv", ["venda", "rodada", "produto", "quantidade", "preco", "pagamento"], linhas)
+
+    # segundo arquivo: a barraca do clube na festa junina de Vila Serena, com outros problemas
+    # nas mesmas colunas (quantidade negativa, mais pagamentos vazios, uma coluna quase vazia)
+    rnd = random.Random(23)
+    linhas = []
+    produtos = {"pastel": 7.0, "quentão": 6.0, "pipoca": 4.5, "canjica": 6.5, "refrigerante": 5.0}
+    for venda in range(1, 58):
+        produto = rnd.choice(list(produtos))
+        qtd = rnd.choices([1, 2, 3], weights=[8, 4, 1])[0]
+        if venda in (12, 40):
+            qtd = -1
+        pagamento = "" if rnd.random() < 0.25 else rnd.choice(["pix", "dinheiro"])
+        obs = "troco errado" if venda == 33 else ""
+        linhas.append([venda, 0, produto, qtd, preco_texto(produtos[produto]), pagamento, obs])
+    salvar("cantina-2.csv", ["venda", "rodada", "produto", "quantidade", "preco", "pagamento", "observacao"], linhas)
+
+
 if __name__ == "__main__":
     resultados()
     escolinha()
+    cantina()

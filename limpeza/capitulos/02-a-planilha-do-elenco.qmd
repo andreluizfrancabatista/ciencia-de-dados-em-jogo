@@ -1,0 +1,216 @@
+# A planilha do elenco: explorar antes de limpar {#sec-cap2}
+
+::: abertura
+**Dona Celeste:** A prefeitura abriu o edital de verba para escolinhas de futebol. Preciso dizer quantas turmas vamos ter no ano que vem, e o prazo é sexta.
+
+**Seu Valdir:** O professor da escolinha jura que está tudo lotado. Abre mais três turmas e pronto.
+
+**Você:** Antes de prometer qualquer coisa, vou olhar a planilha da escolinha. Ainda sem mexer em nada: primeiro eu quero entender o que tem nela.
+:::
+
+No capítulo anterior, a planilha da campanha tinha sete linhas, e deu para ver o problema com os olhos. A planilha da escolinha tem 64 alunos e sete colunas. Ninguém confere uma tabela dessas linha por linha, e as do mundo real costumam ter milhares de linhas. Antes de limpar, é preciso **explorar**: descobrir o tamanho da tabela, o tipo de cada coluna, os valores que aparecem, os que faltam e os que parecem errados. Explorar não altera nada. O resultado da exploração é uma lista de suspeitas, que orienta toda a limpeza.
+
+Ao fim deste capítulo, você vai saber:
+
+- ver as primeiras e as últimas linhas de uma tabela com `head` e `tail`;
+- descobrir o tamanho e os tipos das colunas com `shape`, `info` e `dtypes`;
+- resumir colunas numéricas com `describe`;
+- contar valores com `value_counts`, `unique` e `nunique`;
+- contar valores ausentes com `isna`;
+- montar uma lista de suspeitas antes de começar a limpeza.
+
+## Primeiro olhar
+
+A planilha da escolinha se chama `escolinha.csv`. Como no Capítulo 1, o primeiro passo é ler o arquivo:
+
+```{.python .executar}
+import pandas as pd
+
+escolinha = pd.read_csv("escolinha.csv")
+```
+
+Uma tabela de 64 linhas é grande demais para mostrar inteira. O método `head` mostra as primeiras linhas, cinco se você não disser quantas; o `tail` mostra as últimas:
+
+```{.python .resultado}
+escolinha.head()
+```
+
+```{.python .resultado}
+escolinha.tail(3)
+```
+
+Ver o começo e o fim ajuda a entender o que cada linha representa (aqui, um aluno) e a perceber problemas que só aparecem no fim do arquivo, como uma linha de total digitada por alguém no final da planilha.
+
+O método `info` reúne num relatório só o tamanho da tabela, o nome e o tipo de cada coluna e quantos valores cada uma tem preenchidos:
+
+```{.python .resultado}
+escolinha.info()
+```
+
+Leia o relatório de cima para baixo. A tabela tem 64 linhas (`RangeIndex: 64 entries`) e 7 colunas. A coluna `Non-Null Count` diz quantos valores estão preenchidos: todas as colunas têm 64, menos `mensalidade`, que tem 61. A coluna `Dtype` mostra o tipo: `int64` para números inteiros, `float64` para números com casas decimais e `str` para texto.
+
+Repare em duas coisas. A coluna `mensalidade` é `float64`, embora todas as mensalidades sejam valores redondos: o pandas usa `float64` sempre que há um valor ausente numa coluna de números, por motivos que o Capítulo 3 explica. E a coluna `nascimento` é `str`: para o pandas, ela não é uma data, é um texto que parece uma data. Isso vai para a lista de suspeitas.
+
+## Resumo das colunas numéricas
+
+O método `describe` calcula, para cada coluna numérica, a quantidade de valores preenchidos (`count`), a média (`mean`), o desvio-padrão (`std`), o mínimo (`min`), os quartis (`25%`, `50%`, `75%`) e o máximo (`max`).
+
+::: {.pare-e-pense momento="antes"}
+Antes de executar o `describe`, escreva o que você espera encontrar em cada coluna numérica. Quais valores de `presenca_pct` fazem sentido? E de `mensalidade`? Comparar o resultado com o que você esperava é o jeito mais rápido de encontrar um erro.
+:::
+
+```{.python .resultado}
+escolinha.describe()
+```
+
+A coluna `matricula` aparece no resumo porque é um número, mas a média de 32,5 não significa nada: a matrícula é um código que identifica o aluno, e não uma medida. Nem toda coluna numérica é uma quantidade.
+
+Na coluna `presenca_pct`, o mínimo é 45 e o máximo é 112. Segundo a coordenação da escolinha:
+
+::: regra
+A presença é a porcentagem das aulas do mês a que o aluno compareceu. Ela fica entre 0 e 100.
+:::
+
+Uma presença de 112% é impossível. Um filtro, como os do Capítulo 1, mostra quem são esses alunos:
+
+```{.python .resultado}
+escolinha[escolinha["presenca_pct"] > 100]
+```
+
+São dois alunos. Ainda não é hora de corrigir: o Capítulo 10 trata dos valores impossíveis. Por enquanto, a presença acima de 100 entra na lista de suspeitas.
+
+::: erro-comum
+Achar que o `describe` resume a tabela inteira. Ele resume só as colunas numéricas: `nome`, `turma` e `bairro` não aparecem no resultado acima. Pior: uma coluna de números guardados como texto, como `"R$ 60,00"`, também some do resumo, e você nem percebe que ela existe. Sempre confira os tipos com `info` ou `dtypes` antes de confiar no `describe`. Numa coluna de texto, o `describe` mostra outro resumo, com a quantidade de valores, quantos são diferentes, o mais comum (`top`) e quantas vezes ele aparece (`freq`):
+
+```{.python .resultado}
+escolinha["turma"].describe()
+```
+:::
+
+## Valores e categorias
+
+Colunas como `turma` e `bairro` guardam **categorias**: poucos valores diferentes, que se repetem muitas vezes. Para elas, a pergunta é quais valores aparecem e quantas vezes. O método `unique` lista os valores diferentes, e o `nunique` diz quantos são:
+
+```{.python .resultado}
+escolinha["turma"].unique()
+```
+
+O `unique` devolve os valores na ordem em que aparecem na tabela, dentro de uma estrutura do pandas chamada `StringArray`, que é uma lista de textos.
+
+```{.python .resultado}
+escolinha["bairro"].nunique()
+```
+
+O `value_counts`, que você usou no Capítulo 1, conta quantas vezes cada valor aparece, do mais comum para o menos comum:
+
+```{.python .resultado}
+escolinha["turma"].value_counts()
+```
+
+As três turmas têm os nomes certos, sem variações como `"Sub 11"` ou `"sub11"`. Se houvesse variações, elas apareceriam aqui como valores separados, e o Capítulo 9 mostraria como unificá-las.
+
+Agora dá para responder à Dona Celeste. A regra da escolinha é esta:
+
+::: regra
+Cada turma tem um professor e meio campo de treino, e por isso aceita no máximo 20 alunos.
+:::
+
+```{.python .resultado}
+alunos = escolinha["turma"].value_counts()
+alunos[alunos > 20]
+```
+
+As turmas sub-11 e sub-9 passaram do limite. A escolinha não precisa de três turmas novas, como queria o Seu Valdir: precisa de duas, uma de sub-11 e uma de sub-9.
+
+::: dica
+O `value_counts` não conta os valores ausentes. Para vê-los na contagem, use `value_counts(dropna=False)`:
+
+```{.python .resultado}
+escolinha["mensalidade"].value_counts(dropna=False)
+```
+:::
+
+## Valores ausentes
+
+O relatório do `info` já mostrou que faltam três mensalidades. Numa tabela com muitas colunas, é mais prático contar os ausentes de todas de uma vez. O método `isna` devolve uma tabela de `True` e `False`, com `True` onde o valor está ausente. Somando essa tabela, como você somou as máscaras no Capítulo 1, você tem o total de ausentes por coluna:
+
+```{.python .resultado}
+escolinha.isna().sum()
+```
+
+E, com a máscara de uma coluna só, você vê as linhas com o valor ausente:
+
+```{.python .resultado}
+escolinha[escolinha["mensalidade"].isna()]
+```
+
+Ausente não quer dizer errado. Esses três alunos podem ser bolsistas, que não pagam mensalidade, ou alguém pode ter esquecido de anotar. A tabela sozinha não responde: é preciso perguntar a quem conhece a escolinha. Os Capítulos 3 e 4 tratam disso.
+
+Explorar também é conferir o que você espera que seja verdade. A matrícula, por exemplo, deveria ser única para cada aluno:
+
+```{.python .resultado}
+escolinha["matricula"].nunique() == len(escolinha)
+```
+
+O resultado `True` mostra que há tantas matrículas diferentes quanto linhas: nenhuma matrícula repetida. Uma conferência que dá certo também é informação, porque tira uma suspeita da lista.
+
+## A lista de suspeitas
+
+A exploração termina com uma lista. Cada suspeita diz onde está o problema, o que foi visto e o que ainda precisa ser decidido. Para a escolinha, a lista é esta:
+
+| Coluna | O que a exploração mostrou | Onde o livro trata |
+|---|---|---|
+| `mensalidade` | 3 valores ausentes: bolsistas ou esquecimento? | Capítulos 3 e 4 |
+| `nascimento` | datas guardadas como texto (`str`) | Capítulo 7 |
+| `presenca_pct` | 2 alunos com presença acima de 100 | Capítulo 10 |
+| `matricula` | número que é código, e não medida; sem repetições | não precisa de limpeza |
+
+Nenhuma dessas suspeitas muda a resposta à Dona Celeste: a contagem por turma não depende da mensalidade, do nascimento ou da presença. É por isso que a lista é útil. Ela separa o que atrapalha a decisão de agora do que pode esperar.
+
+::: ia
+Peça a uma IA generativa um "relatório de qualidade" de `escolinha.csv`, colando o arquivo na conversa. O relatório costuma vir bem escrito e organizado. Depois, confira cada afirmação com um comando deste capítulo: a quantidade de linhas com `shape`, os ausentes com `isna().sum()`, o máximo da presença com `describe`. Com arquivos maiores, é comum a IA errar contagens, porque ela lê o texto do arquivo e não executa nenhum cálculo. Use o relatório como ponto de partida para as suas perguntas, e não como resposta.
+:::
+
+## Exercícios
+
+Os exercícios usam o arquivo `cantina.csv`, com as vendas da cantina do Tamanduá nos três jogos em casa do primeiro turno. O Exercício 2.5 usa também o arquivo `cantina-2.csv`, com as vendas da barraca do clube na festa junina de Vila Serena.
+
+::: {.exercicio nivel="1"}
+Quantas linhas e quantas colunas tem `cantina.csv`? O que cada linha representa?
+:::
+
+::: {.exercicio nivel="1"}
+Mostre o tipo de cada coluna de `cantina.csv`. Qual coluna deveria ser numérica e não é? Como você percebeu?
+:::
+
+::: {.exercicio nivel="2"}
+Qual produto aparece em mais vendas? Quantos produtos diferentes a cantina vende?
+:::
+
+::: {.exercicio nivel="2"}
+Qual coluna tem valores ausentes, e quantos? Mostre as vendas com esse valor ausente e diga se, na sua opinião, elas atrapalham saber qual produto vende mais.
+:::
+
+::: {.exercicio nivel="3"}
+Escreva uma função `explorar(df)` que mostre, com `print`, o tamanho da tabela, o tipo de cada coluna, a quantidade de valores ausentes por coluna e a quantidade de valores diferentes por coluna. Aplique a função, sem mudar nada nela, a `cantina.csv` e a `cantina-2.csv`. Monte a lista de suspeitas de cada arquivo.
+:::
+
+::: {.missao missoes="Fases 1 e 2"}
+No Faxineiro de Dados, jogue as fases 1 e 2 do Tamanduá F.C.: a planilha do elenco e as súmulas da temporada passada. Nas duas, você só explora: o jogo faz perguntas sobre a tabela, e você guarda cada resposta numa variável, como `total_atletas` ou `jogos_sem_arbitro`. Use os métodos deste capítulo e leia as regras de negócio de cada fase antes de responder. O jogo confere as respostas na tabela que você vê e numa tabela escondida, com os mesmos tipos de problema: uma resposta digitada à mão, como `total_atletas = 30`, passa na primeira e falha na segunda.
+:::
+
+![A fase 1 do Faxineiro de Dados.](../figuras/capturas/cap2-fase01.png){width=100%}
+
+![A fase 2 do Faxineiro de Dados.](../figuras/capturas/cap2-fase02.png){width=100%}
+
+## Resumo
+
+- Explorar vem antes de limpar, e explorar não altera nada na tabela.
+- `head` e `tail` mostram o começo e o fim; `shape`, o tamanho; `info`, as colunas, os tipos e os valores preenchidos.
+- `describe` resume as colunas numéricas. Numa coluna de texto, ele mostra a quantidade, os valores diferentes e o mais comum.
+- `unique`, `nunique` e `value_counts` mostram quais valores aparecem e quantas vezes. Use `value_counts(dropna=False)` para contar também os ausentes.
+- `isna().sum()` conta os ausentes de todas as colunas.
+- Conferir o que você espera que seja verdade, como a matrícula única, também faz parte da exploração.
+- A exploração termina numa lista de suspeitas, que separa o que atrapalha a decisão do que pode esperar.
+
+O que mudou: a escolinha vai pedir verba para duas turmas novas, e não três, e o pedido sai com a contagem por turma para comprovar. A lista de suspeitas fica guardada para os próximos capítulos. Nas rodadas 7 e 8, o Tamanduá vence as duas primeiras partidas da Copa.

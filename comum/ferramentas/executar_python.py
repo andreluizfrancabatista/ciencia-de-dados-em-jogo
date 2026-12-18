@@ -74,7 +74,8 @@ def tabela(obj, limite):
     parte, corte = recortar(df, limite)
     colunas = [str(c) for c in parte.columns]
     valores = [coluna_em_texto(parte[c]) for c in parte.columns]
-    indice = [str(i) for i in parte.index]
+    indice = [{"nulo": "NaN"} if not isinstance(i, (tuple, list)) and pd.isna(i) else str(i)
+              for i in parte.index]
     linhas = [[valores[j][i] if valores[j][i] is not None else {"nulo": "NaN"}
                for j in range(len(colunas))] for i in range(len(indice))]
     n = len(df)

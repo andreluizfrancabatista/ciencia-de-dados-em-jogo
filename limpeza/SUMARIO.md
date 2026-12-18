@@ -175,7 +175,7 @@ CSVs gerados por `ferramentas/gerar_dados.py`, com semente fixa, para que os res
 - **Missão no jogo**: fase 7. Captura: `cap7-fase07.png`.
 - **Resumo**.
 
-## Capítulo 8. Zagueiro, ZAGUEIRO e " zagueiro ": texto padronizado
+## Capítulo 8. Zagueiro, ZAGUEIRO e “ zagueiro ”: texto padronizado
 
 - **Abertura**: o clube quer mandar um aviso para a torcida, mas metade dos e-mails não serve e há torcedores repetidos. Rodada 14.
 - **Decisão**: para quantas pessoas mandar o aviso.

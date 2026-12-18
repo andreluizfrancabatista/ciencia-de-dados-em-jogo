@@ -229,7 +229,7 @@ Escreva uma função `padronizar_patrocinadores(df)` que aplique as regras da te
 :::
 
 ::: {.missao missoes="Fase 8"}
-No Faxineiro de Dados, jogue a fase 8 do Tamanduá F.C., “Zagueiro, ZAGUEIRO e ‘ zagueiro ’”. O relatório diz que o elenco tem 14 posições diferentes, e o Tonhão só conhece umas seis. Leia as regras da fase: elas dizem o que padronizar em cada coluna e o que não pode ser mudado.
+No Faxineiro de Dados, jogue a fase 8 do Tamanduá F.C., a do zagueiro escrito de três jeitos. O relatório diz que o elenco tem 14 posições diferentes, e o Tonhão só conhece umas seis. Leia as regras da fase: elas dizem o que padronizar em cada coluna e o que não pode ser mudado.
 :::
 
 ![A fase 8 do Faxineiro de Dados.](../figuras/capturas/cap8-fase08.png){width=100%}

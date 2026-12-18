@@ -23,7 +23,12 @@ PRENOMES = ["Ana", "Bruno", "Carla", "Davi", "Elisa", "Felipe", "Gabriela", "Hei
             "Wesley", "Yasmin", "Arthur", "Beatriz", "Caio", "Laura", "Enzo", "Lívia", "Gustavo", "Manuela"]
 SOBRENOMES = ["Souza", "Oliveira", "Santos", "Lima", "Ferreira", "Alves", "Pereira", "Costa", "Rodrigues",
               "Martins", "Gomes", "Ribeiro", "Carvalho", "Rocha", "Almeida", "Nunes", "Mendes", "Barbosa"]
-BAIRROS = ["Centro", "Vila Nova", "Jardim das Flores", "Alto da Serra", "São Bento", "Buritis"]
+# Limites de tamanho, para as tabelas do livro caberem na largura da página:
+# bairros com até 9 caracteres e nomes de pessoas com até 15, contando os espaços.
+MAX_BAIRRO = 9
+MAX_NOME = 15
+BAIRROS = ["Centro", "Vila Nova", "Baduy", "Platina", "São Bento", "Buritis"]
+SOBRENOMES_CURTOS = ["Lima", "Costa", "Gomes", "Rocha", "Nunes", "Alves", "Souza", "Mendes"]
 
 
 def salvar(nome, colunas, linhas):
@@ -42,6 +47,17 @@ def nomes(rnd, n):
         if nome not in vistos:
             vistos.add(nome)
             saida.append(nome)
+    # nomes longos trocam o sobrenome por um curto (sem consumir sorteios, para os
+    # outros dados do arquivo continuarem iguais)
+    for i, nome in enumerate(saida):
+        if len(nome) > MAX_NOME:
+            prenome = nome.split()[0]
+            for k in range(len(SOBRENOMES_CURTOS)):
+                novo = f"{prenome} {SOBRENOMES_CURTOS[(i + k) % len(SOBRENOMES_CURTOS)]}"
+                if len(novo) <= MAX_NOME and novo not in vistos:
+                    vistos.add(novo)
+                    saida[i] = novo
+                    break
     return saida
 
 
@@ -60,8 +76,6 @@ def escolinha():
         presenca = rnd.randint(45, 100)
         if i in (17, 41):
             presenca = rnd.choice([108, 112])
-        if i == 2:
-            bairro = "Baduy"  # nome curto, para a primeira tabela do livro caber na largura
         linhas.append([i, nome, nasc.isoformat(), turma, bairro, mensalidade, presenca])
     salvar("escolinha.csv", ["matricula", "nome", "nascimento", "turma", "bairro", "mensalidade", "presenca_pct"], linhas)
 
@@ -135,7 +149,86 @@ def cantina():
     salvar("cantina-2.csv", ["venda", "rodada", "produto", "quantidade", "preco", "pagamento", "observacao"], linhas)
 
 
+def testes_fisicos():
+    """Capítulo 3: avaliação física do elenco antes da rodada 9.
+    Problemas: testes sem atleta (eram calibrações da plataforma de salto, com valores altos),
+    salto e sprint ausentes (o atleta faltou ao teste) e dias de lesão vazios (vazio = sem lesão)."""
+    rnd = random.Random(3)
+    elenco = [("Paredão", "goleiro"), ("Jonas", "goleiro"), ("Bigode", "zagueiro"), ("Tião", "zagueiro"),
+              ("Marcão", "zagueiro"), ("Dudu", "lateral"), ("Neném", "lateral"), ("Cris", "lateral"),
+              ("Rato", "volante"), ("Pernambuco", "volante"), ("Zé Carlos", "volante"), ("Foguinho", "meia"),
+              ("Lelê", "meia"), ("Juninho", "meia"), ("Pipoca", "meia"), ("Baixinho", "atacante"),
+              ("Careca", "atacante"), ("Toninho", "atacante"), ("Fumaça", "atacante"), ("Bruninho", "atacante"),
+              ("Galego", "zagueiro"), ("Tatu", "lateral"), ("Mineiro", "volante"), ("Gaúcho", "meia"),
+              ("Sorriso", "atacante")]
+    linhas = []
+    teste = 1
+    calibracoes = {6: 71, 15: 74, 27: 69}  # posições das linhas de calibração
+    i = 0
+    while i < len(elenco) or calibracoes:
+        if teste in calibracoes:
+            linhas.append([teste, "", "", calibracoes.pop(teste), "", ""])
+            teste += 1
+            continue
+        nome, pos = elenco[i]
+        salto = rnd.randint(36, 50) + (8 if pos == "goleiro" else 0)
+        sprint = round(rnd.uniform(4.0, 4.6), 2)
+        lesao = rnd.choice([3, 5, 7, 12]) if rnd.random() < 0.25 else ""
+        if nome in ("Tião", "Pipoca", "Careca", "Gaúcho"):
+            salto = ""
+        if nome in ("Neném", "Sorriso"):
+            sprint = ""
+        linhas.append([teste, nome, pos, salto, sprint, lesao])
+        teste += 1
+        i += 1
+    salvar("testes_fisicos.csv", ["teste", "atleta", "posicao", "salto_cm", "sprint_30m_s", "dias_lesao"], linhas)
+
+
+def peneira():
+    """Capítulo 3 (exercícios): notas dos avaliadores na peneira da base.
+    Problemas: avaliação sem candidato, notas ausentes, inscrição que vira float por causa dos vazios."""
+    def gerar(semente, n, sem_candidato, nomes_semente):
+        rnd = random.Random(semente)
+        candidatos = nomes(random.Random(nomes_semente), n)
+        linhas = []
+        for k in range(1, n + 1):
+            inscricao = 100 + k
+            nome = candidatos[k - 1]
+            pos = rnd.choice(["goleiro", "zagueiro", "lateral", "meia", "atacante"])
+            tecnica = round(rnd.uniform(5.0, 9.0), 1)
+            fisica = round(rnd.uniform(5.0, 9.5), 1)
+            if rnd.random() < 0.12:
+                tecnica = ""
+            if rnd.random() < 0.1:
+                fisica = ""
+            if k in sem_candidato:
+                nome, inscricao, tecnica, fisica = "", "", round(rnd.uniform(1.0, 2.5), 1), round(rnd.uniform(1.0, 2.5), 1)
+            linhas.append([inscricao, nome, pos, tecnica, fisica])
+        return linhas
+    colunas = ["inscricao", "candidato", "posicao", "nota_tecnica", "nota_fisica"]
+    salvar("peneira.csv", colunas, gerar(31, 36, {9, 22}, 32))
+    salvar("peneira-2.csv", colunas, gerar(33, 30, {3, 17, 28}, 34))
+
+
+def conferir():
+    """Confere os limites de tamanho de nomes e bairros em todos os arquivos de dados."""
+    problemas = []
+    for arquivo in sorted(PASTA.glob("*.csv")):
+        with open(arquivo, encoding="utf-8") as f:
+            for linha in csv.DictReader(f):
+                for coluna, limite in (("bairro", MAX_BAIRRO), ("nome", MAX_NOME), ("atleta", MAX_NOME), ("candidato", MAX_NOME)):
+                    valor = linha.get(coluna)
+                    if valor and len(valor) > limite:
+                        problemas.append(f"{arquivo.name}: {coluna} {valor!r} ({len(valor)})")
+    for p in problemas:
+        print("LONGO:", p)
+    print("conferência:", "ok" if not problemas else f"{len(problemas)} problemas")
+
+
 if __name__ == "__main__":
     resultados()
     escolinha()
     cantina()
+    testes_fisicos()
+    peneira()
+    conferir()

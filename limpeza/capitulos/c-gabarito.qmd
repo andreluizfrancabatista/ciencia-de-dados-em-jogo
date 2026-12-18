@@ -129,3 +129,63 @@ explorar(pd.read_csv("cantina-2.csv"))
 
 Em `cantina.csv`, as suspeitas são o preço guardado como texto e os 8 pagamentos ausentes. Em `cantina-2.csv`, a mesma função mostra outras: o preço também é texto, há 9 pagamentos ausentes, a coluna `observacao` está quase toda vazia (56 de 57) e a coluna `rodada` tem um único valor, o que pede uma olhada (é 0, porque a festa não foi um jogo). Com `describe`, aparece mais uma: a quantidade mínima é -1, o que é impossível numa venda.
 :::
+
+## Capítulo 3
+
+::: {.resposta exercicio="3.1"}
+```{.python .resultado}
+peneira = pd.read_csv("peneira.csv")
+peneira.isna().sum()
+```
+:::
+
+::: {.resposta exercicio="3.2"}
+```{.python .resultado}
+peneira = peneira.dropna(subset=["candidato"])
+len(peneira)
+```
+
+Sobram 34 avaliações.
+:::
+
+::: {.resposta exercicio="3.3"}
+```{.python .resultado}
+peneira["nota_tecnica"] = peneira["nota_tecnica"].fillna(peneira["nota_tecnica"].median())
+peneira["inscricao"] = peneira["inscricao"].astype(int)
+peneira.dtypes
+```
+
+A mediana é calculada depois do `dropna` do exercício anterior, como pede a regra. A coluna `inscricao` pode ir para inteiro porque os únicos vazios dela eram os das avaliações sem candidato, que já saíram.
+:::
+
+::: {.resposta exercicio="3.4"}
+```{.python .resultado}
+original = pd.read_csv("peneira.csv")
+so_candidatos = original.dropna(subset=["candidato"])
+print("média:  ", original["nota_tecnica"].mean(), so_candidatos["nota_tecnica"].mean())
+print("mediana:", original["nota_tecnica"].median(), so_candidatos["nota_tecnica"].median())
+```
+
+A média mudou mais (cerca de 0,3 ponto) do que a mediana (0,1 ponto). As duas avaliações de teste têm notas entre 1 e 2,5, muito abaixo das outras, e a média soma cada uma delas na conta. Para a mediana, elas são só mais duas notas abaixo do meio: o valor do meio se desloca uma posição, e as notas vizinhas são parecidas.
+:::
+
+::: {.resposta exercicio="3.5"}
+```{.python .executar}
+def limpar_peneira(df):
+    df = df.dropna(subset=["candidato"])
+    df = df.fillna({
+        "nota_tecnica": df["nota_tecnica"].median(),
+        "nota_fisica": df["nota_fisica"].median(),
+    })
+    df["inscricao"] = df["inscricao"].astype(int)
+    return df
+```
+
+```{.python .resultado}
+for arquivo in ["peneira.csv", "peneira-2.csv"]:
+    limpa = limpar_peneira(pd.read_csv(arquivo))
+    print(arquivo, "| ausentes:", limpa.isna().sum().sum(), "| inscricao:", limpa["inscricao"].dtype)
+```
+
+A função recebe a tabela, remove primeiro e calcula as medianas depois, dentro da própria função. Por isso ela funciona com qualquer arquivo no mesmo formato: em `peneira-2.csv`, as avaliações de teste estão em outras linhas, e são três, e não duas.
+:::

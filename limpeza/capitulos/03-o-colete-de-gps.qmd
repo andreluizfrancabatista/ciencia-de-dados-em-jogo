@@ -1,0 +1,249 @@
+# O colete de GPS: valores ausentes {#sec-cap3}
+
+::: abertura
+**Seu Valdir:** Os coletes de GPS ainda não chegaram, mas o preparador físico fez a avaliação do elenco. Quero saber quem tem perna para a rodada 9.
+
+**Tonhão:** Metade do time faltou a algum teste, professor. E a plataforma de salto deu pau na terça.
+
+**Você:** Então a planilha vai ter buracos. Antes de tapar qualquer um, preciso saber o que cada buraco quer dizer.
+:::
+
+A planilha da escolinha, no Capítulo 2, tinha só três valores ausentes, e eles não atrapalhavam a decisão. A avaliação física é diferente: faltam atletas, faltam medidas, e a comissão técnica vai decidir a escalação com esses números. Um valor ausente não é um zero, nem um erro, nem um valor qualquer. Ele pode significar coisas diferentes em colunas diferentes, e cada significado pede um tratamento diferente.
+
+Ao fim deste capítulo, você vai saber:
+
+- reconhecer como o pandas representa um valor ausente;
+- remover só as linhas sem uma informação essencial, com `dropna(subset=...)`;
+- preencher valores ausentes com `fillna`, usando uma constante, a média ou a mediana;
+- escolher entre a média e a mediana;
+- explicar por que a ordem das operações muda o resultado;
+- converter de volta para inteiro uma coluna que virou `float64` por causa dos ausentes.
+
+## Como o pandas representa o ausente
+
+A avaliação física está no arquivo `testes_fisicos.csv`. Cada linha é um teste: o atleta, a posição, a altura do salto vertical, o tempo no sprint de 30 metros e os dias de lesão nas últimas quatro semanas.
+
+```{.python .executar}
+import pandas as pd
+
+testes = pd.read_csv("testes_fisicos.csv")
+```
+
+```{.python .resultado}
+testes.head(8)
+```
+
+Nas células vazias do arquivo, o pandas colocou `NaN`, sigla de *Not a Number* (não é um número). O `NaN` é o jeito mais comum de o pandas marcar um valor ausente, em colunas de números e, no pandas 3, também em colunas de texto, como `atleta` e `posicao` na linha 5. Você vai encontrar outros dois marcadores: o `None`, do próprio Python, e o `pd.NA`, do pandas, que aparece como `<NA>`. Os três significam a mesma coisa, e o método `isna` reconhece os três.
+
+```{.python .resultado}
+testes.isna().sum()
+```
+
+Faltam valores em cinco colunas. Mas só contar não basta: é preciso perguntar o que cada vazio significa.
+
+::: {.pare-e-pense momento="durante"}
+Para cada coluna com valores ausentes, pergunte: este vazio significa "zero", "não medido" ou "não existe"? A resposta não está na tabela. Ela está nas regras de quem produziu os dados.
+:::
+
+O preparador físico explicou a planilha:
+
+::: regra
+As linhas sem atleta são testes de calibração da plataforma de salto, feitos antes de cada turno de avaliação: não pertencem a ninguém. Salto ou sprint vazio significa que o atleta faltou ao teste. Dias de lesão vazio significa que o atleta não teve lesão: o preparador só anota quando há dias a registrar.
+:::
+
+Com a regra, cada coluna ganha um significado:
+
+| Coluna | O vazio significa | Tratamento |
+|---|---|---|
+| `atleta` | o teste não é de ninguém | remover a linha |
+| `salto_cm` | o atleta não fez o teste | preencher com um valor típico |
+| `sprint_30m_s` | o atleta não fez o teste | manter vazio e tratar à parte |
+| `dias_lesao` | zero dias | preencher com 0 |
+
+As colunas `salto_cm` e `sprint_30m_s` têm o mesmo significado, mas tratamentos diferentes. A comissão precisa do salto de todos para montar a carga de treino da semana, e aceita uma estimativa; o sprint é usado para escolher quem joga, e uma estimativa ali esconderia quem faltou. A decisão depende do uso, como o Capítulo 4 vai discutir em detalhes.
+
+## Essencial ou não: remover linhas
+
+O método `dropna` remove as linhas com valores ausentes. Sem nenhum argumento, ele remove toda linha que tenha **qualquer** valor ausente:
+
+```{.python .resultado}
+len(testes.dropna())
+```
+
+Sobraram 8 dos 28 testes. O `dropna` sem argumentos jogou fora todos os atletas sem lesão, porque a coluna `dias_lesao` deles está vazia. Para remover só as linhas sem uma informação essencial, diga quais colunas importam com o argumento `subset`:
+
+```{.python .resultado}
+testes = testes.dropna(subset=["atleta"])
+len(testes)
+```
+
+Agora sobram os 25 testes do elenco, e as três calibrações saíram. Repare que o resultado do `dropna` foi guardado de novo na variável `testes`. O `dropna`, como quase todos os métodos do pandas, não altera a tabela original: ele devolve uma tabela nova.
+
+::: erro-comum
+Chamar um método de limpeza sem guardar o resultado. A linha abaixo executa sem erro, mas não muda nada em `testes`:
+
+```python
+testes.fillna(0)
+```
+
+Uma tentativa comum de resolver isso é usar `inplace=True` numa coluna. No pandas 3, isso também não altera a tabela: a coluna selecionada é uma cópia, e o pandas avisa que a alteração se perdeu.
+
+```{.python .resultado}
+testes["dias_lesao"].fillna(0, inplace=True)
+testes["dias_lesao"].isna().sum()
+```
+
+O aviso `ChainedAssignmentError` aparece, e os 17 vazios continuam lá. O jeito certo, e o deste livro, é sempre atribuir o resultado:
+
+```python
+testes["dias_lesao"] = testes["dias_lesao"].fillna(0)
+```
+:::
+
+## Preencher valores ausentes
+
+O método `fillna` troca os valores ausentes por um valor que você escolhe. O caso mais simples é a coluna `dias_lesao`, em que vazio significa zero. Antes de preencher, veja a média de dias de lesão:
+
+```{.python .resultado}
+testes["dias_lesao"].mean()
+```
+
+O `mean` ignora os valores ausentes. Por isso, essa é a média entre os atletas que tiveram lesão, e não a média do elenco. Dizer que o elenco teve, em média, 7,5 dias de lesão seria um erro grave. Com o vazio trocado por zero, a conta passa a incluir todo mundo:
+
+```{.python .resultado}
+testes["dias_lesao"] = testes["dias_lesao"].fillna(0)
+testes["dias_lesao"].mean()
+```
+
+Um valor ausente que significa zero precisa virar zero antes de qualquer conta. Do contrário, cada média, soma ou contagem sai errada.
+
+Na coluna `salto_cm`, o vazio não significa zero: ninguém saltou zero centímetros. A comissão aceita uma estimativa, e a estimativa mais comum é um valor típico da coluna, como a média ou a mediana.
+
+## Média ou mediana?
+
+A **média** soma todos os valores e divide pela quantidade. A **mediana** é o valor do meio, quando os valores são colocados em ordem: metade dos valores fica abaixo dela, e metade acima. Quando há valores muito diferentes dos outros, as duas se afastam.
+
+As linhas de calibração mostram isso. Elas têm saltos de 69 a 74 cm, bem acima dos saltos do elenco. Compare a média e a mediana da tabela original, com as calibrações, e da tabela sem elas:
+
+```{.python .resultado}
+original = pd.read_csv("testes_fisicos.csv")
+print("com as calibrações:", original["salto_cm"].mean(), original["salto_cm"].median())
+print("sem as calibrações:", testes["salto_cm"].mean(), testes["salto_cm"].median())
+```
+
+Três linhas estranhas, num total de 24 saltos medidos, mudaram a média em mais de 3 cm e a mediana em meio centímetro. A mediana é **resistente** a valores extremos: um valor muito alto conta como "mais um valor acima do meio", não importa o quanto ele seja alto. A média, não: cada centímetro a mais entra na conta.
+
+Por isso, para preencher valores ausentes, a mediana costuma ser a escolha mais segura. A média faz sentido quando os valores são bem distribuídos e não há extremos, e às vezes uma regra de negócio pede a média explicitamente. Na dúvida, calcule as duas: se elas forem muito diferentes, há valores extremos na coluna, e vale a pena descobrir quais são.
+
+## A ordem importa
+
+A comissão quer os saltos ausentes preenchidos com a mediana do elenco. Você já viu que a mediana com as calibrações é 45,5, e sem elas é 45,0. Se você preencher antes de remover as calibrações, os quatro atletas que faltaram ao salto recebem 45,5, um valor influenciado por testes que não são de ninguém:
+
+```{.python .resultado}
+errado = original.fillna({"salto_cm": original["salto_cm"].median()})
+errado = errado.dropna(subset=["atleta"])
+errado.loc[errado["atleta"] == "Tião", "salto_cm"]
+```
+
+Na ordem certa, primeiro sai o que não pertence aos dados, e só depois se calcula a estatística para preencher:
+
+```{.python .resultado}
+mediana = testes["salto_cm"].median()
+testes["salto_cm"] = testes["salto_cm"].fillna(mediana)
+testes.loc[testes["atleta"] == "Tião", "salto_cm"]
+```
+
+Meio centímetro parece pouco. Mas a mesma ordem errada, numa coluna com mais linhas estranhas, pode mudar muito o resultado, e o erro não aparece em lugar nenhum: a tabela fica completa, bonita e errada. A regra geral é esta: **remova antes de calcular**. Toda estatística usada para preencher deve ser calculada só com os dados que vão ficar.
+
+Repare também na forma do `fillna` usada no exemplo errado: com um dicionário, ela preenche várias colunas de uma vez, cada uma com o seu valor. É útil quando a limpeza tem várias colunas para preencher.
+
+## De volta ao inteiro
+
+O salto é medido em centímetros inteiros, mas a coluna `salto_cm` é `float64`:
+
+```{.python .resultado}
+testes.dtypes
+```
+
+No arquivo, a coluna tinha células vazias, e o `NaN` é um número do tipo `float`. Uma coluna `int64` não consegue guardar o `NaN`, então o pandas leu a coluna inteira como `float64`. O mesmo aconteceu com `dias_lesao`. Agora que essas colunas não têm mais ausentes, dá para convertê-las com o método `astype`:
+
+```{.python .resultado}
+testes["salto_cm"] = testes["salto_cm"].astype(int)
+testes["dias_lesao"] = testes["dias_lesao"].astype(int)
+testes.dtypes
+```
+
+O `int` vira `int64`, o tipo inteiro padrão.
+
+::: erro-comum
+Converter para `int` uma coluna que ainda tem valores ausentes. A coluna `sprint_30m_s` ainda tem dois vazios, e a conversão falha:
+
+```{.python .resultado}
+testes["sprint_30m_s"].astype(int)
+```
+
+A mensagem diz que não é possível converter valores não finitos (o `NaN`) em inteiros, e sugere o tipo `Int64`, com I maiúsculo. Esse é o inteiro do pandas que aceita valores ausentes, mostrados como `<NA>`. Use `astype("Int64")` quando a coluna precisa ser inteira e os vazios precisam continuar vazios. No caso do sprint, nem isso serve: o tempo tem casas decimais, e a coluna deve continuar `float64`.
+:::
+
+Com a tabela limpa, a decisão da comissão sai com um filtro:
+
+::: regra
+Atleta com mais de 5 dias de lesão nas últimas quatro semanas não começa jogando. Atleta que faltou ao sprint refaz o teste antes de ser escalado.
+:::
+
+```{.python .resultado}
+testes[(testes["dias_lesao"] > 5) | testes["sprint_30m_s"].isna()]
+```
+
+O tempo de sprint ausente ficou vazio de propósito, e é justamente por isso que o filtro encontra o Neném e o Sorriso. Se a coluna tivesse sido preenchida com a mediana, os dois teriam um tempo "normal" e entrariam no time sem ter feito o teste.
+
+::: ia
+Peça a uma IA generativa o código para limpar `testes_fisicos.csv` com estas instruções: "remova os testes sem atleta e preencha os saltos vazios com a mediana". Depois, leia o código com atenção e procure a linha que calcula a mediana. Ela vem antes ou depois do `dropna`? Muitas respostas calculam a mediana logo depois de ler o arquivo, porque é o jeito mais curto de escrever. O código roda, a tabela fica completa, e o valor preenchido está errado. Peça também o tratamento da coluna `dias_lesao` sem explicar o que o vazio significa, e veja que valor a IA escolhe. Sem a regra de negócio, ela não tem como saber que o vazio é zero.
+:::
+
+## Exercícios
+
+Os exercícios usam o arquivo `peneira.csv`, com as notas dos avaliadores na peneira das categorias de base. O Exercício 3.5 usa também o arquivo `peneira-2.csv`, de outra peneira. As regras são estas:
+
+::: regra
+As avaliações sem candidato são testes do formulário, feitos pelos avaliadores antes da peneira, e devem ser removidas. Uma nota vazia significa que o avaliador não deu aquela nota; ela é preenchida com a mediana da coluna, calculada só com as avaliações de candidatos. O número de inscrição é um inteiro.
+:::
+
+::: {.exercicio nivel="1"}
+Quantos valores ausentes há em cada coluna de `peneira.csv`?
+:::
+
+::: {.exercicio nivel="1"}
+Remova as avaliações sem candidato. Quantas avaliações sobram?
+:::
+
+::: {.exercicio nivel="2"}
+Depois de remover as avaliações sem candidato, preencha as notas técnicas vazias com a mediana da coluna e converta `inscricao` para inteiro. Mostre os tipos das colunas no final.
+:::
+
+::: {.exercicio nivel="2"}
+As avaliações sem candidato têm notas muito baixas. Compare a média e a mediana de `nota_tecnica` antes e depois de removê-las. Qual das duas medidas mudou mais? Por quê?
+:::
+
+::: {.exercicio nivel="3"}
+Escreva uma função `limpar_peneira(df)` que aplique todas as regras da peneira, preenchendo as duas colunas de notas, e devolva a tabela limpa. Aplique a função, sem mudar nada nela, a `peneira.csv` e a `peneira-2.csv`, e confira em cada resultado que não sobrou nenhum valor ausente e que `inscricao` é inteiro.
+:::
+
+::: {.missao missoes="Fase 3"}
+No Faxineiro de Dados, jogue a fase 3 do Tamanduá F.C., "O colete de GPS". Os coletes chegaram, com metade da bateria e metade dos dados. As regras de negócio da fase dizem o que fazer com cada vazio e em que ordem. Leia com atenção a regra sobre quando calcular a mediana: o jogo confere os valores preenchidos, e uma mediana calculada na hora errada dá valores que não batem.
+:::
+
+![A fase 3 do Faxineiro de Dados.](../figuras/capturas/cap3-fase03.png){width=100%}
+
+## Resumo
+
+- O pandas marca valores ausentes com `NaN` (e também `None` ou `pd.NA`); o `isna` reconhece todos.
+- Um valor ausente pode significar "zero", "não medido" ou "não existe". O significado vem da regra de negócio, e cada um pede um tratamento.
+- `dropna(subset=[...])` remove só as linhas sem as informações essenciais. Sem o `subset`, o `dropna` remove qualquer linha com qualquer vazio.
+- `fillna(valor)` preenche os ausentes; com um dicionário, preenche várias colunas de uma vez.
+- Os métodos do pandas devolvem uma tabela nova: guarde o resultado numa variável. No pandas 3, `inplace=True` numa coluna selecionada não funciona.
+- A mediana resiste a valores extremos; a média, não. Para preencher, a mediana costuma ser mais segura.
+- Remova antes de calcular: a estatística usada para preencher deve vir só dos dados que vão ficar.
+- Uma coluna de inteiros com ausentes vira `float64`. Depois de preencher, volte com `astype(int)`; para manter os vazios, use `astype("Int64")`.
+
+O que mudou: a média de lesões do elenco caiu de 7,5 para 2,4 dias quando o vazio virou zero, e o preparador parou de pedir mais um fisioterapeuta. Seis atletas ficam fora por lesão, entre eles o goleiro Paredão, e o Neném e o Sorriso refazem o sprint. Com o Jonas no gol, o Tamanduá vence a rodada 9.

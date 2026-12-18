@@ -22,6 +22,9 @@ No texto (Markdown do Quarto):
   ```{.python .executar}                código executado, sem caixa de resultado
   ```{.python .oculto}                  código executado e não mostrado (preparação)
 
+Avisos do pandas (como o ChainedAssignmentError) aparecem no Resultado, em vermelho,
+só com a primeira frase, como o Colab os mostraria.
+
 Os blocos executados de um capítulo rodam em ordem, numa única sessão de Python:
 uma variável criada num bloco continua valendo nos blocos seguintes, como num notebook.
 Os arquivos são lidos da pasta indicada em `pasta-dados` no _quarto.yml do volume.
@@ -109,6 +112,9 @@ end
 
 local function bloco_resultado(r)
   local partes, rodape = {}, ""
+  if r.aviso then
+    table.insert(partes, "{\\color{corerro}\\small\\ttfamily\\raggedright " .. escapar(r.aviso):gsub("\n", "\\\\ ") .. "\\par}")
+  end
   if r.saida then table.insert(partes, verbatim(r.saida)) end
   if r.valor then
     if r.valor.tipo == "tabela" then
@@ -137,6 +143,7 @@ local function linhas_do(r)
     if r.valor.tipo == "tabela" then n = n + #r.valor.linhas + 2 else n = n + 1 end
   end
   if r.erro then n = n + 3 end
+  if r.aviso then n = n + 3 end
   return n
 end
 

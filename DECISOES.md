@@ -48,6 +48,8 @@ Série com três volumes independentes:
   - `comum/filtros/blocos.lua`: blocos da série (com Regra de negócio) e execução do Python.
   - `comum/ferramentas/executar_python.py`: roda os blocos de um capítulo em ordem, numa sessão só, como um notebook.
   - Código: `{.python .resultado}` mostra código e resultado; `{.python .executar}` só executa; `{.python .oculto}` executa sem mostrar.
+- Dados do livro: nomes de bairros com até 9 caracteres e nomes de pessoas com até 15, contando os espaços (conferido por `gerar_dados.py` em todos os CSV).
+- Avisos do pandas (como o `ChainedAssignmentError`) aparecem no Resultado, em vermelho, só com a primeira frase.
 - Paleta do vol. 1: a do Faxineiro (`src/css/estilo.css`): azul-marinho, laranja, papel creme, verde-água, ouro.
 - Fontes: Source Serif 4 no texto, Oswald nos títulos, JetBrains Mono no código.
 - Visual de cada volume segue o seu jogo: álbum de figurinhas retrô no vol. 1, transmissão esportiva de TV nos vols. 2 e 3. Estrutura dos blocos e fontes iguais nos três.

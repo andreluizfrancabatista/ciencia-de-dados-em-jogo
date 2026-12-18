@@ -62,6 +62,27 @@
       "recorte": {
         "seletor": "main"
       }
+    },
+    {
+      "arquivo": "cap3-fase03.png",
+      "url": "faxineiro-de-dados/?teste",
+      "acoes": [
+        {
+          "clicar": "text=ABRIR ESTE ÁLBUM →"
+        },
+        {
+          "pausa": 600
+        },
+        {
+          "clicar": "text=O colete de GPS"
+        },
+        {
+          "pausa": 15000
+        }
+      ],
+      "recorte": {
+        "seletor": "main"
+      }
     }
   ]
 }

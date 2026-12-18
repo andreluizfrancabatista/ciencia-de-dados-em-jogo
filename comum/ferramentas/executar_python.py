@@ -110,8 +110,8 @@ def executar(codigo, ambiente, limite):
         ultima = None
         if arvore.body and isinstance(arvore.body[-1], ast.Expr):
             ultima = ast.Expression(arvore.body.pop().value)
-        with contextlib.redirect_stdout(buffer), warnings.catch_warnings():
-            warnings.simplefilter("ignore")
+        with contextlib.redirect_stdout(buffer), warnings.catch_warnings(record=True) as avisos:
+            warnings.simplefilter("always")
             exec(compile(arvore, "<livro>", "exec"), ambiente)
             if ultima is not None:
                 valor = eval(compile(ultima, "<livro>", "eval"), ambiente)
@@ -120,6 +120,16 @@ def executar(codigo, ambiente, limite):
                     resultado["valor"] = v
     except Exception as e:  # o erro faz parte do exemplo
         resultado["erro"] = traceback.format_exception_only(type(e), e)[-1].strip()
+        avisos = []
+    # avisos do pandas aparecem no Colab, em destaque; aqui, só a primeira frase de cada um
+    vistos = []
+    for a in avisos:
+        frase = str(a.message).split("\n")[0]
+        texto = f"{a.category.__name__}: {frase}"
+        if texto not in vistos:
+            vistos.append(texto)
+    if vistos:
+        resultado["aviso"] = "\n".join(vistos)
     if buffer.getvalue().strip():
         resultado["saida"] = buffer.getvalue().rstrip()
     return resultado

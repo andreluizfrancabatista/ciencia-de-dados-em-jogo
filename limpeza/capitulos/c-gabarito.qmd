@@ -641,3 +641,74 @@ for arquivo in ["vendas_cantina.csv", "vendas_cantina-2.csv"]:
 
 A ordem importa: primeiro saem as linhas inteiras inválidas, depois o valor inválido vira ausente, e só então o total é recalculado. O faturamento "antes" é inflado pelos preços sem vírgula; o "depois" não inclui as vendas de preço ausente, que ficam para o caixa conferir.
 :::
+
+## Capítulo 11
+
+```{.python .oculto}
+def snake_case(nomes):
+    return (nomes.str.strip()
+                 .str.lower()
+                 .str.normalize("NFKD")
+                 .str.encode("ascii", "ignore")
+                 .str.decode("ascii")
+                 .str.replace(r"\W+", "_", regex=True)
+                 .str.strip("_"))
+```
+
+::: {.resposta exercicio="11.1"}
+```{.python .resultado}
+contratos = pd.read_csv("planilha_patrocinio.csv")
+contratos.columns
+```
+
+`Unnamed: 0` não tem nome (é um índice salvo); `Empresa ` tem um espaço no fim; `Valor Mensal (R$)` tem espaços, parênteses e o cifrão; `Início Contrato` e `Duração (meses)` têm acento, espaço e parênteses; `Obs.` tem um ponto. `CNPJ` e `Clube` estão em maiúsculas.
+:::
+
+::: {.resposta exercicio="11.2"}
+```{.python .resultado}
+contratos.columns = snake_case(contratos.columns)
+contratos.columns
+```
+:::
+
+::: {.resposta exercicio="11.3"}
+```{.python .resultado}
+nomes = contratos.columns
+print("constantes:", nomes[contratos.nunique() == 1].tolist())
+print("vazias:", nomes[contratos.isna().all()].tolist())
+print("índice salvo:", nomes[nomes.str.startswith("unnamed")].tolist())
+```
+
+As constantes têm um único valor diferente (`nunique() == 1`). A coluna `obs` está toda vazia (`isna().all()`), e por isso o `nunique` dela é zero, e não um. O índice salvo é reconhecido pelo nome que o pandas inventa para colunas sem cabeçalho, que começa com `unnamed` depois do `snake_case`. As máscaras sobre `contratos.columns` selecionam os nomes, e não as linhas.
+:::
+
+::: {.resposta exercicio="11.4"}
+```{.python .resultado}
+inicio = pd.to_datetime(contratos["inicio_contrato"], format="%Y-%m-%d")
+fim = pd.to_datetime(contratos["fim_contrato"], format="%Y-%m-%d")
+meses = (fim.dt.year - inicio.dt.year) * 12 + (fim.dt.month - inicio.dt.month)
+(meses == contratos["duracao_meses"]).all()
+```
+
+A duração em meses é a diferença entre os anos vezes 12, mais a diferença entre os meses. O cálculo bate com a coluna em todas as linhas, e por isso ela pode sair sem perda de informação.
+:::
+
+::: {.resposta exercicio="11.5"}
+```{.python .executar}
+def preparar_patrocinio(arquivo):
+    df = pd.read_csv(arquivo)
+    df.columns = snake_case(df.columns)
+    df = df.rename(columns={"valor_mensal_r": "valor_mensal",
+                            "inicio_contrato": "inicio", "fim_contrato": "fim"})
+    return df[["empresa", "cnpj", "valor_mensal", "inicio", "fim"]]
+```
+
+```{.python .resultado}
+um = preparar_patrocinio("planilha_patrocinio.csv")
+dois = preparar_patrocinio("planilha_patrocinio-2.csv")
+print(um.columns.tolist())
+print(dois.columns.tolist())
+```
+
+A função encontra as colunas pelo nome, e não pela posição, e termina com a lista das colunas que ficam. Por isso a ordem do arquivo não importa, e as colunas inúteis saem sem precisar ser citadas: elas simplesmente não estão na lista.
+:::

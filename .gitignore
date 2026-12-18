@@ -5,3 +5,4 @@ _livro/
 .quarto/
 __pycache__/
 limpeza/limpeza.tex
+limpeza/dados/inscricao_estadual.csv

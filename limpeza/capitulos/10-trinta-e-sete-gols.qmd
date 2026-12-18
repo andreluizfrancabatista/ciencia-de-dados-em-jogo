@@ -145,7 +145,7 @@ Três atletas sobem. Com a tabela original, sem as regras, seriam quatro:
 sobe(pd.read_csv("testes_fisicos_2.csv"))["atleta"].tolist()
 ```
 
-O quarto é o Kaique, com o sprint de 1,2 segundo. Os valores ausentes também fazem efeito aqui: como toda comparação com `NaN` é `False`, quem ficou com algum `NaN` não passa no filtro. É o que a regra pede (o Kaique refaz o sprint antes de ser avaliado), mas é bom saber que aconteceu, e não descobrir depois.
+O quarto é o Kaique, aprovado por causa do sprint de 1,2 segundo, um tempo que nenhum ser humano faz. Na tabela limpa, esse tempo virou `NaN`, e por isso ele não aparece entre os três. Os valores ausentes também fazem efeito aqui: como toda comparação com `NaN` é `False`, quem ficou com algum `NaN` não passa no filtro. É o que a regra pede (o Kaique refaz o sprint antes de ser avaliado), mas é bom saber que aconteceu, e não descobrir depois.
 
 ## Valores impossíveis em detalhe
 
@@ -212,4 +212,4 @@ No Faxineiro de Dados, jogue a fase 10 do Tamanduá F.C., "Trinta e sete gols nu
 - O `clip` aceita uma coluna como limite, para regras entre colunas.
 - Só corrija um valor impossível quando a correção for certa, e não apenas provável.
 
-O que mudou: três atletas da base subiram para treinar com o profissional, e o Kaique refez o sprint: 4,25 segundos, rápido de verdade, mas humano. Na rodada 16, fora de casa, o Tamanduá vence o União Buriti.
+O que mudou: três atletas da base subiram para treinar com o profissional: a Gabriela Costa, a Pietra Pereira e a Gabriela Lima. O Kaique ficou de fora da lista porque o tempo dele era impossível, e não porque era lento. Na semana seguinte, ele refez o sprint e marcou 4,25 segundos, rápido de verdade, mas humano. Com um tempo válido, ele passou em todos os critérios e virou o quarto atleta a subir, agora apoiado num número verdadeiro. Na rodada 16, fora de casa, o Tamanduá vence o União Buriti.

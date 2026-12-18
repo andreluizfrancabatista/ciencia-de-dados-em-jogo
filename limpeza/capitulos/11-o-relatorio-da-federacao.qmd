@@ -1,0 +1,240 @@
+# O relatório da federação: colunas {#sec-cap11}
+
+::: abertura
+**Dona Celeste:** A federação abriu as inscrições do Estadual de base. Mandaram a planilha dos nossos atletas para conferir e devolver no formato do sistema novo deles. O prazo é amanhã.
+
+**Seu Valdir:** E qual é o problema? É só mandar de volta.
+
+**Você:** O problema são as colunas: uma sem nome, uma repetida, uma que é sempre igual, outra quase vazia, e nomes com acento, espaço e símbolo. O sistema da federação não aceita nada disso. Vou arrumar as colunas, e não os valores.
+:::
+
+Até aqui, cada capítulo tratou dos valores: os que faltam, os repetidos, os escritos de vários jeitos, os impossíveis. Este capítulo trata da estrutura da tabela: os nomes das colunas e as próprias colunas. Nomes ruins tornam o código difícil de escrever e fácil de errar; colunas inúteis atrapalham a leitura e às vezes enganam, como uma idade que foi calculada no ano passado e nunca mais foi atualizada.
+
+Ao fim deste capítulo, você vai saber:
+
+- listar os nomes das colunas e reconhecer os problemas neles;
+- renomear colunas com `rename`, com um dicionário ou com uma função;
+- converter todos os nomes para um padrão, como o `snake_case`;
+- encontrar e remover colunas inúteis (índices salvos, constantes, quase vazias) e redundantes;
+- reordenar as colunas e salvar a tabela com `to_csv`, sem criar colunas novas sem querer.
+
+## Nomes ruins
+
+A planilha da federação está no arquivo `planilha_federacao_base.csv`. Antes de olhar os valores, olhe os nomes das colunas, com o atributo `columns`:
+
+```{.python .executar}
+import pandas as pd
+
+fed = pd.read_csv("planilha_federacao_base.csv")
+```
+
+```{.python .resultado}
+fed.columns
+```
+
+```{.python .resultado}
+fed.head(3)
+```
+
+Cada nome tem um problema. `Unnamed: 0` não tem nome nenhum: o pandas inventou esse nome porque a primeira coluna do arquivo veio com o cabeçalho vazio. `Inscrição Nº` tem acento, espaço e o símbolo `º`. `Categoria ` tem um espaço no fim, invisível. E `Nome Completo.1` é o nome que o pandas deu à segunda coluna chamada `Nome Completo`, porque uma tabela do pandas não pode ter duas colunas com o mesmo nome.
+
+Nomes assim funcionam, mas cobram um preço a cada linha de código. É preciso digitá-los exatamente, com o acento, o símbolo e o espaço:
+
+::: erro-comum
+Escrever o nome da coluna como ele aparece na tela, e não como ele é. A coluna `Categoria ` tem um espaço no fim, e o nome sem o espaço não existe:
+
+```{.python .resultado}
+fed["Categoria"]
+```
+
+O `KeyError` diz que a chave `'Categoria'` não foi encontrada. Quando um nome de coluna "que está ali" dá `KeyError`, copie o nome da saída de `df.columns`, que mostra as aspas e, com elas, os espaços.
+:::
+
+A federação definiu o padrão do sistema novo:
+
+::: regra
+As colunas finais são `inscricao`, `nome`, `nascimento` e `categoria`, nessa ordem, em `snake_case`: só letras minúsculas sem acento, algarismos e o sublinhado no lugar dos espaços. Colunas de uso interno do clube, colunas que repetem outras e valores que o sistema calcula sozinho, como a idade, não são enviados. Os valores não são alterados.
+:::
+
+## Renomear com `rename`
+
+O método `rename` troca os nomes das colunas indicadas num dicionário e mantém os outros. Como os outros métodos do pandas, ele devolve uma tabela nova:
+
+```{.python .resultado}
+fed.rename(columns={"Inscrição Nº": "inscricao", "Categoria ": "categoria"}).columns
+```
+
+Para poucos nomes, o dicionário resolve. Para todos os nomes, é mais prático aplicar uma regra. O `columns` tem o mesmo acessório `str` de uma coluna de texto, e os métodos dos Capítulos 8 e 9 funcionam nele:
+
+```{.python .resultado}
+fed.columns.str.strip().str.lower()
+```
+
+## `snake_case` para todas
+
+O `snake_case` é o padrão mais comum para nomes de colunas em ciência de dados: letras minúsculas, sem acentos, e o sublinhado no lugar de espaços e símbolos. Um nome em `snake_case` pode ser usado como nome de variável no Python e nunca precisa de aspas especiais em nenhum sistema. Uma função leva qualquer nome a esse padrão, juntando o que você já conhece:
+
+```{.python .executar}
+def snake_case(nomes):
+    return (nomes.str.strip()
+                 .str.lower()
+                 .str.normalize("NFKD")
+                 .str.encode("ascii", "ignore")
+                 .str.decode("ascii")
+                 .str.replace(r"\W+", "_", regex=True)
+                 .str.strip("_"))
+```
+
+O padrão `r"\W"` significa "qualquer caractere que não é letra, algarismo ou sublinhado", e o `+` junta uma sequência deles: espaços, pontos, parênteses e símbolos viram um único sublinhado. O `str.strip("_")` remove os sublinhados que sobram nas pontas. Atribuir o resultado ao `columns` renomeia todas as colunas de uma vez:
+
+```{.python .resultado}
+fed.columns = snake_case(fed.columns)
+fed.columns
+```
+
+O `º` virou `o`, porque a normalização trata o símbolo como a letra o, e `Inscrição Nº` virou `inscricao_no`. A regra automática deixa todos os nomes no padrão, mas nem sempre com o nome que a federação quer. Depois dela, um `rename` acerta os detalhes:
+
+```{.python .executar}
+fed = fed.rename(columns={"inscricao_no": "inscricao", "nome_completo": "nome",
+                          "data_de_nascimento": "nascimento"})
+```
+
+## Colunas inúteis
+
+Uma coluna é inútil quando não carrega nenhuma informação para quem vai usar a tabela. Três tipos aparecem com frequência, e os três podem ser encontrados com código, e não só com os olhos.
+
+A coluna `unnamed_0` (o antigo `Unnamed: 0`) é um **índice salvo**: os números 0, 1, 2, que o pandas usa como índice, foram gravados no arquivo como se fossem uma coluna de dados.
+
+```{.python .resultado}
+fed["unnamed_0"].head(3)
+```
+
+Uma **coluna constante** tem o mesmo valor em todas as linhas. Ela não diferencia nenhuma linha de outra: numa planilha de atletas do Tamanduá, a coluna `clube` diz sempre "Tamanduá F.C.". O `nunique` conta os valores diferentes de cada coluna, e as constantes são as que têm um só:
+
+```{.python .resultado}
+fed.nunique()
+```
+
+Uma **coluna quase vazia** tem valores em poucas linhas. A média de uma máscara de `True` e `False` é a proporção de `True`, e `isna().mean()` dá a fração de ausentes de cada coluna:
+
+```{.python .resultado}
+fed.isna().mean().round(2)
+```
+
+A coluna `observacao` está 91% vazia, e as duas observações que tem ("falta foto", "conferir RG") são de uso interno do clube. Ela pode ser útil para a secretaria, mas não para a federação.
+
+## Colunas redundantes
+
+Uma coluna é **redundante** quando pode ser obtida a partir de outras. A redundância mais simples é a cópia: a coluna `nome_completo_1` repete a coluna `nome`. O método `equals` confere se duas colunas são idênticas, valor a valor:
+
+```{.python .resultado}
+fed["nome"].equals(fed["nome_completo_1"])
+```
+
+A redundância mais traiçoeira é a de uma coluna calculada. A coluna `idade` vem da data de nascimento e de uma data de referência. Hoje ela está certa; daqui a alguns meses, metade dela estará errada, e ninguém vai lembrar de recalcular. Por isso a regra da federação manda enviar só o nascimento: o sistema calcula a idade na hora em que precisar dela, sempre com a data certa. Guarde a informação de origem e calcule o resto quando for usar.
+
+Com os quatro tipos de coluna identificados, o `drop` remove pelo nome:
+
+```{.python .resultado}
+fed = fed.drop(columns=["unnamed_0", "clube", "observacao", "idade", "nome_completo_1"])
+fed.columns
+```
+
+## A ordem das colunas e o arquivo final
+
+Para escolher a ordem das colunas, selecione-as numa lista, na ordem desejada. Uma lista também garante que nenhuma coluna a mais vai junto:
+
+```{.python .resultado}
+fed = fed[["inscricao", "nome", "nascimento", "categoria"]]
+fed.head(3)
+```
+
+O `drop` e a lista chegam ao mesmo lugar por caminhos diferentes. O `drop` diz o que sai, e deixa passar uma coluna nova que apareça no arquivo do ano que vem. A lista diz o que fica, e ignora qualquer coluna nova. Quando o destino exige um formato fixo, como o sistema da federação, a lista é mais segura.
+
+Por fim, o método `to_csv` grava a tabela num arquivo. O argumento `index=False` é essencial:
+
+```{.python .executar}
+fed.to_csv("inscricao_estadual.csv", index=False)
+```
+
+::: erro-comum
+Salvar com `to_csv` sem o `index=False`. Por padrão, o pandas grava o índice como a primeira coluna do arquivo, sem nome no cabeçalho. Quem ler o arquivo depois vai encontrar uma coluna `Unnamed: 0`, exatamente como a da planilha da federação. Foi assim que ela nasceu: alguém salvou a tabela sem o `index=False`. E, se o arquivo for lido e salvo de novo do mesmo jeito, aparece uma segunda, `Unnamed: 0.1`.
+:::
+
+Lendo o arquivo gravado, ele tem só as quatro colunas pedidas:
+
+```{.python .resultado}
+pd.read_csv("inscricao_estadual.csv").columns
+```
+
+::: {.pare-e-pense momento="depois"}
+Antes de mandar o arquivo, pergunte de cada coluna removida: alguém ainda precisa dela? As observações não foram para a federação, mas continuam na planilha original do clube, onde a secretaria precisa delas. Remover uma coluna do arquivo enviado não é o mesmo que apagá-la de onde ela veio.
+:::
+
+## Colunas em detalhe
+
+::: {.larguras valores="52,48"}
+| Forma | O que faz |
+|---|---|
+| `df.columns` | lista os nomes exatos das colunas |
+| `df.rename(columns={"a": "b"})` | troca os nomes indicados |
+| `df.columns = funcao(df.columns)` | troca todos os nomes por uma regra |
+| `df.drop(columns=["a", "b"])` | remove colunas pelo nome |
+| `df[["a", "b", "c"]]` | mantém só essas colunas, nessa ordem |
+| `df.nunique()` | valores diferentes por coluna (1 = constante) |
+| `df.isna().mean()` | fração de ausentes por coluna |
+| `df["a"].equals(df["b"])` | `True` se as duas colunas são idênticas |
+| `df.to_csv("x.csv", index=False)` | grava sem o índice |
+| `pd.read_csv("x.csv", index_col=0)` | lê usando a primeira coluna como índice |
+:::
+
+Renomeie por regra quando são muitas colunas, e acerte os detalhes com um dicionário. Remova colunas constantes, quase vazias, cópias e índices salvos; mantenha a informação de origem e calcule o resto quando precisar. Quando o formato final é fixo, diga as colunas que ficam, e não as que saem. E salve sempre com `index=False`, a não ser que o índice seja um dado de verdade; nesse caso, leia de volta com `index_col=0`.
+
+::: ia
+Peça a uma IA generativa para "deixar as colunas de `planilha_federacao_base.csv` no padrão `snake_case`", mostrando o `df.columns`. A IA costuma acertar a conversão, e às vezes escreve um dicionário com todos os nomes, um por um. Pergunte então como o código se comporta se a planilha do ano que vem tiver uma coluna a mais. O dicionário quebra; a função com `str.replace(r"\W+", "_")` continua funcionando. Peça também a lista de colunas que podem ser removidas: a IA reconhece bem o `Unnamed: 0` e a cópia, mas raramente sugere remover a idade, porque ela parece uma informação útil. O motivo para tirá-la é uma regra de negócio, e a regra só você conhece.
+:::
+
+## Exercícios
+
+Os exercícios usam o arquivo `planilha_patrocinio.csv`, com os contratos de patrocínio do clube. O Exercício 11.5 usa também o arquivo `planilha_patrocinio-2.csv`, exportado de outra planilha, com as colunas em outra ordem. As regras da tesouraria são estas:
+
+::: regra
+As colunas ficam em `snake_case`. As colunas finais são `empresa`, `cnpj`, `valor_mensal`, `inicio` e `fim`, nessa ordem. Índices salvos, colunas constantes, colunas vazias e a duração do contrato, que se calcula pelas datas, não ficam na tabela.
+:::
+
+::: {.exercicio nivel="1"}
+Mostre os nomes das colunas de `planilha_patrocinio.csv` e aponte o problema de cada um.
+:::
+
+::: {.exercicio nivel="1"}
+Converta todos os nomes para `snake_case` com a função `snake_case` do capítulo e mostre o resultado.
+:::
+
+::: {.exercicio nivel="2"}
+Encontre, com código, as colunas constantes, as colunas vazias e o índice salvo. Explique como cada uma foi encontrada.
+:::
+
+::: {.exercicio nivel="2"}
+A coluna da duração do contrato é redundante. Mostre que ela pode ser calculada a partir das datas de início e de fim, em meses, e confira se o cálculo bate com a coluna em todas as linhas.
+:::
+
+::: {.exercicio nivel="3"}
+Escreva uma função `preparar_patrocinio(arquivo)` que leia o arquivo, aplique as regras da tesouraria e devolva a tabela no formato final. A função não pode depender da ordem das colunas no arquivo. Aplique-a, sem mudar nada nela, a `planilha_patrocinio.csv` e a `planilha_patrocinio-2.csv`, e confira que as duas tabelas têm as mesmas colunas, na mesma ordem.
+:::
+
+::: {.missao missoes="Fase 11"}
+No Faxineiro de Dados, jogue a fase 11 do Tamanduá F.C., "O relatório da federação". A federação mandou o relatório de inscrições para a reta final da Copa, e a Dona Celeste precisa devolvê-lo no padrão do sistema do clube. As regras da fase dizem quais colunas ficam, com que nomes e em que ordem.
+:::
+
+![A fase 11 do Faxineiro de Dados.](../figuras/capturas/cap11-fase11.png){width=100%}
+
+## Resumo
+
+- Os nomes das colunas também precisam de limpeza: `df.columns` mostra os nomes exatos, com os espaços e os símbolos.
+- `rename(columns={...})` troca nomes específicos; uma função aplicada ao `columns`, como `snake_case`, troca todos por uma regra.
+- Colunas inúteis: índices salvos (`Unnamed: 0`), constantes (`nunique() == 1`) e quase vazias (`isna().mean()` alto).
+- Colunas redundantes: cópias (`equals`) e colunas calculadas, que envelhecem. Guarde a origem e calcule quando precisar.
+- `drop(columns=[...])` diz o que sai; `df[[...]]` diz o que fica e em que ordem.
+- `to_csv(..., index=False)` grava a tabela sem criar um `Unnamed: 0` para o próximo leitor.
+
+O que mudou: a inscrição da base chegou à federação antes do prazo, com quatro colunas e nenhum erro de importação, e a secretaria continuou com a planilha completa. Na rodada 17, em casa, o Tamanduá vence o Atlético Serra Azul, e a final da Copa do Planalto está marcada: contra o Ipê Roxo, o líder.

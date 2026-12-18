@@ -660,13 +660,65 @@ def vendas_cantina():
     salvar("vendas_cantina-2.csv", colunas, gerar(103, 34, {2, 14, 29}, {20}, {9}, {12, 31}))
 
 
+def planilha_federacao_base():
+    """Capítulo 11: planilha da federação para inscrever a base no Estadual.
+    Problemas: nomes de colunas com espaços, acentos e símbolos; uma coluna "Unnamed: 0" (índice salvo
+    no arquivo); uma coluna constante (Clube); uma quase vazia (Observação); uma calculada (Idade)
+    e uma cópia de outra (o nome repetido, que o pandas lê como "Nome Completo.1")."""
+    import pandas as pd
+    rnd = random.Random(11)
+    ref = date(2026, 9, 1)
+    linhas = []
+    for k, nome in enumerate(nomes(random.Random(111), 22), start=1):
+        categoria = rnd.choice(["sub-17", "sub-20"])
+        ano = rnd.choice([2009, 2010]) if categoria == "sub-17" else rnd.choice([2006, 2007, 2008])
+        nasc = date(ano, 1, 1) + timedelta(days=rnd.randrange(365))
+        idade = ref.year - nasc.year - ((ref.month, ref.day) < (nasc.month, nasc.day))
+        obs = {5: "falta foto", 16: "conferir RG"}.get(k, "")
+        linhas.append([2600 + k, nome, nasc.isoformat(), categoria, idade, "Tamanduá F.C.", obs, nome])
+    df = pd.DataFrame(linhas, columns=["Inscrição Nº", "Nome Completo", "Data de Nascimento", "Categoria ",
+                                       "Idade", "Clube", "Observação", "Nome Completo"])
+    PASTA.mkdir(exist_ok=True)
+    df.to_csv(PASTA / "planilha_federacao_base.csv")  # sem index=False, de propósito
+    print(f"planilha_federacao_base.csv: {len(df)} linhas")
+
+
+def planilha_patrocinio():
+    """Capítulo 11 (exercícios): contratos de patrocínio exportados de duas planilhas diferentes.
+    Problemas: os mesmos do exemplo do capítulo, com as colunas em outra ordem no segundo arquivo."""
+    import pandas as pd
+    def gerar(semente, empresas, arquivo, ordem):
+        rnd = random.Random(semente)
+        linhas = []
+        for nome, cnpj in empresas:
+            inicio = date(rnd.choice([2025, 2026]), rnd.choice([1, 3, 7]), 1)
+            meses = rnd.choice([6, 12, 24])
+            fim_mes = inicio.month - 1 + meses
+            fim = date(inicio.year + fim_mes // 12, fim_mes % 12 + 1, 1)
+            linhas.append({"Empresa ": nome, "CNPJ": cnpj, "Valor Mensal (R$)": rnd.choice([800, 1200, 2500]),
+                           "Início Contrato": inicio.isoformat(), "Fim Contrato": fim.isoformat(),
+                           "Duração (meses)": meses, "Clube": "Tamanduá F.C.", "Obs.": ""})
+        df = pd.DataFrame(linhas)[ordem]
+        df.to_csv(PASTA / arquivo)
+        print(f"{arquivo}: {len(df)} linhas")
+    empresas = [("MERCADO PEQUI LTDA", "12345678000190"), ("AUTO PECAS ZE ME", "23456789000101"),
+                ("PADARIA SERENA LTDA", "34567890000112"), ("FARMACIA VIDA ME", "45678901000123"),
+                ("OTICA FOCO LTDA", "56789012000134"), ("POSTO BURITI LTDA", "67890123000145")]
+    empresas2 = [("ACADEMIA FORCA ME", "78901234000156"), ("LOJA DO ESPORTE LTDA", "89012345000167"),
+                 ("CONSTRUTORA VALE LTDA", "90123456000178"), ("SORVETERIA POLO ME", "11223344000189")]
+    ordem1 = ["Empresa ", "CNPJ", "Valor Mensal (R$)", "Início Contrato", "Fim Contrato", "Duração (meses)", "Clube", "Obs."]
+    ordem2 = ["Clube", "CNPJ", "Empresa ", "Início Contrato", "Duração (meses)", "Fim Contrato", "Obs.", "Valor Mensal (R$)"]
+    gerar(112, empresas, "planilha_patrocinio.csv", ordem1)
+    gerar(113, empresas2, "planilha_patrocinio-2.csv", ordem2)
+
+
 def conferir():
     """Confere os limites de tamanho de nomes e bairros em todos os arquivos de dados."""
     problemas = []
     for arquivo in sorted(PASTA.glob("*.csv")):
         with open(arquivo, encoding="utf-8") as f:
             for linha in csv.DictReader(f):
-                for coluna, limite in (("bairro", MAX_BAIRRO), ("nome", MAX_NOME), ("atleta", MAX_NOME), ("candidato", MAX_NOME), ("cliente", MAX_NOME), ("aluno", MAX_NOME)):
+                for coluna, limite in (("bairro", MAX_BAIRRO), ("nome", MAX_NOME), ("atleta", MAX_NOME), ("candidato", MAX_NOME), ("cliente", MAX_NOME), ("aluno", MAX_NOME), ("Nome Completo", MAX_NOME)):
                     valor = linha.get(coluna)
                     if valor and len(valor) > limite:
                         problemas.append(f"{arquivo.name}: {coluna} {valor!r} ({len(valor)})")
@@ -695,4 +747,6 @@ if __name__ == "__main__":
     estoque_cantina()
     testes_fisicos_2()
     vendas_cantina()
+    planilha_federacao_base()
+    planilha_patrocinio()
     conferir()

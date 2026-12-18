@@ -1,0 +1,215 @@
+# Trinta e sete gols numa partida: valores impossíveis e regras de negócio {#sec-cap10}
+
+::: abertura
+**Seu Valdir:** Posso subir alguns meninos da base para treinar com o time na reta final. Quero os mais rápidos e os que mais jogaram.
+
+**Tonhão:** Olha esse Kaique: 30 metros em 1,2 segundo! Sobe esse menino hoje!
+
+**Você:** O recorde mundial dos 30 metros passa de 3,5 segundos. Ou o Kaique é um foguete, ou o cronômetro quebrou. Antes de escolher, vou passar a planilha da base pelas regras do mundo real.
+:::
+
+Os capítulos anteriores trataram de valores que faltavam ou que estavam escritos do jeito errado. Este capítulo trata de valores que estão lá, no formato certo, com o tipo certo, e mesmo assim não podem ser verdade: uma idade de 160 anos, um sprint mais rápido do que o de qualquer ser humano, mais minutos jogados do que os jogos tinham. O pandas não tem como saber que esses valores são impossíveis. Quem sabe é a regra de negócio, e o trabalho deste capítulo é transformar cada regra em código.
+
+Ao fim deste capítulo, você vai saber:
+
+- distinguir um valor impossível de um valor improvável;
+- transformar uma regra de negócio em uma máscara, com comparações e `between`;
+- escolher entre remover a linha, trocar o valor por `NaN` e limitar o valor a uma faixa;
+- trocar valores por `NaN` com `mask` e limitá-los com `clip`;
+- aplicar regras que envolvem mais de uma coluna.
+
+## Impossível e improvável
+
+A avaliação da base sub-20 está no arquivo `testes_fisicos_2.csv`: a idade, o tempo no sprint de 30 metros, o salto vertical, os jogos disputados no mês e os minutos jogados.
+
+```{.python .executar}
+import pandas as pd
+
+base = pd.read_csv("testes_fisicos_2.csv")
+```
+
+```{.python .resultado}
+base.head()
+```
+
+O `describe`, do Capítulo 2, é o jeito mais rápido de ver os extremos de cada coluna:
+
+```{.python .resultado}
+base.describe()
+```
+
+Os mínimos e os máximos contam a história. Há um atleta de 3 anos e outro de 160 numa base sub-20. Há um sprint de 0 segundo. Há um salto de 412 centímetros, mais de quatro metros. E há minutos negativos. Nenhum desses valores é raro: todos são **impossíveis**, porque contrariam o que se sabe sobre o mundo real.
+
+Um valor **improvável** é outra coisa. Um salto de 52 cm é alto para um atleta da base, mas acontece. Um atleta que jogou todos os minutos do mês é raro, mas pode. Valores improváveis são descobertos com estatística, comparando cada valor com os outros, e às vezes são justamente os mais interessantes da tabela: o menino que salta 52 cm pode ser o próximo titular. Esse é um assunto do volume 2. Aqui, o critério não é estatístico. É uma regra, que vem de quem conhece o assunto.
+
+::: regra
+A base sub-20 tem atletas de 15 a 20 anos; uma idade fora dessa faixa é erro de digitação, e a secretaria confere a certidão. Nenhum atleta corre 30 metros em menos de 3,5 segundos, e um tempo menor é erro do cronômetro: o atleta refaz o teste. Nenhum salto passa de 100 cm; um salto maior foi digitado sem a vírgula e também é refeito. Os minutos no mês ficam entre 0 e 90 vezes o número de jogos disputados; valores fora disso vêm de erros de lançamento (acréscimos somados, sinal trocado) e são limitados a essa faixa.
+:::
+
+::: {.pare-e-pense momento="antes"}
+Antes de escrever o código, pergunte de cada regra: quem a definiu, e ela vale para o arquivo inteiro? A faixa de 15 a 20 anos vale para a base, mas não para o elenco profissional. O limite de 90 minutos por jogo vale para jogos sem prorrogação. Uma regra certa, aplicada ao conjunto errado, cria erros novos.
+:::
+
+## A regra vira máscara
+
+Cada regra é uma condição sobre uma ou mais colunas, e cada condição é uma máscara de `True` e `False`, como no Capítulo 1. Para faixas, o método `between` evita escrever duas comparações. Ele inclui as duas pontas por padrão:
+
+```{.python .resultado}
+idade_ok = base["idade"].between(15, 20)
+base[~idade_ok]
+```
+
+O `~` inverte a máscara e mostra quem viola a regra: o Otávio, com 3 anos, e a Carla, com 160. As outras regras são comparações simples:
+
+```{.python .resultado}
+print("sprint impossível:", (base["sprint_30m_s"] < 3.5).sum())
+print("salto impossível:", (base["salto_cm"] > 100).sum())
+```
+
+::: erro-comum
+Esquecer que uma comparação com `NaN` dá sempre `False`. Se a coluna `idade` tivesse um valor ausente, `base["idade"].between(15, 20)` daria `False` para ele, e um filtro como `base[base["idade"].between(15, 20)]` removeria a linha junto com as idades impossíveis, sem aviso. Antes de filtrar, confira os ausentes com `isna().sum()`, e decida separadamente o que fazer com eles. O mesmo vale para uma regra aplicada a uma coluna de números guardados como texto: a comparação `"4,1" < 3.5` dá erro, e a coluna precisa ser convertida antes, como no Capítulo 6.
+:::
+
+## Três tratamentos
+
+Encontrar o valor impossível é a metade do trabalho. A outra metade é decidir o que fazer com ele, e existem três caminhos:
+
+- **remover a linha**, quando a linha inteira não serve: uma venda estornada que foi lançada como venda, um teste que não pertence a ninguém;
+- **trocar o valor por `NaN`**, quando só aquele valor está errado e o certo não pode ser deduzido: o sprint do cronômetro quebrado, a idade digitada errado;
+- **limitar o valor à faixa**, quando se sabe que o valor certo está na ponta da faixa: os minutos acima do máximo possível são o máximo possível.
+
+Na avaliação da base, remover a linha seria um desperdício. O Kaique tem um sprint impossível, mas o salto, a idade e os minutos dele estão certos. Removê-lo da tabela tiraria da avaliação um atleta que existe, e com três valores válidos.
+
+## Trocar por `NaN`: o método `mask`
+
+O método `mask` troca por `NaN` os valores em que a condição é `True` e mantém os outros. Ele é a tradução direta de "este valor é impossível, então não sabemos o valor":
+
+```{.python .resultado}
+base["sprint_30m_s"] = base["sprint_30m_s"].mask(base["sprint_30m_s"] < 3.5)
+base["salto_cm"] = base["salto_cm"].mask(base["salto_cm"] > 100)
+base["idade"] = base["idade"].mask(~base["idade"].between(15, 20))
+base.loc[[3, 8, 12, 17, 21], ["atleta", "idade", "sprint_30m_s", "salto_cm"]]
+```
+
+Repare que a coluna `idade` virou `float64`: o `NaN` não cabe numa coluna de inteiros, como você viu no Capítulo 3. Se ela precisar ser inteira, use `astype("Int64")`.
+
+O `mask` tem um irmão, o `where`, que faz o contrário: mantém os valores em que a condição é `True` e troca os outros por `NaN`. As duas linhas abaixo fazem a mesma coisa; use a que deixar a regra mais fácil de ler:
+
+```python
+base["salto_cm"].mask(base["salto_cm"] > 100)
+base["salto_cm"].where(base["salto_cm"] <= 100)
+```
+
+Por que não corrigir o salto de 412 para 41,2? A explicação mais provável é a vírgula esquecida, mas 412 também poderia ser 41 com um 2 digitado a mais. A regra da comissão é refazer o teste, e não adivinhar. Um valor impossível só deve ser corrigido quando a correção é certa, e não apenas provável.
+
+## Limitar a uma faixa: o método `clip`
+
+O método `clip` leva para a ponta da faixa os valores que estão fora dela: o que está abaixo do `lower` vira o `lower`, o que está acima do `upper` vira o `upper`, e o resto não muda. Na regra dos minutos, o limite de cima não é um número fixo: depende de quantos jogos cada atleta disputou. O `clip` aceita uma coluna inteira como limite, e compara linha a linha:
+
+```{.python .resultado}
+maximo = base["jogos_mes"] * 90
+fora = (base["minutos_mes"] < 0) | (base["minutos_mes"] > maximo)
+base.loc[fora, ["atleta", "jogos_mes", "minutos_mes"]]
+```
+
+```{.python .resultado}
+base["minutos_mes"] = base["minutos_mes"].clip(lower=0, upper=maximo)
+base.loc[fora, ["atleta", "jogos_mes", "minutos_mes"]]
+```
+
+A Gabriela Costa jogou 3 jogos, e os 297 minutos lançados viraram 270, o máximo possível. A Carla Carvalho, com -45 minutos, ficou com 0. Essa é uma **regra entre colunas**: o limite de uma coluna depende do valor de outra, na mesma linha. Outras regras entre colunas comuns são "ninguém marca mais gols do que finalizou", "a chegada é depois da saída" e "o total é a quantidade vezes o preço".
+
+Limitar é a escolha certa quando a regra diz qual é o valor certo, como aqui. Quando a regra só diz que o valor está errado, limitar inventa um dado: um sprint de 1,2 s limitado a 3,5 s seria o recorde mundial do Kaique.
+
+## A decisão
+
+Com as regras aplicadas, a escolha da comissão técnica é um filtro:
+
+::: regra
+Sobe para treinar com o profissional quem tem pelo menos 17 anos, corre os 30 metros em até 4,30 s, salta pelo menos 45 cm e jogou pelo menos 180 minutos no mês.
+:::
+
+```{.python .executar}
+def sobe(df):
+    return df[(df["idade"] >= 17) & (df["sprint_30m_s"] <= 4.30)
+              & (df["salto_cm"] >= 45) & (df["minutos_mes"] >= 180)]
+```
+
+```{.python .resultado}
+sobe(base)[["atleta", "idade", "sprint_30m_s", "salto_cm", "minutos_mes"]]
+```
+
+Três atletas sobem. Com a tabela original, sem as regras, seriam quatro:
+
+```{.python .resultado}
+sobe(pd.read_csv("testes_fisicos_2.csv"))["atleta"].tolist()
+```
+
+O quarto é o Kaique, com o sprint de 1,2 segundo. Os valores ausentes também fazem efeito aqui: como toda comparação com `NaN` é `False`, quem ficou com algum `NaN` não passa no filtro. É o que a regra pede (o Kaique refaz o sprint antes de ser avaliado), mas é bom saber que aconteceu, e não descobrir depois.
+
+## Valores impossíveis em detalhe
+
+::: {.larguras valores="50,50"}
+| Forma | O que faz |
+|---|---|
+| `df.describe()` | mostra mínimos e máximos: o primeiro lugar para procurar |
+| `s.between(a, b)` | `True` se o valor está entre `a` e `b`, pontas incluídas |
+| `s.between(a, b, inclusive="neither")` | o mesmo, sem incluir as pontas |
+| `df[mascara]` | mantém só as linhas válidas (remove as outras) |
+| `s.mask(condicao)` | troca por `NaN` onde a condição é `True` |
+| `s.where(condicao)` | troca por `NaN` onde a condição é `False` |
+| `s.mask(condicao, valor)` | troca pelo valor indicado, e não por `NaN` |
+| `s.clip(lower=a, upper=b)` | leva para a ponta da faixa o que está fora dela |
+| `s.clip(upper=outra_coluna)` | limite diferente em cada linha |
+:::
+
+Remova a linha quando ela inteira é inválida. Troque por `NaN` quando só o valor está errado e o certo não pode ser deduzido. Limite com `clip` quando a regra diz qual é o valor certo. Nos três casos, a regra vem de quem conhece o assunto, e não de um cálculo sobre os dados.
+
+::: ia
+Peça a uma IA generativa para "remover os outliers" de `testes_fisicos_2.csv`, sem passar as regras da comissão. A resposta mais comum usa um critério estatístico, como o intervalo interquartil ou o z-score, e remove as linhas inteiras. Compare o resultado com o deste capítulo. O critério estatístico costuma pegar o sprint de 0 s e o salto de 412 cm, mas pode deixar passar uma idade impossível que não é extrema o suficiente, e pode remover um atleta só porque ele é muito bom. E, ao remover a linha, ele joga fora os valores válidos do Kaique. Uma regra de negócio, quando existe, vale mais do que qualquer estatística.
+:::
+
+## Exercícios
+
+Os exercícios usam o arquivo `vendas_cantina.csv`, com as vendas da cantina num jogo em casa. O Exercício 10.5 usa também o arquivo `vendas_cantina-2.csv`, de outro jogo. As regras da cantina são estas:
+
+::: regra
+A quantidade de uma venda é pelo menos 1: uma quantidade zero ou negativa é um estorno lançado como venda, e a linha deve ser removida. O preço unitário fica entre 0,01 e 20 reais; um preço fora dessa faixa foi digitado errado e vira ausente. O total é sempre a quantidade vezes o preço unitário: quando não bate, vale a conta, e não o total digitado.
+:::
+
+::: {.exercicio nivel="1"}
+Use o `describe` em `vendas_cantina.csv`. Quais colunas têm valores impossíveis? Quais são?
+:::
+
+::: {.exercicio nivel="1"}
+Remova as vendas com quantidade menor do que 1. Quantas sobram?
+:::
+
+::: {.exercicio nivel="2"}
+Troque por `NaN` os preços unitários fora da faixa da regra, com `mask` e `between`. Quantos preços foram trocados? Por que não dividir por 100 os preços de 450 e 250?
+:::
+
+::: {.exercicio nivel="2"}
+Encontre as vendas em que o total não é a quantidade vezes o preço unitário e corrija o total. Cuidado com as vendas de preço ausente: qual deve ser o total delas?
+:::
+
+::: {.exercicio nivel="3"}
+Escreva uma função `limpar_vendas(df)` que aplique as três regras da cantina, na ordem certa, e devolva a tabela limpa. Aplique a função, sem mudar nada nela, a `vendas_cantina.csv` e a `vendas_cantina-2.csv`, e mostre, para cada arquivo, o faturamento total do jogo antes e depois da limpeza.
+:::
+
+::: {.missao missoes="Fase 10"}
+No Faxineiro de Dados, jogue a fase 10 do Tamanduá F.C., "Trinta e sete gols numa partida". O scout tem atleta de 230 anos, jogo de 900 minutos e um menino com mais gols do que finalizações. Cada regra de negócio da fase diz também o tratamento: algumas linhas são removidas, e outros valores são limitados à faixa. Leia com atenção qual é qual.
+:::
+
+![A fase 10 do Faxineiro de Dados.](../figuras/capturas/cap10-fase10.png){width=100%}
+
+## Resumo
+
+- Um valor impossível contraria o mundo real; um valor improvável é só raro. Os impossíveis são encontrados por regras de negócio; os improváveis, por estatística, no volume 2.
+- O `describe` mostra os extremos; `between` e as comparações transformam cada regra numa máscara.
+- Comparações com `NaN` dão `False`: confira os ausentes antes de filtrar.
+- Três tratamentos: remover a linha (a linha toda é inválida), trocar por `NaN` com `mask` (o valor certo não pode ser deduzido) e limitar com `clip` (a regra diz qual é o valor certo).
+- O `clip` aceita uma coluna como limite, para regras entre colunas.
+- Só corrija um valor impossível quando a correção for certa, e não apenas provável.
+
+O que mudou: três atletas da base subiram para treinar com o profissional, e o Kaique refez o sprint: 4,25 segundos, rápido de verdade, mas humano. Na rodada 16, fora de casa, o Tamanduá vence o União Buriti.

@@ -209,6 +209,27 @@
       "recorte": {
         "seletor": "main"
       }
+    },
+    {
+      "arquivo": "cap10-fase10.png",
+      "url": "faxineiro-de-dados/?teste",
+      "acoes": [
+        {
+          "clicar": "text=ABRIR ESTE ÁLBUM →"
+        },
+        {
+          "pausa": 600
+        },
+        {
+          "clicar": "text=Trinta e sete gols"
+        },
+        {
+          "pausa": 15000
+        }
+      ],
+      "recorte": {
+        "seletor": "main"
+      }
     }
   ]
 }

@@ -576,3 +576,68 @@ df = padronizar_estoque(pd.read_csv("estoque_cantina-2.csv"))
 df["fornecedor"].value_counts(dropna=False)
 ```
 :::
+
+## Capítulo 10
+
+::: {.resposta exercicio="10.1"}
+```{.python .resultado}
+vendas = pd.read_csv("vendas_cantina.csv")
+vendas.describe()
+```
+
+A quantidade tem mínimo -1, e há também vendas com quantidade 0 (o `describe` não mostra, mas um filtro `vendas["quantidade"] < 1` encontra). O preço unitário vai de 0 a 450, e nenhum produto da cantina custa mais de 20 reais nem sai de graça. O total tem um valor negativo e um máximo de 900, consequências dos outros dois erros.
+:::
+
+::: {.resposta exercicio="10.2"}
+```{.python .resultado}
+vendas = vendas[vendas["quantidade"] >= 1]
+len(vendas)
+```
+
+Sobram 38 vendas.
+:::
+
+::: {.resposta exercicio="10.3"}
+```{.python .resultado}
+preco_ok = vendas["preco_unit"].between(0.01, 20)
+print("trocados:", (~preco_ok).sum())
+vendas["preco_unit"] = vendas["preco_unit"].mask(~preco_ok)
+vendas[vendas["preco_unit"].isna()]
+```
+
+Foram 3 preços: um zero e dois sem a vírgula. Dividir por 100 daria 4,50 para a pipoca e 2,50 para o café, os preços de tabela, e a correção é muito provável. Mas a regra da cantina manda deixar ausente: quem confirma o valor é o caixa, que pode ter cobrado outro preço naquele dia. O livro segue a regra; se a cantina quisesse a correção, ela entraria na regra.
+:::
+
+::: {.resposta exercicio="10.4"}
+```{.python .resultado}
+conta = (vendas["quantidade"] * vendas["preco_unit"]).round(2)
+errado = (vendas["total"] != conta) & vendas["preco_unit"].notna()
+vendas[errado]
+```
+
+```{.python .resultado}
+vendas["total"] = conta
+vendas["total"].isna().sum()
+```
+
+Três vendas tinham o total digitado errado. Pela regra, o total é sempre a conta, e por isso a coluna inteira passa a ser a conta. Nas vendas com preço ausente, a conta dá `NaN`: sem o preço, o total também é desconhecido. Manter o total digitado nelas seria manter o erro que levou o preço a ser descartado. O `round(2)` evita diferenças minúsculas das contas com decimais, como 13,499999 no lugar de 13,5.
+:::
+
+::: {.resposta exercicio="10.5"}
+```{.python .executar}
+def limpar_vendas(df):
+    df = df[df["quantidade"] >= 1]
+    df["preco_unit"] = df["preco_unit"].mask(~df["preco_unit"].between(0.01, 20))
+    df["total"] = (df["quantidade"] * df["preco_unit"]).round(2)
+    return df
+```
+
+```{.python .resultado}
+for arquivo in ["vendas_cantina.csv", "vendas_cantina-2.csv"]:
+    original = pd.read_csv(arquivo)
+    limpa = limpar_vendas(original)
+    print(arquivo, "| antes:", original["total"].sum(), "| depois:", limpa["total"].sum())
+```
+
+A ordem importa: primeiro saem as linhas inteiras inválidas, depois o valor inválido vira ausente, e só então o total é recalculado. O faturamento "antes" é inflado pelos preços sem vírgula; o "depois" não inclui as vendas de preço ausente, que ficam para o caixa conferir.
+:::

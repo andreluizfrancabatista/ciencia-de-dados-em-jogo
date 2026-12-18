@@ -596,6 +596,70 @@ def estoque_cantina():
     salvar("estoque_cantina-2.csv", colunas, gerar(93, 24, True))
 
 
+def testes_fisicos_2():
+    """Capítulo 10: avaliação da base sub-20 para subir ao profissional.
+    Problemas: idade fora da faixa (3, 160), sprint impossível (1,2 s; 0 s), salto digitado sem a
+    vírgula (412 no lugar de 41,2), minutos no mês acima do possível pelos jogos disputados e
+    minutos negativos."""
+    rnd = random.Random(10)
+    linhas = []
+    for k, nome in enumerate(nomes(random.Random(101), 26), start=1):
+        idade = rnd.randint(16, 20)
+        sprint = round(rnd.uniform(4.0, 4.7), 2)
+        salto = round(rnd.uniform(36, 52), 1)
+        jogos = rnd.randint(2, 5)
+        minutos = rnd.randint(0, jogos * 90)
+        if k == 4:
+            idade = 3
+        if k == 18:
+            idade = 160
+        if k == 9:
+            sprint = 1.2
+        if k == 22:
+            sprint = 0.0
+        if k == 13:
+            salto = 412.0
+        if k in (6, 20):
+            minutos = jogos * 90 + rnd.choice([12, 27])
+        if k == 25:
+            minutos = -45
+        if k == 9:  # o atleta do sprint impossível parece o melhor da base
+            salto, minutos, idade = 50.5, 300, 18
+        linhas.append([k, nome, idade, sprint, salto, jogos, minutos])
+    salvar("testes_fisicos_2.csv", ["teste", "atleta", "idade", "sprint_30m_s", "salto_cm", "jogos_mes", "minutos_mes"], linhas)
+
+
+def vendas_cantina():
+    """Capítulo 10 (exercícios): vendas da cantina, com quantidade, preço unitário e total.
+    Problemas: quantidade negativa ou zero, preço zero, preço sem a vírgula (700 no lugar de 7,00)
+    e total que não bate com quantidade vezes preço."""
+    precos = {"pastel": 7.0, "refrigerante": 5.0, "água": 3.0, "pipoca": 4.5, "espetinho": 9.0, "café": 2.5}
+
+    def gerar(semente, n, neg, zero_preco, sem_virgula, total_errado):
+        rnd = random.Random(semente)
+        linhas = []
+        for k in range(1, n + 1):
+            produto = rnd.choice(list(precos))
+            qtd = rnd.choices([1, 2, 3], weights=[6, 3, 1])[0]
+            preco = precos[produto]
+            total = round(qtd * preco, 2)
+            if k in neg:
+                qtd = rnd.choice([-1, -2, 0])
+                total = round(qtd * preco, 2)
+            if k in zero_preco:
+                preco, total = 0.0, 0.0
+            if k in sem_virgula:
+                preco = preco * 100
+                total = round(qtd * preco, 2)
+            if k in total_errado:
+                total = round(total + rnd.choice([1.0, 2.5, 10.0]), 2)
+            linhas.append([k, produto, qtd, preco, total])
+        return linhas
+    colunas = ["venda", "produto", "quantidade", "preco_unit", "total"]
+    salvar("vendas_cantina.csv", colunas, gerar(102, 40, {5, 23}, {11}, {17, 30}, {8, 26, 35}))
+    salvar("vendas_cantina-2.csv", colunas, gerar(103, 34, {2, 14, 29}, {20}, {9}, {12, 31}))
+
+
 def conferir():
     """Confere os limites de tamanho de nomes e bairros em todos os arquivos de dados."""
     problemas = []
@@ -629,4 +693,6 @@ if __name__ == "__main__":
     patrocinadores()
     turmas_escolinha()
     estoque_cantina()
+    testes_fisicos_2()
+    vendas_cantina()
     conferir()

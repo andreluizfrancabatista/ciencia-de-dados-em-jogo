@@ -93,7 +93,10 @@ def percorrer(blocos, celulas, estado):
 def main():
     pasta = VOLUME / "notebooks"
     pasta.mkdir(exist_ok=True)
-    existentes = {p.name for p in (VOLUME / "dados").glob("*.csv")}
+    # só os arquivos que estão no repositório (os gerados pelos exemplos, como inscricao_estadual.csv, ficam de fora)
+    ignorados = subprocess.run(["git", "check-ignore"] + [str(p) for p in (VOLUME / "dados").glob("*.csv")],
+                               capture_output=True, text=True).stdout.split()
+    existentes = {p.name for p in (VOLUME / "dados").glob("*.csv") if str(p) not in ignorados}
     for qmd in sorted((VOLUME / "capitulos").glob("[0-9][0-9]-*.qmd")):
         cap = int(qmd.name[:2])
         doc = pandoc_json(qmd)

@@ -242,7 +242,7 @@ def kombi():
         return linhas
     colunas = ["viagem", "destino", "hodometro_km", "litros"]
     salvar("kombi.csv", colunas, gerar(41, 152300, 16, {0, 5, 6, 15},
-           ["Serra Azul", "Buriti", "Lobeira", "Vereda", "Pequi", "treino"]))
+           ["S. Azul", "Buriti", "Lobeira", "Vereda", "Pequi", "treino"]))
     salvar("kombi-2.csv", colunas, gerar(42, 158900, 14, {3, 9, 12, 13},
            ["Carcará", "Jatobá", "Sabiá", "Ipê Roxo", "treino"]))
 
@@ -401,13 +401,13 @@ def viagens_kombi():
     Problemas: datas e horas em quatro formatos (ISO, barra, hífen e ponto), muitas com o dia
     menor ou igual a 12 (ambíguas), e a próxima viagem ainda "a definir"."""
     rnd = random.Random(7)
-    duracao = {"Carcará": 95, "Lobeira": 70, "Vereda": 120, "Atlético Serra Azul": 150,
+    duracao = {"Carcará": 95, "Lobeira": 70, "Vereda": 120, "S. Azul": 150,
                "Pequi": 135, "Sabiá": 85, "Jatobá": 110, "Buriti": 60, "Ipê Roxo": 100}
     viagens = [
         (date(2025, 3, 9), "Buriti"), (date(2025, 4, 6), "Pequi"), (date(2025, 5, 4), "Sabiá"),
         (date(2025, 6, 1), "Vereda"), (date(2025, 7, 6), "Pequi"), (date(2025, 8, 3), "Lobeira"),
         (date(2025, 9, 7), "Carcará"), (date(2025, 10, 5), "Pequi"), (date(2026, 3, 15), "Carcará"),
-        (date(2026, 4, 12), "Lobeira"), (date(2026, 5, 10), "Vereda"), (date(2026, 6, 7), "Atlético Serra Azul"),
+        (date(2026, 4, 12), "Lobeira"), (date(2026, 5, 10), "Vereda"), (date(2026, 6, 7), "S. Azul"),
         (date(2026, 7, 5), "Sabiá"), (date(2026, 8, 9), "Jatobá"),
     ]
     formatos = ["barra", "iso", "hifen", "ponto"]
@@ -776,7 +776,7 @@ def promovidos():
             linhas.insert(k, ["", data_em(treinos[1], "barra"), "goleiro", "6", 90, "Comissão técnica", ""])
         for k in copias:
             linhas.insert(k + 1, list(linhas[k]))
-        return pd.DataFrame(linhas, columns=[" Atleta ", "Data do Treino", "Posição", "Nota (0 a 10)",
+        return pd.DataFrame(linhas, columns=[" Atleta ", "Data do Treino", "Posição", "Nota",
                                              "Minutos", "Avaliador", "Obs."])
     df = gerar(12, atletas, ultimo, treinos,
                {"Gabriela Lima": "iso", "Kaique Almeida": "iso", "Gabriela Costa": "hifen"},

@@ -32,8 +32,14 @@ fed = pd.read_csv("planilha_federacao_base.csv")
 fed.columns
 ```
 
+Com nove colunas, as primeiras linhas não cabem lado a lado na página. O `iloc` também seleciona colunas pela posição: `fed.iloc[:3, :5]` são as três primeiras linhas e as cinco primeiras colunas, e `fed.iloc[:3, 5:]`, as mesmas linhas com as colunas restantes:
+
 ```{.python .resultado}
-fed.head(3)
+fed.iloc[:3, :5]
+```
+
+```{.python .resultado}
+fed.iloc[:3, 5:]
 ```
 
 Cada nome tem um problema. `Unnamed: 0` não tem nome nenhum: o pandas inventou esse nome porque a primeira coluna do arquivo veio com o cabeçalho vazio. `Inscrição Nº` tem acento, espaço e o símbolo `º`. `Categoria ` tem um espaço no fim, invisível. E `Nome Completo.1` é o nome que o pandas deu à segunda coluna chamada `Nome Completo`, porque uma tabela do pandas não pode ter duas colunas com o mesmo nome.

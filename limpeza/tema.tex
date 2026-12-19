@@ -82,24 +82,26 @@
 {\footnotesize\linespread{1}\selectfont #4\par}
 \end{tcolorbox}}
 \newenvironment{personagens}{\par\noindent\begin{minipage}{\linewidth}\begin{tcbraster}[raster columns=4, raster equal height=rows,
-  raster column skip=3mm, raster row skip=3mm, raster before skip=8pt, raster after skip=10pt]}{\end{tcbraster}\end{minipage}\par\medskip}
+  raster column skip=3mm, raster row skip=3mm, raster before skip=8pt, raster after skip=10pt]}{\end{tcbraster}\unskip\end{minipage}{\parfillskip=0pt\par}\medskip}
 
-% Cartões grandes de personagem (O Tamanduá F.C.): figurinha com retrato à esquerda e texto à direita
+% Cartões grandes de personagem (O Tamanduá F.C.): figurinha com retrato no alto e texto abaixo,
+% numa matriz 2 x 2 que fica inteira na mesma página
 \newcommand{\cartagrande}[4]{%
 \begin{tcolorbox}[enhanced, colback=white, colframe=albumpapelescuro, boxrule=0.8pt, arc=2mm,
-  left=5pt, right=10pt, top=5pt, bottom=5pt, sidebyside, sidebyside align=center,
-  lefthand width=34mm, sidebyside gap=12pt, segmentation hidden]
+  left=8pt, right=8pt, top=8pt, bottom=8pt, halign=center]
 \begin{tcolorbox}[enhanced, colback=albumpapel, colframe=albumsec!60, boxrule=0.6pt, arc=1.5mm,
-  borderline={0.6pt}{-2.5pt}{albumsec!50, dashed}, left=2pt, right=2pt, top=2pt, bottom=2pt, halign=center]
-\includegraphics[height=36mm]{#1}
+  borderline={0.6pt}{-2.5pt}{albumsec!50, dashed}, left=2pt, right=2pt, top=2pt, bottom=2pt,
+  halign=center, width=40mm]
+\includegraphics[height=38mm]{#1}
 \end{tcolorbox}
-\tcblower
+\vspace{4pt}
 {\fontetitulo\bfseries\Large\color{albumprim}#2\par}
 {\fontetitulo\small\color{albumsec!85!black}#3\par}\vspace{4pt}
-{\linespread{1.05}\selectfont #4\par}
+{\raggedright\linespread{1.05}\selectfont\small #4\par}
 \end{tcolorbox}}
-\newenvironment{personagensgrandes}{\par\noindent\begin{tcbraster}[raster columns=1,
-  raster row skip=3mm, raster before skip=8pt, raster after skip=10pt]}{\end{tcbraster}\par\medskip}
+\newenvironment{personagensgrandes}{\par\noindent\begin{minipage}{\hsize}\ignorespaces\begin{tcbraster}[raster columns=2,
+  raster equal height=rows, raster column skip=5mm, raster row skip=5mm,
+  raster before skip=8pt, raster after skip=10pt]}{\end{tcbraster}\unskip\end{minipage}{\parfillskip=0pt\par}\medskip}
 
 % Sem hifenização em todo o livro (palavras nunca são partidas no fim da linha)
 \hyphenpenalty=10000

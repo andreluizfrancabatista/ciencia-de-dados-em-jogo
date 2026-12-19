@@ -41,12 +41,12 @@ A exploração vira uma lista de suspeitas, e cada suspeita aponta para o capít
 ::: {.larguras valores="28,48,24"}
 | Coluna | Suspeita | Capítulo |
 |---|---|---|
-| todas | `Unnamed: 0`, nomes com espaço, acento e parênteses | 11 |
+| todas | `Unnamed: 0`, nomes com espaço, acento e ponto | 11 |
 | `Avaliador`, `Obs.` | constante e vazia | 11 |
 | ` Atleta ` | espaços sobrando; linhas sem atleta | 8 e 3 |
 | `Data do Treino` | quatro formatos, inclusive `aaaa-mm-dd` | 7 |
 | `Posição` | maiúsculas, abreviações (`Lat.`, `Zag.`), `Meio-campo` | 9 |
-| `Nota (0 a 10)` | texto com vírgula, `-` para quem faltou, `75` | 6 e 10 |
+| `Nota` | texto com vírgula, `-` para quem faltou, `75` | 6 e 10 |
 | `Minutos` | 100 minutos num treino de 90 | 10 |
 | linhas | cópias exatas; nota corrigida em linha nova | 5 |
 :::
@@ -92,7 +92,7 @@ def ler_datas(coluna):
 ```{.python .executar}
 def arrumar_colunas(df):
     df = df.rename(columns={" Atleta ": "atleta", "Data do Treino": "data", "Posição": "posicao",
-                            "Nota (0 a 10)": "nota", "Minutos": "minutos"})
+                            "Nota": "nota", "Minutos": "minutos"})
     return df[["atleta", "data", "posicao", "nota", "minutos"]]
 
 def arrumar_texto(df):

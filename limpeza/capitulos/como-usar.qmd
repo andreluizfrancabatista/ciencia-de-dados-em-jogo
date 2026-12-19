@@ -28,14 +28,14 @@ A primeira célula de cada notebook baixa os arquivos do capítulo e mostra a ve
 
 O Faxineiro de Dados está em <https://andrebatista.dev.br/faxineiro-de-dados/>. Ele funciona em qualquer navegador atualizado, no computador, sem instalação e sem cadastro. Na primeira vez, o jogo leva alguns segundos para carregar o Python e o pandas, que rodam no próprio navegador. Escolha o álbum do **Tamanduá F.C.**, que é a história deste livro.
 
-Cada fase concluída cola figurinhas no álbum. Cada fase tem até três dicas; usar uma dica não é proibido, mas a figurinha brilhante da fase só vem para quem conclui sem dicas. Antes de pedir uma dica, releia as regras de negócio da fase e o capítulo correspondente do livro.
+Cada fase concluída cola figurinhas no álbum. Cada fase tem até três dicas; usar uma dica não é proibido, mas a figurinha brilhante da fase só vem para quem conclui sem dicas.
 
 O progresso fica salvo no próprio navegador. Para trocar de computador ou de navegador, use a opção **Exportar progresso**: ela gera um código que você guarda e importa depois.
 
 ## As partes do livro
 
 - **Convenções usadas neste livro** explica os blocos especiais e como ler o código e os resultados.
-- **O Tamanduá F.C.** apresenta os personagens, o clube e os arquivos de dados usados no livro. Volte a ela sempre que precisar.
+- **O Tamanduá F.C.** apresenta os personagens, o clube e os arquivos de dados usados no livro.
 - **Os apêndices** trazem uma referência rápida dos comandos do livro (A), as mensagens de erro do Python e do jogo (B), as respostas dos exercícios (C) e um glossário (D).
 
 ## Para o professor

@@ -1,7 +1,7 @@
 # A final: do arquivo sujo à tabela confiável {#sec-cap12}
 
 ::: abertura
-**Seu Valdir:** Domingo é a final, contra o Ipê Roxo. Posso relacionar três meninos da base para o banco. Quero os três melhores no último treino.
+**Seu Valdir:** Domingo é a final, contra o Ipê Roxo. Posso relacionar três atletas da base para o banco. Quero os três melhores no último treino.
 
 **Dona Celeste:** A comissão técnica mandou a planilha das avaliações dos treinos. Vou ser sincera: ela tem um pouco de tudo.
 
@@ -223,9 +223,9 @@ aptos = ultimo[ultimo["minutos"] >= 60]
 aptos.sort_values("nota", ascending=False).head(3)
 ```
 
-O `ascending=False` ordena do maior para o menor, e o `head(3)` pega os três primeiros. A Gabriela Costa, o Kaique Almeida e a Gabriela Lima vão para o banco da final.
+O `ascending=False` ordena do maior para o menor, e o `head(3)` pega os três primeiros. O Gabriel Costa, o Kaique Almeida e o Gabriel Lima vão para o banco da final.
 
-Cada regra pesou nessa escolha. Sem a regra das datas, o treino mais recente da tabela seria um falso 9 de outubro, com uma única avaliação, a do Kaique no primeiro treino, e a Gabriela Lima, com a nota do último treino escrita `2026-10-01`, iria parar em janeiro. Sem a regra das notas impossíveis, o Davi Lima entraria com 75. Sem a regra das correções, o Rafael Nunes entraria com o 7,5 que o avaliador corrigiu para 6,5. Uma limpeza com uma regra a menos teria escolhido outro banco para a final.
+Cada regra pesou nessa escolha. Sem a regra das datas, o treino mais recente da tabela seria um falso 9 de outubro, com uma única avaliação, a do Kaique no primeiro treino, e o Gabriel Lima, com a nota do último treino escrita `2026-10-01`, iria parar em janeiro. Sem a regra das notas impossíveis, o Davi Lima entraria com 75. Sem a regra das correções, o Rafael Nunes entraria com o 7,5 que o avaliador corrigiu para 6,5. Uma limpeza com uma regra a menos teria escolhido outro banco para a final.
 
 ::: ia
 Peça a uma IA generativa a limpeza completa de `promovidos.csv`, colando as regras da comissão e algumas linhas do arquivo. A resposta costuma vir numa função só, longa, que funciona no arquivo de setembro. Teste-a com `promovidos-2.csv` e com a função `conferir` deste capítulo. É comum a função da IA falhar em algum `assert`: nas datas `aaaa-mm-dd`, numa abreviação de posição que não estava nas linhas coladas ou no traço da nota convertido em zero. A IA escreve a limpeza depressa; a conferência, escrita por você a partir das regras, é o que diz se ela está certa.
@@ -233,7 +233,7 @@ Peça a uma IA generativa a limpeza completa de `promovidos.csv`, colando as reg
 
 ## Exercícios
 
-Os exercícios usam o arquivo `scout_ipe.csv`, com o scout do Ipê Roxo nos quatro últimos jogos, anotado pelos olheiros do Tamanduá para preparar a final. O Exercício 12.3 usa também o arquivo `scout_ipe-2.csv`, com os jogos de agosto. As regras dos olheiros são estas:
+Os exercícios usam o arquivo `scout_ipe.csv`, com o scout do Ipê Roxo nos quatro últimos jogos, anotado pelos olheiros do Tamanduá para preparar a final. O Exercício 12.3 usa também o arquivo `scout_ipe-2.csv`, com quatro jogos do Ipê Roxo em agosto, entre jogos da Copa e amistosos. As regras dos olheiros são estas:
 
 ::: regra
 As colunas finais são `jogador`, `data`, `posicao`, `gols`, `finalizacoes` e `minutos`. O nome do jogador fica sem espaços sobrando, e uma linha sem jogador é removida. As datas seguem as mesmas regras das avaliações, e os jogos são sempre aos domingos. As posições oficiais são goleiro, zagueiro, lateral, meia e atacante. Ninguém marca mais gols do que finalizou: uma linha assim é um erro de anotação e é removida. O jogo dura 90 minutos, e os minutos ficam entre 0 e 90. Cópias exatas são removidas.
@@ -270,6 +270,6 @@ No Faxineiro de Dados, jogue a fase 12 do Tamanduá F.C., a grande final contra 
 - O `assert` transforma cada regra numa conferência automática, que para a limpeza quando algo dá errado.
 - O teste final é aplicar a mesma função a outro arquivo, sem mudar nada: regra, não remendo.
 
-O que mudou: no começo do livro, em último lugar na Copa, o Tamanduá decidia no feeling e com planilhas que não somavam, datavam errado e contavam a mesma pessoa duas vezes. Na final, o banco foi escolhido com uma tabela limpa, conferida e reproduzível. A Gabriela Costa entrou no segundo tempo, deu o passe para o gol da virada, e o Tamanduá F.C. é campeão da Copa do Planalto.
+O que mudou: no começo do livro, em último lugar na Copa, o Tamanduá decidia no feeling e com planilhas que não somavam, datavam errado e contavam a mesma pessoa duas vezes. Na final, o banco foi escolhido com uma tabela limpa, conferida e reproduzível. O Gabriel Costa entrou no segundo tempo, deu o passe para o gol da virada, e o Tamanduá F.C. é campeão da Copa do Planalto.
 
 No próximo volume, você deixa o Tamanduá e vira o cientista de dados do seu próprio clube, na Liga da turma. A limpeza fica como ponto de partida; o assunto passa a ser o que os dados limpos dizem.

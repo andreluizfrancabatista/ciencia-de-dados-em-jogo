@@ -46,8 +46,11 @@ Quando um código não passa numa fase, o Faxineiro de Dados diz o motivo. Nas m
 | Ainda há {n} linhas com {regra}. | Uma regra de negócio entre colunas ainda é violada. | 10 |
 | A coluna {coluna} ainda é do tipo {atual}; deveria ser {esperado}. | Falta converter a coluna (número, inteiro, data). | 3, 6, 7 |
 | Você removeu {removidas} linhas, mas só {deveriam} eram inválidas. | O filtro ou o `dropna` foi largo demais: confira o `subset` e os `NaN` nas comparações. | 3, 10 |
+| Faltam {faltam} linhas no resultado: alguma coisa foi removida sem precisar. | Uma remoção pegou linhas válidas junto com as inválidas. | 3, 5, 10 |
 | O resultado tem {atuais} linhas; deveria ter {esperadas}. | Sobraram linhas que deviam ter saído. | 3, 5, 10 |
 | A estrutura está certa, mas {n} valores da coluna {coluna} não batem. | Os valores foram transformados de um jeito diferente do que as regras pedem, como uma mediana calculada na hora errada. | 3, 4 |
+| Essa estratégia não serve aqui. | Na fase 4, a estratégia escolhida não está entre as que as regras da fase aceitam. | 4 |
 | Seu código escolheu estratégias diferentes nos dois datasets. | Nas fases de decisão, a escolha precisa ser uma regra, e não depender da tabela. | 4 |
 | A resposta em {variavel} não confere. | Nas fases de exploração, a resposta calculada está errada. Se ela foi digitada, calcule com o pandas. | 2 |
+| {variavel} guardou um(a) {tipo} inteiro(a). | A resposta de uma fase de exploração é um único valor, e não uma coluna ou uma tabela. | 2 |
 :::

@@ -208,7 +208,7 @@ Cole o conteúdo de `resultados.csv` numa conversa com uma IA generativa e peça
 
 ## O caminho do livro
 
-A planilha da campanha tinha um único problema, e ele era pequeno. As planilhas que você vai encontrar nos próximos capítulos têm problemas maiores e mais variados. Cada capítulo corresponde a uma ou duas fases do Faxineiro de Dados e a uma rodada da Copa do Planalto:
+A planilha da campanha tinha um único problema, e ele era pequeno. As planilhas que você vai encontrar nos próximos capítulos têm problemas maiores e mais variados. Cada capítulo corresponde a uma ou duas fases do Faxineiro de Dados e a uma ou duas rodadas da Copa do Planalto:
 
 | Capítulo | Problema | Rodada |
 |---|---|---|

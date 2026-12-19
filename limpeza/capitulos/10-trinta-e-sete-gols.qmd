@@ -1,7 +1,7 @@
 # Trinta e sete gols numa partida: valores impossíveis e regras de negócio {#sec-cap10}
 
 ::: abertura
-**Seu Valdir:** Posso subir alguns meninos da base para treinar com o time na reta final. Quero os mais rápidos e os que mais jogaram.
+**Seu Valdir:** Posso subir alguns atletas da base para treinar com o time na reta final. Quero os mais rápidos e os que mais jogaram.
 
 **Tonhão:** Olha esse Kaique: 30 metros em 1,2 segundo! Sobe esse menino hoje!
 
@@ -40,7 +40,7 @@ base.describe()
 
 Os mínimos e os máximos contam a história. Há um atleta de 3 anos e outro de 160 numa base sub-20. Há um sprint de 0 segundo. Há um salto de 412 centímetros, mais de quatro metros. E há minutos negativos. Nenhum desses valores é raro: todos são **impossíveis**, porque contrariam o que se sabe sobre o mundo real.
 
-Um valor **improvável** é outra coisa. Um salto de 52 cm é alto para um atleta da base, mas acontece. Um atleta que jogou todos os minutos do mês é raro, mas pode. Valores improváveis são descobertos com estatística, comparando cada valor com os outros, e às vezes são justamente os mais interessantes da tabela: o menino que salta 52 cm pode ser o próximo titular. Esse é um assunto do volume 2. Aqui, o critério não é estatístico. É uma regra, que vem de quem conhece o assunto.
+Um valor **improvável** é outra coisa. Um salto de 52 cm é alto para um atleta da base, mas acontece. Um atleta que jogou todos os minutos do mês é raro, mas pode. Valores improváveis são descobertos com estatística, comparando cada valor com os outros, e às vezes são justamente os mais interessantes da tabela: o atleta que salta 52 cm pode ser o próximo titular. Esse é um assunto do volume 2. Aqui, o critério não é estatístico. É uma regra, que vem de quem conhece o assunto.
 
 ::: regra
 A base sub-20 tem atletas de 15 a 20 anos; uma idade fora dessa faixa é erro de digitação, e a secretaria confere a certidão. Nenhum atleta corre 30 metros em menos de 3,5 segundos, e um tempo menor é erro do cronômetro: o atleta refaz o teste. Nenhum salto passa de 100 cm; um salto maior foi digitado sem a vírgula e também é refeito. Os minutos no mês ficam entre 0 e 90 vezes o número de jogos disputados; valores fora disso vêm de erros de lançamento (acréscimos somados, sinal trocado) e são limitados a essa faixa.
@@ -59,7 +59,7 @@ idade_ok = base["idade"].between(15, 20)
 base[~idade_ok]
 ```
 
-O `~` inverte a máscara e mostra quem viola a regra: o Otávio, com 3 anos, e a Carla, com 160. As outras regras são comparações simples:
+O `~` inverte a máscara e mostra quem viola a regra: o Otávio Oliveira, com 3 anos, e o Ciro Rocha, com 160. As outras regras são comparações simples:
 
 ```{.python .resultado}
 print("sprint impossível:", (base["sprint_30m_s"] < 3.5).sum())
@@ -117,7 +117,7 @@ base["minutos_mes"] = base["minutos_mes"].clip(lower=0, upper=maximo)
 base.loc[fora, ["atleta", "jogos_mes", "minutos_mes"]]
 ```
 
-A Gabriela Costa jogou 3 jogos, e os 297 minutos lançados viraram 270, o máximo possível. A Carla Carvalho, com -45 minutos, ficou com 0. Essa é uma **regra entre colunas**: o limite de uma coluna depende do valor de outra, na mesma linha. Outras regras entre colunas comuns são "ninguém marca mais gols do que finalizou", "a chegada é depois da saída" e "o total é a quantidade vezes o preço".
+O Gabriel Costa e o Gabriel Lima jogaram 3 jogos cada um, e os 297 minutos lançados viraram 270, o máximo possível. O Ciro Carvalho, com -45 minutos, ficou com 0. Essa é uma **regra entre colunas**: o limite de uma coluna depende do valor de outra, na mesma linha. Outras regras entre colunas comuns são "ninguém marca mais gols do que finalizou", "a chegada é depois da saída" e "o total é a quantidade vezes o preço".
 
 Limitar é a escolha certa quando a regra diz qual é o valor certo, como aqui. Quando a regra só diz que o valor está errado, limitar inventa um dado: um sprint de 1,2 s limitado a 3,5 s seria o recorde mundial do Kaique.
 
@@ -198,7 +198,7 @@ Escreva uma função `limpar_vendas(df)` que aplique as três regras da cantina,
 :::
 
 ::: {.missao missoes="Fase 10"}
-No Faxineiro de Dados, jogue a fase 10 do Tamanduá F.C., "Trinta e sete gols numa partida". O scout tem atleta de 230 anos, jogo de 900 minutos e um menino com mais gols do que finalizações. Cada regra de negócio da fase diz também o tratamento: algumas linhas são removidas, e outros valores são limitados à faixa. Leia com atenção qual é qual.
+No Faxineiro de Dados, jogue a fase 10 do Tamanduá F.C., "Trinta e sete gols numa partida". O scout tem atleta de 230 anos, jogo de 900 minutos e um atleta com mais gols do que finalizações. Cada regra de negócio da fase diz também o tratamento: algumas linhas são removidas, e outros valores são limitados à faixa. Leia com atenção qual é qual.
 :::
 
 ![A fase 10 do Faxineiro de Dados.](../figuras/capturas/cap10-fase10.png){width=100%}
@@ -212,4 +212,4 @@ No Faxineiro de Dados, jogue a fase 10 do Tamanduá F.C., "Trinta e sete gols nu
 - O `clip` aceita uma coluna como limite, para regras entre colunas.
 - Só corrija um valor impossível quando a correção for certa, e não apenas provável.
 
-O que mudou: três atletas da base subiram para treinar com o profissional: a Gabriela Costa, a Pietra Pereira e a Gabriela Lima. O Kaique ficou de fora da lista porque o tempo dele era impossível, e não porque era lento. Na semana seguinte, ele refez o sprint e marcou 4,25 segundos, rápido de verdade, mas humano. Com um tempo válido, ele passou em todos os critérios e virou o quarto atleta a subir, agora apoiado num número verdadeiro. Na rodada 16, fora de casa, o Tamanduá vence o União Buriti.
+O que mudou: três atletas da base subiram para treinar com o profissional: o Gabriel Costa, o Pedro Pereira e o Gabriel Lima. O Kaique ficou de fora da lista porque o tempo dele era impossível, e não porque era lento. Na semana seguinte, ele refez o sprint e marcou 4,25 segundos, rápido de verdade, mas humano. Com um tempo válido, ele passou em todos os critérios e virou o quarto atleta a subir, agora apoiado num número verdadeiro. Na rodada 16, fora de casa, o Tamanduá vence o União Buriti.

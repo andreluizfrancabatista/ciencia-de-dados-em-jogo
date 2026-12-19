@@ -175,7 +175,7 @@ Peça a uma IA generativa um "relatório de qualidade" de `escolinha.csv`, colan
 
 ## Exercícios
 
-Os exercícios usam o arquivo `cantina.csv`, com as vendas da cantina do Tamanduá nos três jogos em casa do primeiro turno. O Exercício 2.5 usa também o arquivo `cantina-2.csv`, com as vendas da barraca do clube na festa junina de Vila Serena.
+Os exercícios usam o arquivo `cantina.csv`, com as vendas da cantina do Tamanduá nos três primeiros jogos em casa da Copa (rodadas 1, 3 e 5). O Exercício 2.5 usa também o arquivo `cantina-2.csv`, com as vendas da barraca do clube na festa junina de Vila Serena.
 
 ::: {.exercicio nivel="1"}
 Quantas linhas e quantas colunas tem `cantina.csv`? O que cada linha representa?

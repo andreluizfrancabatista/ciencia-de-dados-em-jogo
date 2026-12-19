@@ -1,7 +1,7 @@
 # Sócios em dobro: duplicatas {#sec-cap5}
 
 ::: abertura
-**Dona Celeste:** A peneira da base foi um sucesso: 52 inscrições! Vou reservar o campo para seis horários de dez meninos cada.
+**Dona Celeste:** A peneira da base foi um sucesso: 52 inscrições! Vou reservar o campo para seis horários de dez candidatos cada.
 
 **Tonhão:** Seis? Meu sobrinho se inscreveu duas vezes, porque achou que a primeira não tinha ido.
 
@@ -77,7 +77,7 @@ print("nome e nascimento:", len(inscricoes.drop_duplicates(subset=["nome", "nasc
 print("só o nome:        ", len(inscricoes.drop_duplicates(subset=["nome"])))
 ```
 
-A diferença de uma linha é um par de **homônimos**: dois candidatos diferentes com o mesmo nome. Com só o nome no `subset`, um deles seria removido, e um menino perderia a vaga na peneira.
+A diferença de uma linha é um par de **homônimos**: dois candidatos diferentes com o mesmo nome. Com só o nome no `subset`, um deles seria removido, e um candidato perderia a vaga na peneira.
 
 ```{.python .resultado}
 mesmo_nome = inscricoes.duplicated(subset=["nome"], keep=False)

@@ -661,7 +661,7 @@ contratos = pd.read_csv("planilha_patrocinio.csv")
 contratos.columns
 ```
 
-`Unnamed: 0` não tem nome (é um índice salvo); `Empresa ` tem um espaço no fim; `Valor Mensal (R$)` tem espaços, parênteses e o cifrão; `Início Contrato` e `Duração (meses)` têm acento, espaço e parênteses; `Obs.` tem um ponto. `CNPJ` e `Clube` estão em maiúsculas.
+`Unnamed: 0` não tem nome (é um índice salvo); `Empresa ` tem um espaço no fim; `Valor Mensal (R$)` tem espaços, parênteses e o cifrão; `Início Contrato` tem acento e espaço; `Fim Contrato`, um espaço; `Duração (meses)`, acento, espaço e parênteses; `Obs.` tem um ponto. `CNPJ` e `Clube` estão em maiúsculas.
 :::
 
 ::: {.resposta exercicio="11.2"}

@@ -88,7 +88,7 @@ O `[0]` pega a primeira (e única) coluna da tabela devolvida pelo `extract`. Ca
 
 Para a cidade, não há um pedaço comum a extrair: `v. serena` e `vila serena` não compartilham um trecho que identifique a cidade sozinho. A solução é escrever um **dicionário** do Python que leva cada chave ao nome oficial. O pandas tem dois métodos para aplicar o dicionário a uma coluna, e eles diferem no que fazem com um valor que não está no dicionário.
 
-O `replace` troca os valores que estão no dicionário e deixa os outros como estão. O `map` troca os valores que estão no dicionário e transforma os outros em `NaN`. Uma primeira versão do dicionário, escrita olhando só a planilha do primeiro professor, esqueceu duas formas:
+O `replace` troca os valores que estão no dicionário e deixa os outros como estão. O `map` troca os valores que estão no dicionário e transforma os outros em `NaN`. Uma primeira versão do dicionário, escrita olhando só a planilha do primeiro professor, esqueceu uma forma:
 
 ```{.python .executar}
 cidades = {

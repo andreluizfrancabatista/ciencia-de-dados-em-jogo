@@ -40,7 +40,7 @@ O progresso fica salvo no próprio navegador. Para trocar de computador ou de na
 
 ## Para o professor
 
-O livro acompanha um tópico da disciplina de Ciência de Dados, e não a disciplina inteira. Os doze capítulos cabem em seis a oito semanas, com uma aula por semana, ou num módulo intensivo de duas semanas. Os capítulos 3 e 4 (valores ausentes) e o Capítulo 12 (a limpeza completa) costumam pedir mais tempo. Os capítulos 6 a 9 são mais curtos e podem ser trabalhados dois a dois.
+O livro acompanha um tópico da disciplina de Ciência de Dados, e não a disciplina inteira. Os doze capítulos cabem em seis a oito semanas, com uma aula por semana, ou num módulo intensivo de duas semanas. Os capítulos 3 e 4 (valores ausentes) e o Capítulo 12 (a limpeza completa) costumam pedir mais tempo. Os capítulos 8 e 9 (texto e categorias) tratam de problemas vizinhos e podem ser trabalhados na mesma aula.
 
 Uma sequência que funciona bem para cada aula é ler a abertura com a turma e apresentar a decisão que os dados vão apoiar; explicar os métodos executando o notebook do capítulo diante da turma; deixar os exercícios para a sala ou para casa; e fechar com a fase do jogo. Para mostrar uma fase em aula sem jogar as anteriores, abra o jogo com `?teste` no fim do endereço: todas as fases ficam liberadas, e nada é gravado.
 

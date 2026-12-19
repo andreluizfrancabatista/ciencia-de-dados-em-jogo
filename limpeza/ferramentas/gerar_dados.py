@@ -445,6 +445,21 @@ def mensalidades():
     gerar(73, "mensalidades-2.csv", 74, 26)
 
 
+# Os atletas da base que treinam com o time profissional (Capítulos 10 e 12) são do time
+# masculino: os prenomes femininos são trocados depois do sorteio, sem consumir sorteios.
+MASCULINOS = {"Ana": "André", "Carla": "Ciro", "Elisa": "Elias", "Gabriela": "Gabriel",
+              "Isadora": "Igor", "Larissa": "Lucas", "Nina": "Noel", "Pietra": "Pedro",
+              "Sofia": "Samuel", "Valentina": "Vitor", "Yasmin": "Yuri", "Beatriz": "Bento",
+              "Laura": "Leandro", "Lívia": "Luan", "Manuela": "Mauro"}
+
+
+def masculino(texto):
+    """Troca o prenome feminino pelo masculino, mantendo os espaços sobrando."""
+    for fem, masc in MASCULINOS.items():
+        texto = texto.replace(fem + " ", masc + " ", 1) if texto.strip().startswith(fem + " ") else texto
+    return texto
+
+
 def sujar_espacos(rnd, texto, limite=None):
     """Põe espaços sobrando nas pontas e entre as palavras, sem passar do limite de tamanho."""
     for _ in range(10):
@@ -604,6 +619,7 @@ def testes_fisicos_2():
     rnd = random.Random(10)
     linhas = []
     for k, nome in enumerate(nomes(random.Random(101), 26), start=1):
+        nome = masculino(nome)
         idade = rnd.randint(16, 20)
         sprint = round(rnd.uniform(4.0, 4.7), 2)
         salto = round(rnd.uniform(36, 52), 1)
@@ -766,6 +782,7 @@ def promovidos():
                {"Gabriela Lima": "iso", "Kaique Almeida": "iso", "Gabriela Costa": "hifen"},
                copias=(4, 19), corrigir=[("Rafael Nunes", 3, 6.5)], sem_atleta=(9, 16),
                faltas={("Lívia Rocha", 1), ("Davi Lima", 0)})
+    df[" Atleta "] = df[" Atleta "].map(masculino)
     df.to_csv(PASTA / "promovidos.csv")
     print(f"promovidos.csv: {len(df)} linhas")
     # segundo arquivo: a avaliação de agosto, com outros atletas e os problemas em outras linhas
@@ -777,6 +794,7 @@ def promovidos():
     df2 = gerar(13, atletas2, ultimo2, treinos2, {"Nina Costa": "iso", "Caio Rocha": "ponto"},
                 copias=(2, 11), corrigir=[("Heitor Gomes", 3, 8.0)], sem_atleta=(6,),
                 faltas={("Sofia Lima", 2)})
+    df2[" Atleta "] = df2[" Atleta "].map(masculino)
     df2.to_csv(PASTA / "promovidos-2.csv")
     print(f"promovidos-2.csv: {len(df2)} linhas")
 

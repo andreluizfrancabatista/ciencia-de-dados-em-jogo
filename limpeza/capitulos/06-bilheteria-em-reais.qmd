@@ -8,7 +8,7 @@
 **Você:** Os valores estão lá, só que escritos como texto: cifrão, ponto, vírgula, espaço. Para o pandas, "R$ 2.500,00" é uma palavra, e não um número. Vou ensinar a planilha a contar.
 :::
 
-Desde o Capítulo 2, a lista de suspeitas tinha um item que voltava sempre: números guardados como texto. O preço da cantina, por exemplo, era `str`. Isso acontece quando o arquivo traz, junto com o número, símbolos que o pandas não reconhece: o cifrão, o sinal de porcentagem, uma unidade de medida, um traço no lugar de um valor. E acontece, de um jeito mais traiçoeiro, com o formato brasileiro de escrever números, que usa o ponto para separar os milhares e a vírgula para as casas decimais, o contrário do formato que o pandas espera.
+Desde o Capítulo 2, uma suspeita apareceu mais de uma vez: números guardados como texto. O preço da cantina, no Exercício 2.2, por exemplo, era `str`. Isso acontece quando o arquivo traz, junto com o número, símbolos que o pandas não reconhece: o cifrão, o sinal de porcentagem, uma unidade de medida, um traço no lugar de um valor. E acontece, de um jeito mais traiçoeiro, com o formato brasileiro de escrever números, que usa o ponto para separar os milhares e a vírgula para as casas decimais, o contrário do formato que o pandas espera.
 
 Ao fim deste capítulo, você vai saber:
 
@@ -55,7 +55,7 @@ O erro é a boa notícia: ele avisa que há algo errado. A má notícia está na
 pat["alcance"].head(6)
 ```
 
-No arquivo, os valores são `1.720`, `640`, `2.040` e `860`. O pandas leu o ponto como separador decimal, o padrão em inglês, e 1.720 pessoas viraram 1,72 pessoa. Os valores sem ponto, como 640, ficaram certos. A coluna mistura as duas coisas, e uma soma do alcance sairia muito errada sem nenhum aviso.
+No arquivo, os quatro primeiros valores são `1.720`, `640`, `2.040` e `860`. O pandas leu o ponto como separador decimal, o padrão em inglês, e 1.720 pessoas viraram 1,72 pessoa. Os valores sem ponto, como 640, ficaram certos. A coluna mistura as duas coisas, e uma soma do alcance sairia muito errada sem nenhum aviso.
 
 ::: erro-comum
 Confiar que uma coluna numérica está certa só porque o tipo é numérico. Um número no formato brasileiro com ponto de milhar, como `1.315`, é lido pelo pandas como 1,315, e o `dtypes` mostra um `float64` perfeitamente normal. Sempre compare alguns valores lidos com o arquivo original, principalmente em colunas de contagens e de dinheiro.

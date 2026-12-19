@@ -1,7 +1,7 @@
 # Zagueiro, ZAGUEIRO e “ zagueiro ”: texto padronizado {#sec-cap8}
 
 ::: abertura
-**Dona Celeste:** O jogo de Pequi mudou de horário. Preciso avisar a torcida que vai de ônibus, por e-mail e por WhatsApp, hoje ainda.
+**Dona Celeste:** A associação fretou um ônibus para a torcida ir ao jogo de Pequi. Preciso avisar o horário de saída por e-mail e por WhatsApp, hoje ainda.
 
 **Tonhão:** A planilha do cadastro tem nome em maiúscula, e-mail com espaço e telefone de tudo quanto é jeito. Tem gente cadastrada duas vezes.
 

@@ -12,9 +12,9 @@
 
 **Coluna redundante**: Coluna que pode ser obtida a partir de outras, como uma cópia ou uma idade calculada pelo nascimento (Capítulo 11).
 
-**DataFrame**: Tabela do pandas, com linhas, colunas e um índice (Capítulo 1).
-
 **Dado sujo**: Dado que não representa corretamente o mundo real: repetido, ausente, escrito de vários jeitos, com o tipo errado ou com um valor impossível (Capítulo 1).
+
+**DataFrame**: Tabela do pandas, com linhas, colunas e um índice (Capítulo 1).
 
 **Dataset oculto**: No Faxineiro de Dados, a tabela escondida em que o jogo confere o código, com os mesmos tipos de problema da tabela visível em outras linhas e valores (Capítulo 1).
 

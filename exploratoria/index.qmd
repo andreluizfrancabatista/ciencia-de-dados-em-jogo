@@ -1,3 +1,29 @@
 # Apresentação {.unnumbered}
 
-*Texto em preparação: a apresentação e as demais partes iniciais são escritas depois dos capítulos.*
+Uma tabela com dois mil jogadores não diz quem contratar. Ela responde ao que alguém pergunta, e responde mal quando a pergunta é mal feita ou quando os dados têm problemas que ninguém viu. Este livro trata do trabalho que fica entre receber uma tabela e tomar uma decisão com ela: a **análise exploratória de dados**. Você vai perguntar, limpar, juntar, desenhar, medir e criar indicadores com o pandas, a biblioteca do Python mais usada para trabalhar com tabelas.
+
+O texto foi escrito para estudantes de Ciência da Computação e de cursos superiores de Tecnologia da Informação que já programam em Python e estão começando em Ciência de Dados. Ele nasceu nas aulas dessa disciplina no Instituto Federal do Triângulo Mineiro (IFTM), campus Ituiutaba, onde a dificuldade raramente estava no comando. Descobrir como se calcula uma média leva um minuto. Perceber que a média era a conta errada para aquela pergunta leva mais tempo, e é essa parte que o livro procura ensinar.
+
+## O livro e o jogo {.unnumbered .unlisted}
+
+O livro acompanha a **Liga da turma**, um jogo educacional gratuito em que cada estudante é, ao mesmo tempo, cientista de dados e gestor de um clube de futebol fictício. O jogo tem 15 missões por semestre, resolvidas com Python no Google Colab. Os Capítulos 1 a 6 correspondem às seis primeiras missões, com o mesmo número e o mesmo título. O Capítulo 7, sobre valores fora do padrão, não tem missão própria e se aplica ao departamento de scouting do clube.
+
+Nenhuma tarefa do jogo aparece resolvida aqui. O livro ensina as mesmas técnicas com outros dados, outras colunas e outras perguntas, e a passagem de um para o outro fica por sua conta. Quem não joga também pode usar o livro inteiro: os exemplos, os exercícios e as respostas não dependem do jogo.
+
+## Três ideias que se repetem {.unnumbered .unlisted}
+
+**A análise serve a uma decisão.** Cada capítulo começa com algo que o clube precisa decidir, como que setor reforçar ou que goleiro contratar, e termina com o que mudou depois da análise. Perto do fim, uma seção curta mostra como contar o resultado ao técnico, em poucas linhas e sem jargão.
+
+**Todo número tem um jeito de enganar.** Uma soma favorece o grupo maior, uma média esconde diferenças, uma correlação pode mudar de sinal, e a melhor taxa da lista costuma ser de quem quase não jogou. Os capítulos mostram o erro acontecendo, com dados, antes de mostrar como evitá-lo.
+
+**O código precisa funcionar de novo.** Os exercícios mais difíceis trazem dois arquivos, e a mesma solução tem de servir aos dois, sem mudanças. Quem escreve uma análise que só funciona uma vez vai escrevê-la de novo na semana seguinte.
+
+## Reflexão e inteligência artificial {.unnumbered .unlisted}
+
+Os blocos "Pare e pense" interrompem a leitura para que você observe o seu próprio raciocínio, antes, durante e depois de resolver um problema. Eles seguem o Ciclo Reflexivo de Programação [(BATISTA; SILVA, 2027)]{.crp}. Já os blocos "IA na prática" propõem experiências com ferramentas de inteligência artificial generativa. Elas escrevem em segundos o código deste livro. O que não sabem é o que o clube precisa decidir, o que cada coluna significa e que cuidado faltou, e é nisso que você será útil.
+
+## A série {.unnumbered .unlisted}
+
+Este é o segundo volume da série *Ciência de Dados em Jogo*. O primeiro, *Limpeza de Dados com pandas*, acompanha outro jogo, o Faxineiro de Dados, e trata só da limpeza, com mais calma e mais casos. O terceiro volta à Liga da turma, nas missões em que o clube passa a prever: regressão, classificação e agrupamento. Os três são independentes, e você não precisa ter lido o primeiro para começar por este.
+
+Bom trabalho. O caixa é curto, a torcida tem pressa, e os dados estão esperando a primeira pergunta.

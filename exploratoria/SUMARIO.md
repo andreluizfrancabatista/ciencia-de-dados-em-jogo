@@ -1,6 +1,6 @@
 # Sumário esquemático: Ciência de Dados em Jogo: Análise Exploratória de Dados com pandas
 
-Aprovado em 24/12/2026. Situação: Capítulos 1 a 6 aprovados; Capítulo 7 escrito, em revisão.
+Aprovado em 24/12/2026. Situação: Capítulos 1 a 7 aprovados; partes iniciais escritas, em revisão.
 
 ## Princípios deste volume
 

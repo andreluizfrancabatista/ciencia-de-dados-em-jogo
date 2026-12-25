@@ -1,0 +1,56 @@
+# O seu clube {.unnumbered}
+
+Neste livro, o clube é seu. Ele é pequeno, tem 24 jogadores, pouco dinheiro em caixa e uma torcida impaciente. Você cuida dos dados e tem voz nas decisões. O nome, as cores e o estado ficam por sua conta: se você está na Liga da turma, use os do clube que criou; se não está, invente. O livro não conta em que lugar ele termina o campeonato, porque isso depende de você.
+
+## O jogo em uma página
+
+Na Liga da turma, cada estudante disputa o próprio estadual, contra clubes controlados pelo jogo. Ninguém tira pontos de ninguém. O semestre tem 15 missões, liberadas pelo professor, e cada uma segue três passos:
+
+1. **Tarefas no Colab.** São três tarefas com dados do mercado de jogadores, enviadas pelo notebook e corrigidas na hora. Vale a melhor entrega, e errar não tira nada. A missão 1 tem uma tarefa a mais: o primeiro relatório de scouting.
+2. **Relatório ao técnico.** Na aba Missões, você escreve o que descobriu e o que recomenda. Pode anexar um gráfico. O professor dá uma nota de 0 a 3.
+3. **Rodadas do estadual.** Depois da correção, o seu clube joga as próximas rodadas, que aparecem na aba Carreira.
+
+<!-- CAPTURA PENDENTE: tire as marcas de comentário quando o arquivo estiver em figuras/capturas/.
+
+![Os três passos de uma missão.](../figuras/capturas/clube-como-funciona.png){width=100%}
+-->
+
+As tarefas e os relatórios rendem **XP**, de 0 a 100 no semestre. O XP define a posição na tabela do estadual e, dividido por 10, é a nota. As missões também pagam em **dinheiro**, que serve para contratar no Mercado e melhorar os departamentos na aba Gestão. O dinheiro nunca vira nota, e gastar mal não prejudica ninguém além do seu próprio time. Quem termina com 60 XP ou mais disputa a Supercopa com os colegas.
+
+Cada capítulo deste livro acompanha uma parte do jogo:
+
+::: {.larguras valores="12,50,38"}
+| Capítulo | Decisão do clube | No jogo |
+|---|---|---|
+| 1 | que setor do elenco reforçar primeiro | missão 1 |
+| 2 | quantos atletas chamar para avaliação | missão 2 |
+| 3 | que propostas cabem no planejamento | missão 3 |
+| 4 | que comparação mostrar ao técnico | missão 4 |
+| 5 | que medidas vale a pena acompanhar | missão 5 |
+| 6 | que goleiro contratar | missão 6 |
+| 7 | o que fazer com cada número extremo | notebook de scouting |
+:::
+
+## A Alice
+
+Alice é comentarista da Rede Meia-Lua, a emissora que transmite o campeonato. Ela aparece na abertura de cada capítulo com uma opinião pronta sobre o seu clube. Às vezes repete a torcida, às vezes se encanta com um número que viu de passagem. Não é ignorância: ela tem trinta segundos para falar e um público que quer certezas. O seu trabalho começa onde o comentário dela termina.
+
+O técnico e o olheiro também fazem parte do clube. O olheiro traz as planilhas, com os defeitos que elas têm. O técnico lê os seus relatórios e decide.
+
+## Os dados do livro
+
+Os arquivos foram criados para o livro, com jogadores, clubes e números fictícios. Eles se parecem com os do jogo, mas não são os mesmos: um jogador do livro não está no mercado da Liga, e o que você descobrir aqui não responde às tarefas de lá.
+
+::: {.larguras valores="12,50,38"}
+| Capítulo | Nos exemplos | Nos exercícios |
+|---|---|---|
+| 1 | `elenco.csv`: o elenco do clube; `vitrine.csv`: jogadores negociáveis | `academia.csv`: a frequência dos jovens da base |
+| 2 | `observados.csv`: a planilha do olheiro | `material.csv`: o estoque de material esportivo |
+| 3 | `propostas.csv`, `exames.csv` e `lesoes.csv`: atletas oferecidos por empresários | `amistosos.csv` e `gastos.csv`: convites e despesas de viagem |
+| 4 | `finalizacoes.csv`: as finalizações do clube; `finalizadores.csv`: atacantes disponíveis | `publico.csv`: o público dos jogos em casa |
+| 5 | `monitoramento.csv`: medidas de treino e de rotina | `lanchonete.csv`: as vendas no estádio |
+| 6 | `goleiros.csv` e `partidas.csv`: os goleiros do mercado | `loja.csv`: as vendas da loja do clube |
+| 7 | `avaliados.csv`: jogadores de um campeonato regional | `agua.csv`: o consumo de água do centro de treinamento |
+:::
+
+Os arquivos dos exercícios têm um par, com `-2` no nome, usado nos exercícios de três estrelas. É o mesmo tipo de tabela, de outra temporada, com surpresas diferentes.

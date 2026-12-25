@@ -1,0 +1,106 @@
+# Convenções usadas neste livro {.unnumbered}
+
+Cada tipo de conteúdo tem a sua aparência, igual do primeiro ao último capítulo. Este é um exemplo de cada um.
+
+## Texto, nomes e valores
+
+Nomes de arquivos, colunas, variáveis e funções aparecem em fonte de largura fixa: `elenco.csv`, `jogos_fora`, `groupby`. Os textos que são valores de uma tabela aparecem entre aspas, como `"defesa"`, ou na mesma fonte dos nomes.
+
+No texto, os números seguem a escrita brasileira: 4,6 jogos e R\$ 2.500. No código e nos resultados, seguem a do Python, com ponto decimal: `4.6` e `2500`.
+
+## Código
+
+O código aparece numa caixa escura, com o rótulo PYTHON:
+
+```{.python .executar}
+import pandas as pd
+
+elenco = pd.read_csv("elenco.csv")  # os 24 jogadores do clube
+```
+
+As palavras da linguagem estão em amarelo, os textos em verde-água, os números em laranja e os comentários em cinza. Os códigos de um capítulo rodam em sequência, como as células de um notebook: a tabela `elenco` criada aqui continua valendo nos próximos exemplos.
+
+## Resultado
+
+O que o código produz aparece logo abaixo dele, numa caixa branca. Uma tabela mostra o índice à esquerda, em cinza, e o tamanho dela no canto inferior:
+
+```{.python .resultado}
+elenco.head(3)
+```
+
+Quando a tabela é longa, o resultado mostra o começo e o fim, separados por reticências. O tamanho no rodapé continua sendo o da tabela inteira:
+
+```{.python .resultado linhas="4"}
+elenco[["nome", "setor", "jogos_fora"]]
+```
+
+Um gráfico também é um resultado:
+
+```{.python .resultado}
+elenco["setor"].value_counts().plot.bar(rot=0, figsize=(4.6, 2),
+                                        xlabel="", ylabel="jogadores")
+```
+
+Todos os resultados foram gerados pela execução do código, com o pandas 3. No Colab, as cores e o tamanho dos gráficos podem ser diferentes, mas os números são os mesmos.
+
+## Mensagem do Python
+
+Quando o código tem um erro, a mensagem aparece numa caixa vermelha, só com a última linha, a que explica o problema:
+
+```{.python .resultado}
+elenco["gols"]
+```
+
+O Apêndice B explica as mensagens mais comuns.
+
+## Quadros
+
+Os quadros organizam ideias do texto e resumem comandos:
+
+| Método | Para que serve |
+|---|---|
+| `head` | mostrar as primeiras linhas |
+| `value_counts` | contar quantas vezes cada valor aparece |
+| `sort_values` | ordenar a tabela por uma coluna |
+
+## Regra de negócio
+
+::: regra
+Explica o que os dados significam fora da tabela: o que cada coluna mede, em que unidade, e que regra do clube vale para ela. Sem ler este bloco, é fácil fazer a conta certa sobre a coisa errada.
+:::
+
+## Dica
+
+::: dica
+Um atalho, um cuidado ou um jeito mais simples de fazer alguma coisa.
+:::
+
+## Erro comum
+
+::: erro-comum
+Um engano frequente, com o código que o provoca e a forma de evitá-lo. Muitos desses erros não produzem nenhuma mensagem: o código roda, e o número sai errado.
+:::
+
+## Pare e pense
+
+::: {.pare-e-pense momento="antes"}
+Uma pergunta sobre o seu próprio raciocínio, no espírito do Ciclo Reflexivo de Programação [(BATISTA; SILVA, 2027)]{.crp}. Ao lado do título está o momento da reflexão: antes, durante ou depois de resolver o problema.
+:::
+
+## IA na prática
+
+::: ia
+Uma experiência para fazer com uma ferramenta de inteligência artificial generativa, com o que observar na resposta. A regra do livro é simples: use a IA para aquilo que você consegue conferir.
+:::
+
+## Exercício
+
+::: {.exercicio nivel="2"}
+Os exercícios ficam no fim do capítulo e são numerados por ele: o 3.2 é o segundo do Capítulo 3. Uma estrela pede a aplicação direta do que foi explicado; duas, a combinação de ideias; três, uma função que funcione em dois arquivos diferentes. As respostas estão no Apêndice C.
+:::
+
+## Missão no jogo
+
+::: {.missao missoes="Missão 1"}
+Diz que missão da Liga da turma usa o que você estudou, o que as tarefas pedem em linhas gerais e o que levar para o relatório. As respostas das tarefas não estão no livro.
+:::

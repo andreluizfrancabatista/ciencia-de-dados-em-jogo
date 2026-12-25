@@ -1,0 +1,59 @@
+# Como usar este livro {.unnumbered}
+
+## O que você precisa saber
+
+Você precisa programar em Python: variáveis, listas, dicionários, laços, condições e funções. O pandas é apresentado desde o começo, no Capítulo 1, e o matplotlib, que faz os gráficos, no Capítulo 4. As medidas de estatística, como mediana, quartis, correlação e desvio-padrão, são explicadas quando aparecem. Não é preciso entender de futebol: as regras que importam estão nos blocos "Regra de negócio".
+
+## Um capítulo, passo a passo
+
+1. **Leia com o notebook aberto.** Cada capítulo tem um notebook com os mesmos códigos, na mesma ordem. Execute cada célula quando o texto chegar a ela. Depois mude alguma coisa, um limite, uma coluna, um filtro, e tente prever o resultado antes de executar.
+2. **Responda aos blocos "Pare e pense".** Uma resposta escrita em uma linha vale mais do que uma resposta pensada.
+3. **Faça os exercícios.** São seis por capítulo, dois de cada nível, com dados novos. As respostas estão no Apêndice C. Nos de três estrelas, consulte-as só depois de a sua função funcionar nos dois arquivos.
+4. **Jogue a missão.** O bloco "Missão no jogo" diz o que levar do capítulo para a Liga da turma.
+
+Os capítulos foram escritos para serem lidos em ordem, porque cada um usa o que os anteriores ensinaram. Se você já conhece o pandas, leia as seções "em detalhe" dos Capítulos 1 a 3, faça os exercícios de três estrelas e comece a leitura completa pelo Capítulo 4.
+
+## Os notebooks e os dados
+
+Os notebooks e os arquivos de dados estão no repositório público da série, no GitHub:
+
+<https://github.com/andreluizfrancabatista/ciencia-de-dados-em-jogo>
+
+Este é o endereço do notebook do Capítulo 1 no Google Colab. Para abrir os outros, troque `01` pelo número do capítulo:
+
+<https://colab.research.google.com/github/andreluizfrancabatista/ciencia-de-dados-em-jogo/blob/main/exploratoria/notebooks/cap01.ipynb>
+
+Cada notebook tem três partes: uma célula que baixa os arquivos do capítulo, os códigos dos exemplos e os enunciados dos exercícios, cada um seguido de uma célula vazia. O texto do livro não está nele. Para guardar o que você fizer, use **Arquivo > Salvar uma cópia no Drive** antes de começar.
+
+O livro usa o pandas 3. A primeira célula mostra a versão instalada no seu Colab. Se preferir trabalhar no seu computador, baixe a pasta `exploratoria/dados` e instale as bibliotecas com `pip install pandas matplotlib`.
+
+::: dica
+Se aparecer um `NameError` dizendo que um nome não foi definido, é provável que uma célula anterior não tenha sido executada. No Colab, o menu **Ambiente de execução** tem uma opção que executa todas as células anteriores à atual.
+:::
+
+## O jogo
+
+A Liga da turma está em <https://andrebatista.dev.br/liga-da-turma/>. Para entrar, você precisa do código da liga, que o professor informa. Com ele, você escolhe o nome do clube e cria um PIN, sem cadastro de e-mail. O site funciona também no celular, mas as tarefas pedem um computador e uma conta Google, por causa do Colab.
+
+## Se você não está numa turma
+
+O jogo depende de um professor, que libera as missões e corrige os relatórios. Sem uma turma, você não consegue jogar, mas não perde nenhuma parte do conteúdo. Pule os blocos "Missão no jogo" e troque a missão por um destes caminhos:
+
+- escreva um relatório ao técnico, em até cinco frases, com a sua resposta a um dos exercícios de três estrelas, e peça a alguém que não programa para dizer o que entendeu;
+- aplique o capítulo a uma tabela do seu interesse, como as do Portal Brasileiro de Dados Abertos, em <https://dados.gov.br>, ou uma planilha do seu trabalho.
+
+## As partes do livro
+
+- **Convenções usadas neste livro** mostra cada bloco especial e ensina a ler o código e os resultados.
+- **O seu clube** resume o jogo em uma página e lista os arquivos de dados de cada capítulo.
+- **Os apêndices** trazem uma referência rápida dos comandos (A), as mensagens de erro (B), as respostas dos exercícios (C) e um glossário (D).
+
+## Para o professor
+
+O livro cobre a primeira parte de uma disciplina de Ciência de Dados, antes dos modelos. Um capítulo por semana ocupa sete semanas. Os Capítulos 3 e 6 são os mais densos e podem pedir uma aula a mais.
+
+**Com a Liga da turma**, use o capítulo antes da missão de mesmo número: a leitura e os exemplos na parte expositiva, e a missão nos 60 minutos seguintes ou em casa. O Capítulo 7 entra depois da missão 6, com o notebook de scouting do jogo. Para criar uma liga, peça uma conta de professor pelo e-mail <andre.iftm@gmail.com>. Cada liga comporta até 27 estudantes.
+
+**Sem a Liga**, os notebooks bastam para a aula. Uma sequência possível é ler a abertura, discutir a decisão, executar os exemplos diante da turma, parando nos blocos "Pare e pense" antes de mostrar o resultado, e deixar os exercícios para a sala ou para casa.
+
+Os exercícios de três estrelas servem de modelo para avaliações. Troque o segundo arquivo por outro, com as mesmas colunas e valores que a turma nunca viu, e confira se a função de cada estudante continua funcionando.

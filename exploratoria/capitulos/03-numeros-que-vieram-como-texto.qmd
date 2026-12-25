@@ -1,0 +1,403 @@
+# Números que vieram como texto: conversão, unidades e junção de tabelas {#sec-cap3}
+
+::: abertura
+**Alice:** Choveram propostas! São 40 jogadores oferecidos ao seu clube, e os empresários pedem resposta ainda hoje. Quanto custa essa turma toda?
+
+**Você:** Pedi a soma dos salários ao computador e ele me devolveu um texto enorme, cheio de cifrões.
+
+**Alice:** Então os números estão errados?
+
+**Você:** Os números estão certos. O computador é que ainda não sabe que são números.
+:::
+
+Cada empresário escreveu a proposta do seu jeito. Um pede `R$ 5.000`, outro pede `4500,00`, e um terceiro escreveu `a combinar`. O contrato vem em meses ou em anos, e a distância da mudança, em quilômetros ou em metros. Para uma pessoa, tudo isso é claro. Para o pandas, são textos. Além disso, metade do que você precisa saber não está nas propostas: o exame médico e o histórico de lesões ficam em outras duas tabelas.
+
+A decisão deste capítulo é que propostas cabem no planejamento do clube. Para tomá-la, você vai converter textos em números, colocar tudo na mesma unidade e juntar três tabelas numa só.
+
+Ao fim deste capítulo, você vai saber:
+
+- perceber que uma coluna de números foi lida como texto;
+- converter números no formato brasileiro, com ponto de milhar e vírgula decimal;
+- escrever uma função que entende sufixos, como `meses` e `anos`, e usá-la com `apply`;
+- encontrar e corrigir unidades misturadas numa mesma coluna;
+- juntar tabelas com `merge` e escolher o tipo de junção;
+- conferir uma junção: quem ficou sem par e que linhas se multiplicaram.
+
+## Quando o número é texto
+
+As propostas estão em `propostas.csv`:
+
+```{.python .resultado}
+import pandas as pd
+
+propostas = pd.read_csv("propostas.csv")
+propostas.head()
+```
+
+O planejamento do clube depende de três dessas colunas:
+
+::: regra
+O custo de uma contratação é o salário mensal vezes os meses de contrato, mais uma ajuda de mudança de R$ 10 por quilômetro entre a cidade do atleta e o clube. O planejamento permite até R$ 60.000 por contratação.
+:::
+
+A conta é uma multiplicação e uma soma. Antes dela, confira os tipos das colunas com o atributo `dtypes`:
+
+```{.python .resultado}
+propostas.dtypes
+```
+
+Só o `codigo` é numérico. As três colunas da conta são texto (`str`), porque basta um valor com símbolo, espaço ou vírgula para o `read_csv` guardar a coluna inteira assim. E um texto não reclama quando você tenta somá-lo:
+
+```{.python .resultado}
+propostas["salario"].head(4).sum()
+```
+
+Para textos, somar é emendar um no outro. É pior do que um erro, porque o código segue em frente com um resultado sem sentido. A ordenação e as comparações também mudam de significado: em ordem alfabética, `"9 meses"` vem depois de `"12 meses"`.
+
+::: {.pare-e-pense momento="antes"}
+Procure na tabela acima os jeitos de escrever um salário, um prazo e uma distância. Se você tivesse de explicar a uma pessoa de outro país como ler cada um, que regras escreveria? São essas regras que vão virar código.
+:::
+
+## O formato brasileiro
+
+No Brasil, o ponto separa os milhares e a vírgula separa os centavos. O Python usa o contrário: o ponto é o separador decimal. Por isso, a conversão direta não dá erro com um salário como `5.900`, mas entende outra coisa:
+
+```{.python .resultado}
+float("5.900")
+```
+
+Para o Python, são cinco reais e noventa centavos. A conversão certa segue três passos: tirar o cifrão, tirar os pontos de milhar e trocar a vírgula por ponto. O `str.replace` faz trocas dentro do texto, em cada linha da coluna:
+
+```{.python .executar}
+def numero_br(coluna):
+    texto = coluna.str.replace("R$", "")
+    texto = texto.str.replace(".", "")
+    texto = texto.str.replace(",", ".")
+    return pd.to_numeric(texto.str.strip(), errors="coerce")
+```
+
+No fim, o `to_numeric` converte a coluna. O argumento `errors="coerce"` diz o que fazer com um texto que não é número: colocar um valor ausente no lugar dele, sem interromper o código.
+
+```{.python .resultado}
+propostas["salario_num"] = numero_br(propostas["salario"])
+propostas[["nome", "salario", "salario_num"]].head(4)
+```
+
+::: erro-comum
+Trocar a vírgula por ponto antes de tirar os pontos de milhar. A ordem dos passos muda o resultado, e o Python não avisa:
+
+```{.python .resultado}
+texto = "4.500,00"
+certo = texto.replace(".", "").replace(",", ".")
+errado = texto.replace(",", ".").replace(".", "")
+print("certo: ", float(certo))
+print("errado:", float(errado))
+```
+
+Na ordem errada, o ponto que acabou de entrar no lugar da vírgula também é removido, e o salário fica cem vezes maior.
+:::
+
+O `coerce` é cômodo e perigoso: ele transforma em vazio tanto o que não é número quanto o que você esqueceu de tratar. Depois de usá-lo, olhe sempre os textos que viraram ausentes:
+
+```{.python .resultado}
+sem_numero = propostas["salario_num"].isna()
+propostas[sem_numero][["codigo", "nome", "salario"]]
+```
+
+São dois, e com motivo: o empresário não disse o valor. Aqui o vazio está certo. Se aparecesse nessa lista um texto como `R$ 4 500`, a função precisaria de mais um passo.
+
+## Sufixos que multiplicam
+
+O prazo tem um número e uma palavra, e é a palavra que diz quanto o número vale: um ano tem 12 meses. Veja as formas que aparecem:
+
+```{.python .resultado linhas="9"}
+propostas["prazo"].value_counts()
+```
+
+A conversão tem três partes: separar o número da unidade, converter o número e multiplicar pelo valor da unidade em meses. Com tantas etapas, é mais claro escrever uma função para **um** texto e testá-la antes de usar na coluna:
+
+```{.python .resultado}
+MESES = {"mês": 1, "meses": 1, "ano": 12, "anos": 12}
+
+def em_meses(texto):
+    quantidade, unidade = texto.split()
+    return float(quantidade.replace(",", ".")) * MESES[unidade]
+
+[em_meses("18 meses"), em_meses("1,5 ano"), em_meses("2 anos")]
+```
+
+O dicionário `MESES` guarda quanto vale cada unidade. `18 meses` e `1,5 ano` dão o mesmo resultado, como deveriam. O método `apply` aplica a função a cada valor da coluna e devolve uma coluna nova:
+
+```{.python .resultado}
+propostas["meses"] = propostas["prazo"].apply(em_meses)
+propostas[["nome", "prazo", "meses"]].head(4)
+```
+
+Repare no que acontece com uma unidade que não está no dicionário: `MESES["semanas"]` dá um `KeyError`, e o código para. Em `numero_br`, um texto estranho vira vazio; em `em_meses`, ele vira um erro. As duas escolhas servem, desde que você saiba qual fez. O erro obriga a olhar o caso novo na hora, e o vazio exige que você se lembre de conferir.
+
+::: dica
+Prefira os métodos de coluna, como os do acessório `str`, quando a mesma troca vale para todas as linhas. Deixe o `apply` para quando cada valor pede uma decisão, como olhar a unidade. Nos dois casos, teste com três ou quatro valores de que você já sabe a resposta.
+:::
+
+## Unidades misturadas
+
+A distância não tem palavra nenhuma: é só um número. A conversão é a mesma do salário, e o resumo mostra que algo não vai bem:
+
+```{.python .resultado}
+propostas["distancia_num"] = numero_br(propostas["distancia"])
+propostas["distancia_num"].describe().round(1)
+```
+
+A mediana é de 660 e o máximo é de 692 mil. Nenhum atleta mora a 692 mil quilômetros do clube, distância maior que a da Terra à Lua. Parte dos empresários escreveu a distância em metros e não avisou. Os valores, colocados em ordem, mostram dois grupos separados por um vão:
+
+```{.python .resultado}
+em_ordem = propostas["distancia_num"].sort_values().tolist()
+em_ordem[21:27]
+```
+
+O maior valor do primeiro grupo é 691, e o menor do segundo, 54.500. Lidos em quilômetros, os do segundo grupo são impossíveis; lidos em metros, vão de 54,5 a 692 km, como os do primeiro. Essa é a justificativa para o corte: ela vem do que é possível no mundo, e não só do desenho dos números.
+
+```{.python .resultado}
+em_metros = propostas["distancia_num"] > 2000
+propostas["km"] = propostas["distancia_num"].where(
+    ~em_metros, propostas["distancia_num"] / 1000)
+print("em metros:", em_metros.sum())
+print("maior distância:", propostas["km"].max(), "km")
+```
+
+O `where` mantém o valor onde a condição é verdadeira e usa o segundo argumento onde ela é falsa. Leia assim: fique com a distância onde ela **não** está em metros; nas outras linhas, use a distância dividida por mil.
+
+::: {.pare-e-pense momento="durante"}
+O corte em 2.000 funciona porque os dois grupos não se encostam. E se houvesse distâncias de 800 metros, de atletas do bairro ao lado? Um 800 poderia ser qualquer uma das duas coisas, e nenhum código resolveria a dúvida. Nesse caso, a saída é perguntar a quem preencheu.
+:::
+
+Com as três colunas convertidas, a conta do planejamento volta a ser simples:
+
+```{.python .resultado}
+propostas["custo"] = (propostas["salario_num"] * propostas["meses"]
+                      + 10 * propostas["km"])
+print("custo total:", propostas["custo"].sum())
+print("cabem no planejamento:", (propostas["custo"] <= 60000).sum())
+```
+
+Contratar todos custaria quase R$ 3,5 milhões. Dentro do limite estão 12 propostas. As duas com o salário a combinar ficaram de fora sem aviso, porque uma comparação com um valor ausente é sempre falsa. Guarde essa informação para o relatório.
+
+## Juntar tabelas
+
+Uma proposta barata não serve se o atleta não pode jogar. O resultado dos exames está em `exames.csv`:
+
+```{.python .resultado}
+exames = pd.read_csv("exames.csv")
+exames.head(3)
+```
+
+As duas tabelas têm a coluna `codigo`, que identifica o atleta. Uma coluna que liga duas tabelas se chama **chave**. O método `merge` procura, para cada linha da primeira tabela, as linhas da segunda com a mesma chave, e põe as colunas lado a lado:
+
+```{.python .resultado}
+colunas = ["codigo", "nome", "custo"]
+propostas[colunas].merge(exames, on="codigo").head(3)
+```
+
+A ordem das linhas em `exames.csv` é outra, e isso não importa: o `merge` compara as chaves, e não as posições. Por isso ele é mais seguro do que colar uma coluna ao lado da outra. O que importa é o tamanho do resultado:
+
+```{.python .resultado}
+print("propostas:", len(propostas))
+print("exames:   ", len(exames))
+print("juntas:   ", len(propostas.merge(exames, on="codigo")))
+```
+
+Eram 40 propostas e restaram 33. Sete atletas sumiram.
+
+## Conferir a junção
+
+Por padrão, o `merge` guarda só as chaves que existem nas duas tabelas. Quem não fez exame ficou de fora, e quem fez exame sem ter proposta também. O argumento `how` escolhe quem fica:
+
+::: {.larguras valores="16,60,24"}
+| `how` | Fica no resultado | Linhas aqui |
+|---|---|---|
+| `"inner"` | só as chaves que estão nas duas (é o padrão) | 33 |
+| `"left"` | todas as linhas da tabela da esquerda | 40 |
+| `"right"` | todas as linhas da tabela da direita | 36 |
+| `"outer"` | todas as chaves das duas tabelas | 43 |
+:::
+
+A pergunta é sobre as propostas, e nenhuma pode desaparecer sem motivo. A junção certa é a `left`, com as propostas à esquerda. Com `indicator=True`, o pandas acrescenta a coluna `_merge`, que diz de onde veio cada linha:
+
+```{.python .resultado}
+com_exame = propostas.merge(exames, on="codigo", how="left", indicator=True)
+faltam = com_exame[com_exame["_merge"] == "left_only"]
+faltam[["codigo", "nome", "exame"]]
+```
+
+O `left_only` marca as linhas que só existem na tabela da esquerda. São os sete atletas sem exame, e a coluna `exame` ficou vazia para eles. Para o outro lado, o `isin` responde quais exames não têm proposta:
+
+```{.python .resultado}
+sem_proposta = ~exames["codigo"].isin(propostas["codigo"])
+exames[sem_proposta]
+```
+
+Três atletas foram examinados sem ter proposta. Pode ser um código digitado errado, e vale avisar o departamento médico.
+
+O vazio no `exame` quer dizer "ainda não foi examinado", e não "apto". Como no Capítulo 2, o significado do ausente decide o que fazer: aqui, ele vira uma situação própria.
+
+```{.python .resultado}
+com_exame["exame"] = com_exame["exame"].fillna("pendente")
+com_exame = com_exame.drop(columns="_merge")
+com_exame["exame"].value_counts()
+```
+
+## Um para muitos: quando as linhas se multiplicam
+
+Falta o histórico de lesões. O arquivo `lesoes.csv` tem uma linha para cada lesão da última temporada, com os dias que o atleta ficou parado:
+
+```{.python .resultado}
+lesoes = pd.read_csv("lesoes.csv")
+lesoes[lesoes["codigo"] == 308]
+```
+
+O atleta 308 tem três lesões, e outros não têm nenhuma. Uma proposta pode corresponder a várias linhas de lesões: é uma relação de **um para muitos**. Veja o que acontece com a junção direta:
+
+```{.python .resultado}
+direta = com_exame.merge(lesoes, on="codigo", how="left")
+print("linhas:", len(com_exame), "->", len(direta))
+print("custo total:", direta["custo"].sum())
+```
+
+As 40 linhas viraram 53. Quem tem três lesões aparece três vezes, com o custo repetido em cada uma, e o total passou de R$ 3,5 milhões para R$ 4,4 milhões. Nenhum valor está errado na tabela; errada é a soma, que conta a mesma proposta mais de uma vez.
+
+O `merge` pode conferir isso para você. O argumento `validate` diz a relação que você espera, e o pandas dá um erro se ela não for verdadeira:
+
+```{.python .resultado}
+com_exame.merge(lesoes, on="codigo", how="left", validate="one_to_one")
+```
+
+A solução é deixar uma linha por atleta **antes** de juntar. A pergunta é quantos dias cada um ficou parado no total, e o `groupby` do Capítulo 1 responde. O `reset_index` devolve o `codigo`, que virou índice, à condição de coluna:
+
+```{.python .resultado}
+dias_parado = lesoes.groupby("codigo")["dias"].sum().reset_index()
+completa = com_exame.merge(dias_parado, on="codigo", how="left",
+                           validate="one_to_one")
+print("linhas:", len(completa))
+print("custo total:", completa["custo"].sum())
+```
+
+As 40 linhas continuam lá, e o custo total é o mesmo de antes da junção. Resta decidir o que fazer com os vazios em `dias`. O departamento médico anota todas as lesões; então, quem não aparece na tabela não se machucou, e o valor certo é zero:
+
+```{.python .executar}
+completa["dias"] = completa["dias"].fillna(0)
+```
+
+No Capítulo 2, trocar uma nota vazia por zero era um erro. Aqui, o zero é a verdade. A diferença não está nos dados, e sim no que a ausência significa.
+
+::: erro-comum
+Confiar numa junção sem contar as linhas. Um `merge` pode perder linhas (chaves sem par) e pode multiplicá-las (chaves repetidas), e as duas coisas podem acontecer ao mesmo tempo:
+
+```{.python .resultado}
+juntas = propostas.merge(lesoes, on="codigo")
+print("linhas:", len(juntas))
+print("atletas:", juntas["codigo"].nunique())
+```
+
+São 38 linhas, quase as mesmas 40 do começo, mas de apenas 25 atletas. Conte as linhas e as chaves antes e depois de cada junção.
+:::
+
+## A decisão
+
+Além do custo, o clube tem duas condições de saúde:
+
+::: regra
+Só pode ser contratado quem foi considerado `apto` no exame e ficou parado no máximo 30 dias na última temporada.
+:::
+
+Aplique primeiro o custo e as lesões e deixe a coluna do exame à vista, porque um exame pendente ainda pode mudar:
+
+```{.python .resultado}
+cabe = (completa["custo"] <= 60000) & (completa["dias"] <= 30)
+finais = completa[cabe].sort_values("custo")
+finais[["codigo", "nome", "custo", "exame", "dias"]]
+```
+
+De 40 propostas, oito passam no custo e nas lesões. Quatro atletas estão aptos e podem ser negociados já. Dois têm restrição no exame e saem da lista. Os outros dois só dependem do departamento médico, e um filtro com `exame == "apto"`, sozinho, os teria escondido.
+
+## O relatório ao técnico
+
+> Das 40 propostas, quatro podem ser negociadas já: Gael Prado, Cauã Abreu, Cássio Abreu e Giovani Goulart. Todos custam menos de R$ 60 mil no contrato inteiro, estão aptos e pararam no máximo 20 dias por lesão. Antes de fechar a lista, peço o exame de Nando Abreu e de Giovani Ramos, que cabem no planejamento. Dois empresários não informaram o salário, e por isso as propostas deles ficaram fora da conta.
+
+O relatório separa três situações: o que está decidido, o que depende de alguém e o que não pôde ser avaliado. Os empresários sem salário não foram recusados, e o técnico precisa saber disso.
+
+## A conversão e a junção em detalhe
+
+::: {.larguras valores="54,46"}
+| Forma | O que faz |
+|---|---|
+| `df.dtypes` | o tipo de cada coluna |
+| `s.str.replace("a", "b")` | troca um trecho dentro de cada texto |
+| `pd.to_numeric(s, errors="coerce")` | converte; o que não é número vira ausente |
+| `s.apply(funcao)` | aplica uma função a cada valor |
+| `s.where(condicao, outro)` | mantém onde a condição vale; no resto, usa `outro` |
+| `a.merge(b, on="k")` | junta pela chave e guarda só os pares |
+| `a.merge(b, on="k", how="left")` | guarda todas as linhas de `a` |
+| `a.merge(b, ..., indicator=True)` | cria `_merge`, com a origem de cada linha |
+| `a.merge(b, ..., validate="one_to_one")` | dá erro se alguma chave se repetir |
+| `a["k"].isin(b["k"])` | `True` para as chaves de `a` que existem em `b` |
+| `df.drop(columns="a")` | remove uma coluna |
+| `df.reset_index()` | transforma o índice em coluna |
+:::
+
+Depois de converter, confira três coisas: os textos que viraram ausentes, o menor e o maior valor. Depois de juntar, confira outras três: o número de linhas, as chaves sem par e um total que você já conhecia. Quando uma tabela tem várias linhas por chave, resuma-a antes de juntar, a não ser que a pergunta seja justamente sobre essas linhas.
+
+O volume *Limpeza de Dados com pandas*, desta série, trata com mais calma da conversão de números, de datas e de unidades.
+
+::: ia
+Mostre a uma IA generativa as cinco primeiras linhas de `propostas.csv` e peça uma função que converta a coluna `distancia` para quilômetros. As linhas trazem números sem unidade, e a IA vai precisar supor alguma coisa. Ela percebeu a mistura? Perguntou o que os números significam? Se propôs um corte, como o justificou? Depois, teste a função com `367`, `692000` e `87,5` e compare com os resultados deste capítulo. Uma função que não dá erro ainda pode devolver uma distância impossível.
+:::
+
+## Exercícios
+
+Os exercícios usam os arquivos `amistosos.csv`, com os convites para jogos amistosos, e `gastos.csv`, com os gastos já lançados. Os Exercícios 3.5 e 3.6 usam também `amistosos-2.csv` e `gastos-2.csv`, do segundo semestre.
+
+::: regra
+A `cota` é o valor que o adversário paga ao clube, em reais. Cada linha de `gastos.csv` é um gasto de um amistoso, em reais. Um amistoso sem nenhuma linha em `gastos.csv` ainda não teve os gastos lançados. O saldo de um amistoso é a cota menos a soma dos gastos.
+:::
+
+::: {.exercicio nivel="1"}
+Que colunas de `amistosos.csv` deveriam ser numéricas e foram lidas como texto? O que, no jeito de escrever, causou isso em cada uma?
+:::
+
+::: {.exercicio nivel="1"}
+Converta a coluna `cota` para número e calcule a soma das cotas. Algum texto virou ausente?
+:::
+
+::: {.exercicio nivel="2"}
+Escreva uma função que converta um tempo de viagem para minutos e aplique-a à coluna `viagem`. Quantos amistosos têm viagem de mais de duas horas?
+:::
+
+::: {.exercicio nivel="2"}
+Que amistosos ainda não tiveram os gastos lançados? Existe algum gasto de um amistoso que não está nos convites? Nos amistosos sem lançamento, seria correto preencher o gasto com zero?
+:::
+
+::: {.exercicio nivel="3"}
+Escreva uma função `saldos(convites, gastos)` que devolva uma linha por amistoso, com o código, o adversário, a cota, o total de gastos e o saldo, do maior saldo para o menor. O saldo de um amistoso sem gastos lançados deve ficar vazio. Aplique a função, sem mudar nada nela, aos dois semestres. Confira se o número de linhas é o que você esperava.
+:::
+
+::: {.exercicio nivel="3"}
+Escreva uma função `conferir_juncao(a, b, chave)` que mostre quantas linhas de `a` não têm par em `b`, quantas de `b` não têm par em `a` e se a chave se repete em cada tabela. Use-a nos dois semestres. O que ela revela no segundo semestre, e que efeito isso teria na soma dos saldos?
+:::
+
+::: {.missao missoes="Missão 3"}
+Na Liga da turma, abra a missão "Números que vieram como texto (Limpeza II)" na aba **Missões**. São duas tabelas: uma com valores escritos por empresários e outra com uma linha por jogador e temporada. Antes de converter, liste as formas de escrever que aparecem na sua amostra e escreva a regra de cada uma. Os sufixos e as unidades são outros, mas o caminho é o deste capítulo: uma função pequena, testada com valores conhecidos, e só depois a coluna inteira.
+
+Na tarefa de junção, pergunte quantas linhas cada jogador tem em cada tabela e se todos aparecem nas duas.
+:::
+
+## Resumo
+
+- Um símbolo, um espaço ou uma vírgula bastam para uma coluna de números ser lida como texto. Confira o `dtypes`.
+- No formato brasileiro, tire primeiro os pontos de milhar e só depois troque a vírgula por ponto.
+- `errors="coerce"` transforma em vazio o que não é número: olhe sempre o que virou vazio.
+- Quando uma palavra multiplica o número, escreva uma função para um valor, teste-a e use `apply`.
+- Unidades misturadas aparecem nos extremos. O corte entre elas precisa de uma justificativa no mundo real.
+- `merge` junta tabelas por uma chave. O `how` decide quem fica, e `left` preserva a tabela da pergunta.
+- Chaves repetidas multiplicam linhas e inflam somas: resuma antes de juntar e use `validate`.
+
+O que mudou: eram 40 propostas em textos que não somavam e informações espalhadas em três arquivos. Agora há uma tabela com uma linha por atleta, quatro nomes para negociar e dois exames para pedir. No próximo capítulo, os números viram gráficos, para que o técnico enxergue o mercado sem ler tabelas.

@@ -169,3 +169,104 @@ print("mês 2:", fora_da_lista(mes2["item"], itens))
 
 No segundo mês apareceram dois valores, e eles são casos diferentes. `canelera` é um erro de digitação de `caneleira`, e entra no dicionário. `apito` é um item que a lista oficial não prevê: quem cuida do estoque precisa dizer se ele passa a fazer parte dela. O código encontra as sobras; decidir o que elas são cabe a quem conhece o clube.
 :::
+
+## Capítulo 3
+
+```{.python .oculto}
+def numero_br(coluna):
+    texto = coluna.str.replace("R$", "")
+    texto = texto.str.replace(".", "")
+    texto = texto.str.replace(",", ".")
+    return pd.to_numeric(texto.str.strip(), errors="coerce")
+```
+
+::: {.resposta exercicio="3.1"}
+```{.python .resultado}
+convites = pd.read_csv("amistosos.csv")
+convites.head(4)
+```
+
+A `cota` e a `viagem` deveriam ser numéricas. Na cota, o cifrão e a vírgula dos centavos impedem a leitura; na viagem, a unidade escrita depois do número. Já o `codigo` é um texto de verdade: `A01` é um nome, e não uma quantidade.
+:::
+
+::: {.resposta exercicio="3.2"}
+```{.python .resultado}
+convites["cota"] = numero_br(convites["cota"])
+print("soma:", convites["cota"].sum())
+print("ausentes:", convites["cota"].isna().sum())
+```
+
+Nenhum texto virou ausente. A função do capítulo serve aqui sem mudanças, porque os jeitos de escrever são os mesmos.
+:::
+
+::: {.resposta exercicio="3.3"}
+```{.python .resultado}
+MINUTOS = {"min": 1, "h": 60}
+
+def em_minutos(texto):
+    quantidade, unidade = texto.split()
+    return float(quantidade.replace(",", ".")) * MINUTOS[unidade]
+
+convites["minutos"] = convites["viagem"].apply(em_minutos)
+(convites["minutos"] > 120).sum()
+```
+
+"Mais de duas horas" não inclui as viagens de 120 minutos.
+:::
+
+::: {.resposta exercicio="3.4"}
+```{.python .resultado}
+gastos = pd.read_csv("gastos.csv")
+sem_gastos = convites[~convites["codigo"].isin(gastos["codigo"])]
+sem_convite = gastos[~gastos["codigo"].isin(convites["codigo"])]
+print("sem gastos:", sem_gastos["codigo"].tolist())
+print("sem convite:", sem_convite["codigo"].tolist())
+```
+
+O zero seria um erro. Segundo a regra, esses gastos ainda não foram lançados, e um saldo igual à cota inteira faria o `A05` parecer o segundo amistoso mais vantajoso do semestre. O `A20` não está nos convites: alguém precisa descobrir a que jogo aquele gasto pertence.
+:::
+
+::: {.resposta exercicio="3.5"}
+```{.python .executar}
+def saldos(convites, gastos):
+    tabela = convites.drop_duplicates()
+    tabela["cota"] = numero_br(tabela["cota"])
+    total = gastos.groupby("codigo")["valor"].sum().reset_index()
+    tabela = tabela.merge(total, on="codigo", how="left",
+                          validate="one_to_one")
+    tabela["saldo"] = tabela["cota"] - tabela["valor"]
+    tabela = tabela.sort_values("saldo", ascending=False)
+    return tabela[["codigo", "adversario", "cota", "valor", "saldo"]]
+```
+
+```{.python .resultado linhas="12"}
+saldos(pd.read_csv("amistosos.csv"), pd.read_csv("gastos.csv"))
+```
+
+```{.python .resultado linhas="6"}
+saldos(pd.read_csv("amistosos-2.csv"), pd.read_csv("gastos-2.csv"))
+```
+
+O segundo semestre tem 12 linhas no arquivo e 11 no resultado, porque um convite foi colado duas vezes. Se a função não removesse a repetição, o `validate` daria um erro, e você descobriria o problema do mesmo jeito. Os vazios ficam no fim da ordenação.
+:::
+
+::: {.resposta exercicio="3.6"}
+```{.python .executar}
+def conferir_juncao(a, b, chave):
+    print("linhas de a sem par:", (~a[chave].isin(b[chave])).sum())
+    print("linhas de b sem par:", (~b[chave].isin(a[chave])).sum())
+    print("chave repetida em a:", a[chave].duplicated().any())
+    print("chave repetida em b:", b[chave].duplicated().any())
+```
+
+```{.python .resultado}
+conferir_juncao(pd.read_csv("amistosos.csv"), gastos, "codigo")
+```
+
+```{.python .resultado}
+conferir_juncao(pd.read_csv("amistosos-2.csv"),
+                pd.read_csv("gastos-2.csv"), "codigo")
+```
+
+No segundo semestre, a chave também se repete nos convites: o `A03` aparece duas vezes. Numa junção sem cuidado, o saldo dele entraria duas vezes na soma. Nos gastos, a repetição é esperada, porque um amistoso tem vários gastos; por isso eles são somados antes da junção.
+:::

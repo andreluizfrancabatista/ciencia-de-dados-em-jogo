@@ -1,0 +1,13 @@
+codigo,adversario,cota,viagem
+A01,Sete de Abril,"4250,00","1,5 h"
+A02,Ferroviário Novo,R$ 3.500,150 min
+A03,Barra Funda FC,"6250,00",90 min
+A04,Atlético Pinhal,R$ 7.500,90 min
+A05,Grêmio Praiano,R$ 6.500,90 min
+A06,Canoas do Sul,"8500,00",120 min
+A07,Operário Azul,2.000,120 min
+A08,Nacional do Lago,7.000,"1,5 h"
+A09,Real Ladeira,7.250,150 min
+A10,Juventude Norte,R$ 1.750,180 min
+A11,Vila Operária,R$ 2.250,"2,5 h"
+A12,Esporte Colina,7.250,120 min

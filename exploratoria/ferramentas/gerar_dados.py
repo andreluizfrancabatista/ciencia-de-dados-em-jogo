@@ -180,6 +180,72 @@ def estoque(arquivo, semente, n, extra=()):
     salvar(arquivo, ["codigo", "item", "tamanho", "local", "quantidade", "contagem"], linhas)
 
 
+# ------------------------------------------------------------ Capítulo 3
+PRAZOS = {6: ["6 meses", "0,5 ano"], 12: ["12 meses", "1 ano"], 18: ["18 meses", "1,5 ano"],
+          24: ["24 meses", "2 anos"], 30: ["30 meses", "2,5 anos"]}
+
+
+def reais(rnd, valor):
+    """O mesmo valor, num dos jeitos de escrever dinheiro no Brasil."""
+    milhar = f"{valor:,}".replace(",", ".")
+    return rnd.choice([f"R$ {milhar},00", f"R$ {milhar}", milhar, f"{valor},00"])
+
+
+def propostas():
+    """As propostas dos empresários, os exames do departamento médico e as lesões."""
+    rnd = random.Random(20263)
+    lista = nomes(rnd, 40, {linha[1] for linha in ELENCO})
+    codigos = list(range(301, 341))
+    linhas = []
+    for codigo, nome in zip(codigos, lista):
+        salario = rnd.randrange(1400, 6600, 100)
+        km = rnd.randrange(30, 1400) / 2  # de 15 a 700 km
+        em_metros = rnd.random() < 0.35
+        distancia = str(int(km * 1000)) if em_metros else f"{km:g}".replace(".", ",")
+        linhas.append([codigo, nome, reais(rnd, salario), rnd.choice(PRAZOS[rnd.choice(list(PRAZOS))]), distancia])
+    for k in (8, 27):
+        linhas[k][2] = "a combinar"
+    salvar("propostas.csv", ["codigo", "nome", "salario", "prazo", "distancia"], linhas)
+
+    rnd = random.Random(4)
+    sem_exame = set(rnd.sample(codigos, 7))
+    examinados = [c for c in codigos if c not in sem_exame] + [345, 351, 360]
+    rnd.shuffle(examinados)
+    salvar("exames.csv", ["codigo", "exame"], [[c, "apto" if rnd.random() < 0.8 else "restrição"] for c in examinados])
+
+    partes = ["joelho", "tornozelo", "coxa", "ombro", "virilha"]
+    lesoes = [[c, rnd.choice(partes), rnd.randint(5, 60)]
+              for c in codigos for _ in range(rnd.choice([0, 0, 1, 1, 2, 3]))]
+    rnd.shuffle(lesoes)
+    salvar("lesoes.csv", ["codigo", "parte", "dias"], lesoes)
+
+
+ADVERSARIOS = ["Canoas do Sul", "Real Ladeira", "União da Serra", "Estrela do Vale", "Ferroviário Novo", "Atlético Pinhal",
+               "Nacional do Lago", "Operário Azul", "Grêmio Praiano", "Sete de Abril", "Vila Operária", "Barra Funda FC",
+               "Esporte Colina", "Juventude Norte"]
+VIAGENS = {60: ["60 min", "1 h"], 90: ["90 min", "1,5 h"], 120: ["120 min", "2 h"], 150: ["150 min", "2,5 h"],
+           180: ["180 min", "3 h"], 45: ["45 min", "0,75 h"]}
+
+
+def amistosos(sufixo, semente, n, repetir=False):
+    """Exercícios: os convites para amistosos e os gastos já lançados."""
+    rnd = random.Random(semente)
+    convites, gastos = [], []
+    for k, adversario in enumerate(rnd.sample(ADVERSARIOS, n), 1):
+        codigo = f"A{k:02d}"
+        cota = rnd.randrange(1500, 9000, 250)
+        convites.append([codigo, adversario, reais(rnd, cota), rnd.choice(VIAGENS[rnd.choice(list(VIAGENS))])])
+        if k % 5 != 0:
+            for tipo in rnd.sample(["ônibus", "hotel", "alimentação", "arbitragem"], rnd.randint(1, 3)):
+                gastos.append([codigo, tipo, rnd.randrange(300, 2600, 50)])
+    if repetir:
+        convites.append(list(convites[2]))
+    gastos.append(["A20", "ônibus", 800])
+    rnd.shuffle(gastos)
+    salvar(f"amistosos{sufixo}.csv", ["codigo", "adversario", "cota", "viagem"], convites)
+    salvar(f"gastos{sufixo}.csv", ["codigo", "tipo", "valor"], gastos)
+
+
 def conferir():
     problemas = []
     for arquivo in sorted(PASTA.glob("*.csv")):
@@ -198,4 +264,7 @@ if __name__ == "__main__":
     observados()
     estoque("material.csv", 3, 28)
     estoque("material-2.csv", 4, 24, [("M490", "canelera", "M", "campo 1", 12, 1), ("M491", "apito", "", "campo 2", 6, 1)])
+    propostas()
+    amistosos("", 5, 12)
+    amistosos("-2", 6, 11, repetir=True)
     conferir()

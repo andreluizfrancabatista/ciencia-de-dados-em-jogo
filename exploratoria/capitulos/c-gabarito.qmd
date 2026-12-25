@@ -364,3 +364,84 @@ grafico_medias(pd.read_csv("publico-2.csv"), "dia", "publico", titulo)
 
 O título serve para os dois, porque a ordem dos dias é a mesma. A função, porém, não garante isso: ela destaca a maior barra, seja qual for, e o título é um texto fixo. Com outros dados, os dois poderiam se contradizer. Leia o gráfico antes de escrever o título.
 :::
+
+## Capítulo 5
+
+::: {.resposta exercicio="5.1"}
+```{.python .resultado}
+vendas = pd.read_csv("lanchonete.csv")
+vendas["publico"].corr(vendas["lanches"]).round(2)
+```
+
+Quanto mais gente vai ao jogo, mais lanches a lanchonete vende, e essa regra quase não tem exceções.
+:::
+
+::: {.resposta exercicio="5.2"}
+```{.python .resultado}
+vendas.plot.scatter(x="temperatura", y="cafes", figsize=(5, 2.4),
+                    xlabel="temperatura (°C)", ylabel="cafés")
+r = vendas["temperatura"].corr(vendas["cafes"])
+print("correlação:", r.round(2))
+```
+
+O sinal negativo diz que, nos jogos mais quentes, vendem-se menos cafés. A relação é quase uma reta.
+:::
+
+::: {.resposta exercicio="5.3"}
+```{.python .resultado}
+numericas = vendas.drop(columns=["jogo", "periodo", "lucro"])
+r = numericas.corrwith(vendas["lucro"])
+r[r.abs().sort_values(ascending=False).index].round(2)
+```
+
+A mais fraca é a dos sorvetes, com -0,31. Ela não é a menor da lista: a da temperatura, -0,40, é menor, mas é mais forte.
+:::
+
+::: {.resposta exercicio="5.4"}
+```{.python .resultado}
+bebidas = ["sorvetes", "cafes"]
+print("entre si:", vendas["sorvetes"].corr(vendas["cafes"]).round(2))
+vendas[bebidas].corrwith(vendas["temperatura"]).round(2)
+```
+
+A temperatura explica as duas: o calor aumenta a venda de sorvetes e diminui a de cafés. É uma terceira medida por trás das outras. Sem o sorvete, os dias quentes continuariam vendendo pouco café, e a lanchonete perderia o que ganha nesses dias.
+:::
+
+::: {.resposta exercicio="5.5"}
+```{.python .executar}
+def mais_ligadas(df, alvo, n):
+    numericas = df.select_dtypes("number").drop(columns=alvo)
+    r = numericas.corrwith(df[alvo])
+    ordem = r.abs().sort_values(ascending=False).index
+    return r[ordem].head(n).round(2)
+```
+
+```{.python .resultado}
+vendas2 = pd.read_csv("lanchonete-2.csv")
+print(mais_ligadas(vendas, "lucro", 4))
+print(mais_ligadas(vendas2, "lucro", 4))
+```
+
+O `select_dtypes("number")` fica só com as colunas numéricas. As três primeiras são as mesmas nas duas temporadas: os lanches, o público e a espera. Isso dá mais confiança nelas. A quarta mudou e ficou bem mais fraca. A espera é um bom exemplo de cuidado: a fila não dá lucro, ela cresce porque há mais gente comprando.
+:::
+
+::: {.resposta exercicio="5.6"}
+```{.python .executar}
+def por_grupo(df, grupo, a, b):
+    linhas = [{"grupo": nome, "r": g[a].corr(g[b]), "casos": len(g)}
+              for nome, g in df.groupby(grupo)]
+    linhas.append({"grupo": "total", "r": df[a].corr(df[b]),
+                   "casos": len(df)})
+    return pd.DataFrame(linhas).round(2)
+```
+
+```{.python .resultado}
+por_grupo(vendas, "periodo", "temperatura", "lucro")
+```
+
+```{.python .resultado}
+por_grupo(vendas2, "periodo", "temperatura", "lucro")
+```
+
+Na primeira temporada, parte da correlação do total vem da diferença entre os períodos: os jogos da noite são mais frios e deram mais lucro. Dentro de cada período, a temperatura quase não diz nada. Na segunda, o número menos confiável é o da noite, calculado com apenas cinco jogos.
+:::

@@ -1,0 +1,332 @@
+# O que acompanha a reputação: correlação {#sec-cap5}
+
+::: abertura
+**Alice:** Tenho aqui o jogador com mais seguidores do campeonato. Uma reputação dessas só pode vir de muito treino, não é?
+
+**Você:** Talvez venha dos gols de dez anos atrás. Ou do cabelo.
+
+**Alice:** Então o que faz um jogador render mais?
+
+**Você:** Primeiro, uma pergunta mais modesta: o que sobe junto quando o rendimento sobe? Essa os dados respondem.
+:::
+
+Fama e rendimento nem sempre andam juntos, e o clube não pode pagar para medir tudo o que alguém acha importante. Há relógios que medem o sono, coletes que medem a distância percorrida, planilhas de carga de treino. Cada um custa dinheiro e tempo dos jogadores. Antes de comprar, vale saber quais dessas medidas têm alguma relação com o que acontece em campo.
+
+A decisão deste capítulo é que medidas o clube vai acompanhar. A ferramenta é a correlação, um número que resume o quanto duas medidas andam juntas. Ela é fácil de calcular e fácil de interpretar mal, e o capítulo dá a mesma atenção às duas coisas.
+
+Ao fim deste capítulo, você vai saber:
+
+- calcular a correlação de Pearson e ler o sinal e a força dela;
+- comparar várias medidas de uma vez com `corrwith` e com uma matriz;
+- perceber quando os grupos escondem ou invertem uma relação;
+- reconhecer o efeito de valores extremos e usar a correlação de Spearman;
+- identificar uma relação em curva, que a correlação não enxerga;
+- explicar por que correlação não é causa.
+
+## Do gráfico ao número
+
+O arquivo `monitoramento.csv` reúne medidas de 150 jogadores de clubes parceiros:
+
+```{.python .resultado}
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+
+dados = pd.read_csv("monitoramento.csv")
+dados.head()
+```
+
+::: regra
+O `sono` é a média de horas por noite; a `distancia`, os quilômetros percorridos por semana; os `sprints`, as corridas em velocidade máxima por semana; a `carga`, as horas de treino por semana; os `dias_parado`, os dias sem treinar na temporada; e os `seguidores`, em milhares, vêm das redes sociais. O `desempenho` é a nota da comissão técnica para a temporada, de 0 a 100.
+:::
+
+No Capítulo 4, a dispersão mostrou duas medidas andando juntas. Compare agora duas candidatas, o sono e os sprints, com o desempenho:
+
+```{.python .resultado}
+fig, eixos = plt.subplots(1, 2, figsize=(5.6, 2.5), sharey=True)
+dados.plot.scatter(x="sono", y="desempenho", ax=eixos[0], s=10)
+dados.plot.scatter(x="sprints", y="desempenho", ax=eixos[1], s=10)
+```
+
+À esquerda, a nuvem de pontos sobe um pouco. À direita, não vai para lugar nenhum. "Um pouco" é uma impressão, e outra pessoa pode discordar dela. A **correlação** põe um número no lugar da impressão:
+
+```{.python .resultado}
+print("sono:   ", dados["sono"].corr(dados["desempenho"]).round(2))
+print("sprints:", dados["sprints"].corr(dados["desempenho"]).round(2))
+```
+
+::: {.pare-e-pense momento="antes"}
+Antes de calcular as outras, aposte: das seis medidas, qual tem a relação mais forte com o desempenho? Alguma deve ter relação contrária, em que uma sobe e a outra desce? Anote as respostas para comparar.
+:::
+
+## Pearson: sinal e força
+
+O método `corr` calcula a **correlação de Pearson**, representada pela letra $r$. A ideia é comparar cada valor com a média da sua coluna. Se os jogadores que dormem acima da média também têm nota acima da média, e os que dormem menos têm nota menor, os desvios têm o mesmo sinal, e a correlação é positiva:
+
+$$
+r = \frac{\sum (x_i - \bar{x})(y_i - \bar{y})}{\sqrt{\sum (x_i - \bar{x})^2}\,\sqrt{\sum (y_i - \bar{y})^2}}
+$$
+
+O denominador ajusta a escala, e por isso o resultado fica sempre entre -1 e 1 e não depende das unidades: medir o sono em horas ou em minutos dá o mesmo número. A correlação também é a mesma nas duas direções: tanto faz calcular a do sono com o desempenho ou a do desempenho com o sono.
+
+O **sinal** diz a direção. Positivo, as duas medidas sobem juntas; negativo, uma sobe enquanto a outra desce. A **força** é a distância até o zero: -0,8 é uma relação tão forte quanto 0,8. Para treinar o olho, veja quatro nuvens de pontos simuladas, cada uma com uma correlação próxima da indicada:
+
+```{.python .resultado}
+sorteio = np.random.default_rng(3)
+fig, eixos = plt.subplots(1, 4, figsize=(5.8, 1.7))
+for ax, r in zip(eixos, [0.9, 0.5, 0, -0.7]):
+    x = sorteio.normal(size=200)
+    y = r * x + np.sqrt(1 - r ** 2) * sorteio.normal(size=200)
+    ax.scatter(x, y, s=3)
+    ax.set_title(f"r = {r}".replace(".", ","))
+    ax.set_xticks([])
+    ax.set_yticks([])
+```
+
+Com 0,9, os pontos quase formam uma reta. Com 0,5, há uma tendência, mas muita gente foge dela. Não existe um limite universal entre "fraca" e "forte": em medidas de pessoas, 0,4 já chama a atenção; entre dois termômetros no mesmo quarto, 0,9 seria um mau sinal.
+
+O sono, com 0,43, tem uma relação moderada com o desempenho. Isso não quer dizer que o sono explique 43% do desempenho, nem que quem dorme mais sempre jogue melhor.
+
+## Várias colunas de uma vez
+
+Para comparar todas as candidatas, o `corrwith` calcula a correlação de cada coluna de uma tabela com uma coluna só:
+
+```{.python .resultado}
+medidas = ["sono", "distancia", "sprints", "carga",
+           "dias_parado", "seguidores"]
+com_nota = dados[medidas].corrwith(dados["desempenho"])
+com_nota.sort_values(ascending=False).round(2)
+```
+
+A lista está em ordem, mas a primeira não é a mais forte. A última, os dias parados, tem -0,46, uma relação mais forte do que a do sono, só que no sentido contrário: quem fica mais tempo parado tende a receber notas menores.
+
+::: erro-comum
+Procurar a correlação mais forte com o maior valor. O `sort_values` e o `idxmax` consideram -0,46 menor do que 0,03. Para comparar forças, tire o sinal com `abs` e, depois de ordenar, volte a olhar o sinal:
+
+```{.python .resultado}
+ordem = com_nota.abs().sort_values(ascending=False).index
+com_nota[ordem].round(2)
+```
+
+A ordem agora é a da força, e os valores mantêm o sinal.
+:::
+
+As candidatas também se relacionam entre si. A **matriz de correlação** mostra todos os pares:
+
+```{.python .resultado}
+dados[medidas].corr().round(2)
+```
+
+A diagonal é sempre 1, porque cada medida é igual a si mesma, e os dois lados dela são iguais. O par que se destaca é o do sono com os dias parados: -0,58. Quem dorme pouco também para mais. As duas medidas contam, em parte, a mesma história, e acompanhar as duas acrescenta menos do que parece.
+
+Pela lista, a decisão seria acompanhar o sono e os dias parados, desistir dos sprints e da carga e mandar os jogadores correrem menos, já que a distância tem -0,30. As três próximas seções mostram que parte disso está errada.
+
+## O grupo muda a resposta
+
+Uma correlação de -0,30 entre a distância e o desempenho é estranha: correr mais faria mal? Antes de acreditar, lembre-se de que a tabela mistura jogadores de setores diferentes, com trabalhos diferentes. Veja a mesma dispersão com um símbolo para cada setor:
+
+```{.python .resultado}
+estilos = {"defesa": ("#1F6FFF", "o"), "meio": ("#C2680A", "^"),
+           "ataque": ("#0F8A5F", "s")}
+fig, ax = plt.subplots(figsize=(5.6, 3))
+for setor, (cor, forma) in estilos.items():
+    grupo = dados[dados["setor"] == setor]
+    ax.scatter(grupo["distancia"], grupo["desempenho"], s=16,
+               color=cor, marker=forma, label=setor)
+ax.set_xlabel("distância (km por semana)")
+ax.set_ylabel("desempenho")
+ax.legend(loc="upper right")
+```
+
+O meio-campo forma uma nuvem à parte, embaixo e à direita. Ele corre muito mais do que os outros e, nestes clubes, recebeu notas menores. É essa diferença **entre** os setores que puxa a correlação para baixo. **Dentro** de cada setor, a conta é outra:
+
+```{.python .resultado}
+for setor, grupo in dados.groupby("setor"):
+    r = grupo["distancia"].corr(grupo["desempenho"])
+    print(f"{setor}: {r:.2f} ({len(grupo)} jogadores)")
+```
+
+O sinal se inverteu nos três setores. Comparado com os colegas de função, quem corre mais tende a render mais. Mandar todos correrem menos seria uma decisão tomada com um número certo e uma leitura errada. Essa inversão tem nome, **paradoxo de Simpson**, e pode aparecer quando os grupos misturados na tabela diferem nas duas medidas.
+
+::: {.pare-e-pense momento="durante"}
+Diante de uma correlação, pergunte: que grupos diferentes estão misturados nesta tabela? Setor, idade, divisão, clube? Refaça a conta dentro dos grupos que façam sentido. Se o número mudar muito, a resposta geral não descreve ninguém.
+:::
+
+Separar em grupos tem um preço: cada grupo tem menos gente, e uma correlação calculada com poucos pontos varia muito por acaso.
+
+::: erro-comum
+Acreditar numa correlação calculada com poucos casos. Os sprints não têm relação nenhuma com o desempenho no conjunto dos 150 jogadores. Mas veja o que acontece com os atacantes divididos em grupos de seis:
+
+```{.python .resultado}
+ataque = dados[dados["setor"] == "ataque"]
+for k in range(0, 30, 6):
+    seis = ataque.iloc[k:k + 6]
+    print(seis["sprints"].corr(seis["desempenho"]).round(2), end="  ")
+```
+
+Num dos grupos, o acaso produziu 0,84. Se você tivesse só aqueles seis jogadores, compraria o aparelho. Mostre sempre o número de casos ao lado da correlação.
+:::
+
+## Extremos e curvas
+
+Os seguidores têm correlação de -0,04 com o desempenho, praticamente nenhuma. O gráfico explica por quê:
+
+```{.python .resultado}
+dados.plot.scatter(x="seguidores", y="desempenho", s=12,
+                   xlabel="seguidores (milhares)")
+```
+
+Um único jogador, com 940 mil seguidores e nota 41, espreme os outros 149 contra o eixo. É o famoso da Alice. Como a correlação de Pearson usa as distâncias até a média, um valor muito extremo pode pesar mais do que todos os outros juntos. Sem ele, o resultado muda por completo:
+
+```{.python .resultado}
+outros = dados[dados["seguidores"] < 900]
+print("com ele:", dados["seguidores"].corr(dados["desempenho"]).round(2))
+print("sem ele:", outros["seguidores"].corr(outros["desempenho"]).round(2))
+```
+
+Apagar um jogador porque ele atrapalha a conta não é um bom hábito: o dado dele está certo. A **correlação de Spearman** resolve o problema de outro jeito. Ela troca cada valor pelo seu **posto**, o lugar que ele ocupa na ordem, e calcula a correlação dos postos. O famoso passa a ser só o primeiro da fila, um lugar à frente do segundo:
+
+```{.python .resultado}
+postos = dados.nlargest(3, "seguidores")[["codigo", "seguidores"]]
+postos["posto"] = dados["seguidores"].rank()
+postos
+```
+
+```{.python .resultado}
+r = dados["seguidores"].corr(dados["desempenho"], method="spearman")
+print("Spearman:", r.round(2))
+```
+
+O 0,69 mostra uma relação forte, que Pearson não enxergou. A de Spearman também funciona melhor quando a relação cresce sem ser em linha reta, porque para ela só importa a ordem. Quando as duas são parecidas, use a de Pearson, mais conhecida. Quando são muito diferentes, há extremos ou uma curva, e é hora de olhar o gráfico.
+
+Existe um caso que nenhuma das duas resolve. A carga de treino tem correlação de 0,07 nas duas contas, e seria a primeira a sair da lista:
+
+```{.python .resultado}
+dados.plot.scatter(x="carga", y="desempenho", s=12,
+                   xlabel="carga (horas de treino por semana)")
+```
+
+A nuvem sobe e depois desce. Quem treina pouco rende menos, e quem treina demais também. As faixas do Capítulo 4 mostram a curva em números:
+
+```{.python .resultado}
+faixas = pd.cut(dados["carga"], bins=[6, 9, 12, 15, 18, 21], right=False)
+por_carga = dados.groupby(faixas, observed=True)["desempenho"]
+por_carga.agg(["count", "mean"]).round(1)
+```
+
+Entre os dois extremos e o meio há uma diferença de 13 pontos na nota. A correlação mede se duas medidas sobem ou descem juntas. Quando a relação sobe **e** desce, uma parte anula a outra, e o resultado é perto de zero. Correlação zero quer dizer "sem tendência numa direção só", e não "sem relação".
+
+::: dica
+Calcule a correlação para comparar muitas medidas depressa, mas não descarte nem escolha nenhuma sem ver a dispersão. O número resume o gráfico; ele não o substitui.
+:::
+
+## Correlação não é causa
+
+Os seguidores têm a correlação mais forte de todas, 0,69 na conta de Spearman. O clube deveria investir nas redes sociais dos jogadores? Dificilmente alguém passa a jogar melhor porque ganhou seguidores. O mais provável é o contrário: quem joga bem fica conhecido. Quando duas medidas andam juntas, há pelo menos quatro explicações possíveis:
+
+::: {.larguras valores="34,66"}
+| Explicação | Neste capítulo |
+|---|---|
+| a primeira causa a segunda | dormir bem melhora o desempenho |
+| a segunda causa a primeira | jogar bem atrai seguidores |
+| uma terceira causa as duas | uma lesão tira o sono e deixa o jogador parado |
+| acaso | os seis atacantes com correlação de 0,84 |
+:::
+
+A correlação é a mesma nos quatro casos, e por isso ela não distingue um do outro. O sono é um bom exemplo da dúvida. Dormir bem pode melhorar o rendimento, mas também pode ser que o jogador que se machucou durma mal **e** renda menos, sem que uma coisa cause a outra. Para saber se mudar o sono muda o desempenho, seria preciso mudar o sono de alguns jogadores, escolhidos por sorteio, e comparar com os outros. É um experimento, e não uma conta feita sobre dados que já existem.
+
+Isso não torna a correlação inútil. Para **acompanhar**, basta que a medida ande junto com o desempenho: ela serve de alerta, qualquer que seja a causa. Para **intervir**, mudando o treino ou a rotina de alguém, é preciso mais do que uma correlação. Cuidado com as palavras no relatório: "está associado a" é o que os dados mostram; "aumenta", "melhora" e "provoca" afirmam uma causa.
+
+## A decisão
+
+O quadro reúne o que cada medida mostrou:
+
+::: {.larguras valores="19,13,42,26"}
+| Medida | Pearson | O que o gráfico acrescentou | Decisão |
+|---|---|---|---|
+| `dias_parado` | -0,46 | nada a corrigir | já é registrada pelo departamento médico |
+| `sono` | 0,43 | nada a corrigir | acompanhar |
+| `distancia` | -0,30 | o sinal se inverte dentro de cada setor | acompanhar, por setor |
+| `carga` | 0,07 | uma curva, com o melhor entre 12 e 15 horas | acompanhar, por faixa |
+| `seguidores` | -0,04 | um extremo; é consequência, e não sinal de treino | não acompanhar |
+| `sprints` | 0,03 | nenhuma relação | não acompanhar |
+:::
+
+Se a decisão seguisse só a lista do `corrwith`, a carga ficaria de fora e a distância entraria com a interpretação contrária.
+
+## O relatório ao técnico
+
+> Sugiro acompanhar três medidas: o sono, a distância percorrida e a carga de treino. O sono está associado a notas melhores nos 150 jogadores avaliados. A distância também, desde que cada um seja comparado com os colegas do mesmo setor, porque o meio-campo corre mais do que os outros. Na carga, as melhores notas estão entre 12 e 15 horas por semana; abaixo de 9 e acima de 18, elas caem. Não recomendo pagar pela contagem de sprints. Esses dados não provam que mudar o sono ou a carga melhora o rendimento: servem para sabermos a quem prestar atenção.
+
+A última frase protege o técnico de prometer um resultado que os dados não garantem. Dizer o limite da análise não a enfraquece; faz com que se possa confiar no resto.
+
+## A correlação em detalhe
+
+::: {.larguras valores="56,44"}
+| Forma | O que faz |
+|---|---|
+| `df["a"].corr(df["b"])` | correlação de Pearson entre duas colunas |
+| `df["a"].corr(df["b"], method="spearman")` | correlação de Spearman |
+| `df[colunas].corrwith(df["alvo"])` | a de cada coluna com o alvo |
+| `df[colunas].corr()` | a matriz com todos os pares |
+| `s.abs()` | tira o sinal, para comparar forças |
+| `s.rank()` | o posto de cada valor, do menor para o maior |
+| `for nome, grupo in df.groupby("g"):` | percorre os grupos, um de cada vez |
+| `df.plot.scatter(x="a", y="b")` | o gráfico que acompanha toda correlação |
+:::
+
+Os métodos ignoram as linhas em que uma das duas colunas está vazia. Se há muitos vazios, a correlação pode ter sido calculada com bem menos casos do que a tabela tem de linhas.
+
+::: ia
+Conte a uma IA generativa que a correlação entre distância percorrida e desempenho é de -0,30 em 150 jogadores e pergunte o que o clube deve fazer. Ela perguntou se há grupos misturados? Pediu para ver o gráfico? Usou palavras de causa, como "reduzir a distância melhora"? Depois, acrescente que há três setores e veja se a recomendação muda. Repare que as duas respostas podem parecer igualmente seguras. O que mudou foi a informação que você deu.
+:::
+
+## Exercícios
+
+Os exercícios usam o arquivo `lanchonete.csv`, com as vendas da lanchonete do estádio em 50 jogos. Os Exercícios 5.5 e 5.6 usam também o arquivo `lanchonete-2.csv`, da temporada seguinte.
+
+::: regra
+Cada linha é um jogo. O `periodo` é `tarde` ou `noite`; a `temperatura` está em graus; `lanches`, `sorvetes` e `cafes` são unidades vendidas; a `espera` é o tempo médio na fila, em minutos; e o `lucro`, o do dia, em reais.
+:::
+
+::: {.exercicio nivel="1"}
+Qual é a correlação entre o público e a quantidade de lanches vendidos? Descreva o resultado numa frase, com o sinal e a força, para alguém que não conhece a palavra "correlação".
+:::
+
+::: {.exercicio nivel="1"}
+Faça a dispersão da temperatura com os cafés vendidos e calcule a correlação. O que significa o sinal?
+:::
+
+::: {.exercicio nivel="2"}
+Calcule a correlação de todas as colunas numéricas com o `lucro`, menos o número do jogo, e mostre-as da mais forte para a mais fraca, com o sinal. Qual é a mais fraca?
+:::
+
+::: {.exercicio nivel="2"}
+A correlação entre os sorvetes e os cafés vendidos é fortemente negativa. Uma pessoa conclui que o sorvete tira clientes do café e propõe parar de vendê-lo. Que outra explicação os dados sugerem? Mostre com números.
+:::
+
+::: {.exercicio nivel="3"}
+Escreva uma função `mais_ligadas(df, alvo, n)` que devolva as `n` colunas numéricas com a correlação mais forte com o alvo, em qualquer sentido, com o sinal e sem incluir o próprio alvo. Aplique-a ao `lucro` nas duas temporadas, com `n` igual a 4. O que mudou de uma para a outra?
+:::
+
+::: {.exercicio nivel="3"}
+Escreva uma função `por_grupo(df, grupo, a, b)` que devolva uma tabela com a correlação entre `a` e `b` e o número de casos em cada grupo e no total. Use-a com o `periodo`, a `temperatura` e o `lucro` nas duas temporadas. Na primeira, a correlação no total é bem mais forte do que dentro dos períodos: explique. Na segunda, em qual número você confia menos?
+:::
+
+::: {.missao missoes="Missão 5"}
+Na Liga da turma, abra a missão "O que acompanha a reputação" na aba **Missões**. As tarefas pedem a correlação de um par de colunas, a comparação de várias colunas com um alvo e um caso em que o filtro ou o tipo de correlação muda a resposta. Leia com atenção que jogadores entram na conta: todos ou os de uma posição só.
+
+No relatório, escolha uma correlação que ajude numa contratação, diga o que ela mostra e o que ela não prova. Um gráfico de dispersão em anexo vale mais do que uma lista de números.
+:::
+
+## Resumo
+
+- A correlação vai de -1 a 1. O sinal diz a direção, e a distância até o zero, a força.
+- `corrwith` compara várias colunas com um alvo. Para ordenar pela força, use `abs`.
+- Grupos misturados podem esconder ou inverter uma relação: refaça a conta dentro deles.
+- Com poucos casos, uma correlação alta pode ser só acaso. Mostre o número de casos.
+- Um extremo pode dominar a correlação de Pearson; a de Spearman usa os postos e resiste a ele.
+- Correlação perto de zero não descarta uma curva: olhe a dispersão.
+- Correlação não é causa. Ela serve para acompanhar e para levantar perguntas, e não para prometer efeitos.
+
+O que mudou: o clube ia escolher as medidas pela fama ou por uma lista de números. Agora acompanha três, cada uma com o jeito certo de ser lida, e deixa de pagar por uma que não diz nada. No próximo capítulo, você cria as suas próprias medidas, e um goleiro com poucas defesas pode aparecer como o melhor do mercado.

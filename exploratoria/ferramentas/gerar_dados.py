@@ -298,6 +298,50 @@ def publico(arquivo, semente, n, base):
     salvar(arquivo, ["jogo", "dia", "clima", "ingresso", "publico"], linhas)
 
 
+# ------------------------------------------------------------ Capítulo 5
+def monitoramento():
+    """Medidas de treino de 150 jogadores de clubes parceiros e a nota de desempenho de cada um."""
+    rnd = random.Random(20265)
+    # o meio-campo corre mais e recebe notas menores: no total, a relação da distância com o desempenho some
+    medias = {"defesa": (24, 65), "meio": (36, 51), "ataque": (28, 60)}
+    linhas = []
+    for k in range(150):
+        setor = rnd.choices(list(medias), [5, 5, 3])[0]
+        km, base = medias[setor]
+        empenho, saude = rnd.gauss(0, 1), rnd.gauss(0, 1)
+        distancia = km + 3.2 * (0.85 * empenho + 0.5 * rnd.gauss(0, 1))
+        sono = 7.2 + 0.75 * (0.8 * saude + 0.6 * rnd.gauss(0, 1))
+        dias = max(0, 22 - 15 * (0.7 * saude + 0.7 * rnd.gauss(0, 1)))
+        carga = rnd.uniform(6, 20)
+        nota = (base + 6.5 * empenho + 7 * saude - 0.33 * (carga - 13) ** 2 + 4 + rnd.gauss(0, 2.5))
+        nota = max(15, min(98, nota))
+        sprints = 60 + 14 * rnd.gauss(0, 1) + 0.15 * (nota - 60)
+        seguidores = math.exp(0.055 * (nota - 55) + 1.6 + rnd.gauss(0, 0.6))
+        linhas.append([601 + k, setor, round(sono, 1), round(distancia, 1), round(sprints), round(carga, 1), round(dias),
+                       round(seguidores, 1), round(nota)])
+    # um jogador famoso por outros motivos: muitos seguidores e nota baixa
+    linhas[17][7], linhas[17][8] = 940.0, 41
+    salvar("monitoramento.csv", ["codigo", "setor", "sono", "distancia", "sprints", "carga", "dias_parado", "seguidores",
+                                 "desempenho"], linhas)
+
+
+def lanchonete(arquivo, semente, tarde, noite):
+    """Exercícios: as vendas da lanchonete do estádio em cada jogo."""
+    rnd = random.Random(semente)
+    linhas = []
+    for k, periodo in enumerate(rnd.sample(["tarde"] * tarde + ["noite"] * noite, tarde + noite), 1):
+        temperatura = rnd.gauss(29, 3.5) if periodo == "tarde" else rnd.gauss(19, 3)
+        publico = rnd.gauss(2300, 450)
+        lanches = 0.16 * publico + rnd.gauss(0, 38)
+        sorvetes = max(0, 9 * (temperatura - 15) + rnd.gauss(0, 18))
+        cafes = max(0, 10 * (36 - temperatura) + rnd.gauss(0, 20))
+        espera = max(1, 4 + (lanches - 250) / 22 + rnd.gauss(0, 2.2))
+        lucro = 3.1 * lanches + 1.6 * sorvetes + 2.0 * cafes + rnd.gauss(0, 60)
+        linhas.append([k, periodo, round(temperatura, 1), int(publico), int(lanches), int(sorvetes), int(cafes),
+                       round(espera, 1), int(lucro)])
+    salvar(arquivo, ["jogo", "periodo", "temperatura", "publico", "lanches", "sorvetes", "cafes", "espera", "lucro"], linhas)
+
+
 def conferir():
     problemas = []
     for arquivo in sorted(PASTA.glob("*.csv")):
@@ -323,4 +367,7 @@ if __name__ == "__main__":
     finalizadores()
     publico("publico.csv", 8, 57, 2300)
     publico("publico-2.csv", 9, 57, 3300)
+    monitoramento()
+    lanchonete("lanchonete.csv", 10, 26, 24)
+    lanchonete("lanchonete-2.csv", 11, 37, 5)
     conferir()

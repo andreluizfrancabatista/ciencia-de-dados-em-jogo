@@ -1,6 +1,6 @@
 # Sumário esquemático: Ciência de Dados em Jogo: Análise Exploratória de Dados com pandas
 
-Aprovado em 24/12/2026. Situação: Capítulos 1 a 3 aprovados; Capítulo 4 escrito, em revisão.
+Aprovado em 24/12/2026. Situação: Capítulos 1 a 4 aprovados; Capítulo 5 escrito, em revisão.
 
 ## Princípios deste volume
 
@@ -69,7 +69,7 @@ Decisão: que comparação mostrar ao técnico. Dados: `finalizacoes.csv`, `fina
 
 ### 5. O que acompanha a reputação: correlação (missão 5)
 
-Decisão: que medidas vale a pena acompanhar.
+Decisão: que medidas vale a pena acompanhar. Dados: `monitoramento.csv`; exercícios: `lanchonete.csv` e `lanchonete-2.csv`.
 
 1. Do gráfico ao número
 2. Pearson: sinal e força

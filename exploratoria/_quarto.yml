@@ -28,6 +28,7 @@ book:
     - capitulos/02-a-planilha-do-olheiro.qmd
     - capitulos/03-numeros-que-vieram-como-texto.qmd
     - capitulos/04-graficos-do-mercado.qmd
+    - capitulos/05-o-que-acompanha-a-reputacao.qmd
   appendices:
     - capitulos/c-gabarito.qmd
 

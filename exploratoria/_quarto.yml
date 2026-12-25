@@ -30,6 +30,7 @@ book:
     - capitulos/04-graficos-do-mercado.qmd
     - capitulos/05-o-que-acompanha-a-reputacao.qmd
     - capitulos/06-indicadores-do-olheiro.qmd
+    - capitulos/07-fora-da-curva.qmd
   appendices:
     - capitulos/c-gabarito.qmd
 

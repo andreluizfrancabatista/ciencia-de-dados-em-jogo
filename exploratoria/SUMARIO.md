@@ -1,6 +1,6 @@
 # Sumário esquemático: Ciência de Dados em Jogo: Análise Exploratória de Dados com pandas
 
-Aprovado em 24/12/2026. Situação: Capítulos 1 a 5 aprovados; Capítulo 6 escrito, em revisão.
+Aprovado em 24/12/2026. Situação: Capítulos 1 a 6 aprovados; Capítulo 7 escrito, em revisão.
 
 ## Princípios deste volume
 
@@ -92,7 +92,7 @@ Decisão: que goleiro contratar. Dados: `goleiros.csv`, `partidas.csv`; exercíc
 
 ### 7. Fora da curva: outliers por IQR e z-score (sem missão; aplica-se ao notebook de scouting)
 
-Decisão: investigar, manter ou descartar um número extremo.
+Decisão: investigar, manter ou descartar um número extremo. Dados: `avaliados.csv`; exercícios: `agua.csv` e `agua-2.csv`.
 
 1. Erro, acaso ou craque
 2. IQR e boxplot

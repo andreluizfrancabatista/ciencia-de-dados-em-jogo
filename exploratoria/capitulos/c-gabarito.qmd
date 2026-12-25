@@ -543,3 +543,104 @@ O total mistura produtos: se um fornecedor cuidasse só do que mais dá defeito,
 
 > Recomendo ficar com a Têxtil Norte. Nos dois anos, ela teve menos devoluções do que a Malharia Sol em todos os produtos que as duas forneceram. Falta comparar os preços de cada uma, que não estão nestes dados.
 :::
+
+## Capítulo 7
+
+```{.python .oculto}
+import numpy as np
+
+def fora(s):
+    q1, q3 = s.quantile(0.25), s.quantile(0.75)
+    iqr = q3 - q1
+    return (s < q1 - 1.5 * iqr) | (s > q3 + 1.5 * iqr)
+
+def z(s):
+    return (s - s.mean()) / s.std()
+```
+
+As respostas usam as funções `fora` e `z`, do Capítulo 7.
+
+::: {.resposta exercicio="7.1"}
+```{.python .resultado}
+agua = pd.read_csv("agua.csv")
+q1, q3 = agua["consumo"].quantile([0.25, 0.75])
+iqr = q3 - q1
+print("limites:", round(q1 - 1.5 * iqr, 1), "e", round(q3 + 1.5 * iqr, 1))
+agua.loc[fora(agua["consumo"]), "uso"].value_counts()
+```
+
+São 37 dias, quase um quarto do arquivo, e quase todos são de folga ou de jogo. O método está marcando a rotina do centro, e não problemas.
+:::
+
+::: {.resposta exercicio="7.2"}
+```{.python .resultado}
+agua[z(agua["consumo"]).abs() > 3]
+```
+
+Um só. Os treinos ficam em torno de 14 metros cúbicos, e 146 é dez vezes isso: provavelmente faltou a vírgula de 14,6.
+:::
+
+::: {.resposta exercicio="7.3"}
+```{.python .resultado}
+no_grupo = agua.groupby("uso")["consumo"].transform(fora)
+agua[no_grupo]
+```
+
+De 37 dias, sobraram três. O 146 já era conhecido. O dia 13 de abril foi de folga e gastou o triplo de uma folga comum, um valor que se perdia entre os dias de treino e nem aparecia no Exercício 7.1. O dia seguinte também ficou acima do normal. Dois dias seguidos com consumo alto sugerem um vazamento.
+:::
+
+::: {.resposta exercicio="7.4"}
+```{.python .resultado}
+agua["consumo_original"] = agua["consumo"]
+agua["observacao"] = ""
+erro = agua["consumo"] > 100
+agua.loc[erro, "consumo"] = agua["consumo"] / 10
+agua.loc[erro, "observacao"] = "faltava a vírgula"
+colunas = ["consumo_original", "consumo"]
+agua[colunas].agg(["mean", "median", "std"]).round(2)
+```
+
+A mediana não mudou, porque ela depende da posição dos valores na fila, e não do tamanho deles. O desvio-padrão foi o que mais mudou: um único valor errado o tinha quase dobrado.
+:::
+
+::: {.resposta exercicio="7.5"}
+```{.python .executar}
+def suspeitos(df, coluna, grupo):
+    df = df[["dia", grupo, coluna]].copy()
+    por_grupo = df.groupby(grupo)[coluna]
+    df["mediana"] = por_grupo.transform("median").round(1)
+    df["vezes"] = (df[coluna] / df["mediana"]).round(1)
+    return df[por_grupo.transform(fora)]
+```
+
+```{.python .resultado}
+suspeitos(pd.read_csv("agua.csv"), "consumo", "uso")
+```
+
+```{.python .resultado}
+agua2 = pd.read_csv("agua-2.csv")
+print(agua2["uso"].value_counts())
+suspeitos(agua2, "consumo", "uso")
+```
+
+No segundo ano, o treino de 1,5 parece uma vírgula fora do lugar, e a folga de 7,4 merece uma visita ao registro. O jogo de 21,7 passou por pouco do limite.
+
+Houve só dois eventos. Com dois valores, os quartis ficam entre eles, e nenhum dos dois consegue sair dos limites. Num grupo assim, a ausência de suspeitos não quer dizer nada.
+:::
+
+::: {.resposta exercicio="7.6"}
+```{.python .executar}
+def metodos(s):
+    return {"iqr": int(fora(s).sum()),
+            "z": int((z(s).abs() > 3).sum()),
+            "iqr_log": int(fora(np.log10(s)).sum())}
+```
+
+```{.python .resultado}
+print("ano 1:", metodos(agua["gasto"]))
+print("ano 2:", metodos(agua2["gasto"]))
+agua2[fora(np.log10(agua2["gasto"]))]
+```
+
+O gasto é assimétrico: a maioria dos dias tem despesas pequenas, e alguns têm consertos caros. O IQR sobre o logaritmo é o mais adequado. Nos dias marcados no segundo ano, a pergunta à equipe é o que foi consertado e se a nota foi lançada no dia certo. Um gasto alto com uma boa explicação fica como está.
+:::

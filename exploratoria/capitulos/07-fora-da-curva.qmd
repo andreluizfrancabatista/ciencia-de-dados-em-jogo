@@ -1,0 +1,399 @@
+# Fora da curva: outliers por IQR e z-score {#sec-cap7}
+
+::: abertura
+**Alice:** Temos um jogador que corre a 62 quilômetros por hora! Já posso chamar de foguete na transmissão?
+
+**Você:** Pode chamar de GPS com defeito.
+
+**Alice:** E este outro, que não passa de 9 por hora? Coitado, está machucado?
+
+**Você:** Esse eu acho que corre tanto quanto os colegas. Quem tropeçou foi a unidade.
+:::
+
+O olheiro voltou de um campeonato regional com os números de 180 jogadores. A maioria é parecida, e alguns valores saltam aos olhos: uma velocidade impossível, um salário de R$ 420, um defensor que dribla como atacante. Todo mundo no clube tem uma opinião sobre eles. Uns querem apagar tudo o que parece estranho. Outros querem contratar tudo o que parece extraordinário.
+
+A decisão deste capítulo é o que fazer com cada número extremo: corrigir, descartar, manter ou ir atrás do jogador. A estatística ajuda a encontrar esses valores, com dois métodos que cabem em poucas linhas de código. O que ela não faz é dizer o que eles são. Essa parte continua sendo sua.
+
+Ao fim deste capítulo, você vai saber:
+
+- calcular os limites do IQR e entender as hastes do boxplot;
+- calcular o z-score e reconhecer quando ele engana;
+- usar o logaritmo em medidas assimétricas, como o salário;
+- procurar valores extremos dentro de cada grupo, com `transform`;
+- marcar um valor suspeito antes de decidir o que fazer com ele;
+- reunir as técnicas do livro numa análise de scouting completa.
+
+## Erro, acaso ou craque
+
+Um **outlier** é um valor muito distante dos outros da mesma coluna. Comece pelo resumo do arquivo:
+
+```{.python .resultado}
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+
+dados = pd.read_csv("avaliados.csv")
+medidas = ["minutos", "velocidade", "dribles_90", "salario"]
+dados[medidas].describe().round(1)
+```
+
+::: regra
+A `velocidade` é a maior da temporada, em km/h, medida por GPS. Os `dribles_90` são os dribles certos por 90 minutos. O `salario` é mensal, em reais. O `setor` é `defesa`, `meio` ou `ataque`.
+:::
+
+Compare o mínimo e o máximo com os quartis. Metade dos jogadores corre entre 31,4 e 33,1 km/h, mas há um com 8,9 e outro com 62,4. Um valor assim pode ter três origens:
+
+::: {.larguras valores="16,42,42"}
+| Origem | O que aconteceu | O que fazer |
+|---|---|---|
+| erro | alguém digitou, mediu ou converteu errado | corrigir, se der para saber o valor certo; se não, descartar o valor |
+| acaso | havia poucas observações, e a sorte pesou | esperar mais dados ou exigir um mínimo |
+| craque | a pessoa é mesmo diferente | manter e olhar de perto |
+:::
+
+As três origens produzem o mesmo tipo de número. Por isso o trabalho tem duas etapas, que não devem se misturar: primeiro **encontrar** os valores extremos, com uma regra igual para todos; depois **investigar** cada um.
+
+::: {.pare-e-pense momento="antes"}
+O recordista mundial dos 100 metros chegou a pouco menos de 45 km/h no trecho mais rápido da prova. Com isso em mente, o que você faria com o 62,4? E com o 8,9? Procure uma explicação para o segundo antes de continuar.
+:::
+
+## IQR e boxplot
+
+O Capítulo 4 deixou uma pergunta: como o boxplot decide até onde vão as hastes? A resposta usa a altura da caixa. A distância entre o primeiro e o terceiro quartil chama-se **intervalo interquartil**, ou **IQR**, e mede o quanto a metade central dos valores se espalha:
+
+$$
+\text{IQR} = Q_3 - Q_1
+$$
+
+São considerados extremos os valores que ficam a mais de uma vez e meia essa distância, para baixo do primeiro quartil ou para cima do terceiro:
+
+```{.python .resultado}
+q1 = dados["velocidade"].quantile(0.25)
+q3 = dados["velocidade"].quantile(0.75)
+iqr = q3 - q1
+print("IQR:   ", round(iqr, 2))
+print("limites:", round(q1 - 1.5 * iqr, 1), "e", round(q3 + 1.5 * iqr, 1))
+```
+
+A mesma conta vai servir para outras colunas, e vale a pena guardá-la numa função que devolve `True` para quem está fora dos limites:
+
+```{.python .executar}
+def fora(s):
+    q1, q3 = s.quantile(0.25), s.quantile(0.75)
+    iqr = q3 - q1
+    return (s < q1 - 1.5 * iqr) | (s > q3 + 1.5 * iqr)
+```
+
+```{.python .resultado}
+colunas = ["nome", "setor", "minutos", "velocidade"]
+dados[fora(dados["velocidade"])][colunas]
+```
+
+No boxplot, os três aparecem como círculos. Cada haste para no último valor que ainda está dentro do limite:
+
+```{.python .resultado}
+dados.plot.box(column="velocidade", figsize=(3.4, 2.8),
+               ylabel="velocidade máxima (km/h)")
+```
+
+O 1,5 é uma convenção, criada pelo estatístico John Tukey, o mesmo que inventou o boxplot. Numa medida simétrica e sem erros, ela marca perto de 7 valores em cada mil. Ou seja: em tabelas grandes, sempre haverá alguém marcado, mesmo que nada esteja errado.
+
+## z-score e o que ele supõe
+
+O segundo método pergunta a quantos passos da média está cada valor. O tamanho do passo é o **desvio-padrão**, a distância típica entre os valores e a média, que o pandas calcula com `std`. O resultado é o **z-score**:
+
+$$
+z = \frac{x - \bar{x}}{s}
+$$
+
+```{.python .executar}
+def z(s):
+    return (s - s.mean()) / s.std()
+```
+
+```{.python .resultado}
+dados["z"] = z(dados["velocidade"])
+dados.loc[fora(dados["velocidade"]), ["nome", "velocidade", "z"]].round(2)
+```
+
+Um z de 0 é a média, um z de 2 está dois desvios-padrão acima dela, e um z negativo está abaixo. A regra mais usada marca os valores com z maior que 3 ou menor que -3. Ela vem da **distribuição normal**, a curva simétrica em forma de sino, em que 997 de cada mil valores ficam a menos de três desvios-padrão da média.
+
+O z-score marca o 8,9 e o 62,4, mas deixa passar Beto Teixeira, com 36,4 km/h e z de 1,35. O motivo está nos outros dois. A média e o desvio-padrão são calculados com todos os valores, inclusive os errados, e bastam dois erros grandes para inflar o desvio-padrão:
+
+```{.python .resultado}
+velocidade = dados["velocidade"]
+certos = velocidade[velocidade.between(12, 45)]
+print("desvio-padrão com os dois erros:", velocidade.std().round(2))
+print("desvio-padrão sem os dois:      ", certos.std().round(2))
+print("z do Beto sem os dois:", z(certos).max().round(2))
+```
+
+Sem os erros, Beto Teixeira passa de 3. Os valores mais absurdos estavam escondendo o interessante, um efeito chamado de **mascaramento**. O IQR resistiu melhor porque os quartis dependem da posição dos valores na fila, e não do tamanho deles, como a mediana e a correlação de Spearman.
+
+::: erro-comum
+Usar o z-score em grupos pequenos. Um valor absurdo no meio de poucos casos infla tanto o desvio-padrão que não consegue passar de 3:
+
+```{.python .resultado}
+dez = pd.Series([31, 32, 32, 33, 31, 32, 33, 32, 31, 1000])
+print("maior z:", z(dez).max().round(2))
+print("marcados pelo IQR:", fora(dez).sum())
+```
+
+Com dez valores, o z máximo possível é 2,85, seja qual for o erro. O limite 3 nunca marcaria ninguém.
+:::
+
+## Quando os métodos discordam: assimetria e logaritmo
+
+Repita a busca com o salário, e os dois métodos dão respostas bem diferentes:
+
+```{.python .resultado}
+salario = dados["salario"]
+print("marcados pelo IQR:    ", fora(salario).sum())
+print("marcados pelo z-score:", (z(salario).abs() > 3).sum())
+```
+
+Onze salários estariam fora do normal, todos altos. Antes de desconfiar de onze pessoas, olhe a forma da distribuição. À esquerda, os salários como são; à direita, o logaritmo deles:
+
+```{.python .resultado}
+fig, eixos = plt.subplots(1, 2, figsize=(5.8, 2.4), sharey=True)
+eixos[0].hist(salario, bins=20)
+eixos[0].set_xlabel("salário (R$)")
+eixos[0].set_ylabel("jogadores")
+eixos[1].hist(np.log10(salario), bins=20)
+eixos[1].set_xlabel("logaritmo do salário")
+```
+
+A distribuição da esquerda é **assimétrica**: muita gente ganha pouco, e a cauda se estica para a direita. É o formato comum em salários, preços, população de cidades e seguidores. Nesse formato, ganhar o dobro ou o triplo da mediana não é raro. O IQR e o z-score usam a mesma distância para os dois lados, e por isso acusam a cauda inteira.
+
+O **logaritmo** muda a pergunta de "quantos reais a mais?" para "quantas vezes mais?". Ir de 2 mil para 4 mil passa a valer o mesmo que ir de 10 mil para 20 mil, porque os dois dobraram. A cauda encolhe, a distribuição fica quase simétrica, e os métodos voltam a funcionar:
+
+```{.python .resultado}
+marcados = dados[fora(np.log10(salario))]
+marcados[["nome", "setor", "minutos", "dribles_90", "salario"]]
+```
+
+A lista caiu de onze para dois, e um deles é novo. O salário de R$ 420 não tinha sido notado, porque, em reais, ele está perto do resto dos salários baixos. Em proporção, é menos de um décimo da mediana. Provavelmente falta um zero, mas isso só o clube dele pode confirmar.
+
+::: dica
+Use o logaritmo quando a medida só tem valores positivos e a comparação natural é por proporção. O logaritmo de zero não existe: o NumPy devolve `-inf` e mostra um aviso.
+:::
+
+::: {.pare-e-pense momento="durante"}
+Quando um método marca muita gente, desconfie primeiro do método. Quantos valores foram marcados? Todos do mesmo lado? A distribuição é simétrica? Se a resposta for "muitos, do mesmo lado", você provavelmente encontrou uma cauda, e não um conjunto de erros.
+:::
+
+## Comparar dentro do grupo
+
+Falta a coluna que mais interessa ao clube, a dos dribles:
+
+```{.python .resultado}
+colunas = ["nome", "setor", "minutos", "dribles_90"]
+dados[fora(dados["dribles_90"])][colunas]
+```
+
+Só atacantes. Faz sentido, porque driblar é o trabalho deles. Mas a pergunta "quem dribla muito?" tem outra versão, mais útil: "quem dribla muito para a função que exerce?". Como no Capítulo 5, o grupo muda a resposta.
+
+O `transform` aplica uma função a cada grupo e devolve um resultado para **cada linha**, na ordem original da tabela. Com ele, a função `fora` passa a calcular os limites de cada setor:
+
+```{.python .resultado}
+dribles = dados.groupby("setor")["dribles_90"]
+dados["fora_setor"] = dribles.transform(fora)
+dados["mediana"] = dribles.transform("median")
+colunas = ["nome", "setor", "minutos", "dribles_90", "mediana"]
+dados[dados["fora_setor"]][colunas].sort_values("dribles_90")
+```
+
+Apareceram três defensores que a busca geral não via. Dois passaram por pouco do limite. O terceiro, Paulo Bastos, tem 1,96 drible por 90 minutos, mais de três vezes a mediana dos defensores. Entre os atacantes, esse número seria comum:
+
+```{.python .resultado}
+dados.plot.box(column="dribles_90", by="setor",
+               ylabel="dribles por 90 minutos")
+```
+
+O recorde da tabela, 6,23, é de Saulo Xavier, com 130 minutos em campo. Você já conhece esse caso do Capítulo 6: é o acaso de quem quase não jogou.
+
+## Marcar, corrigir ou manter
+
+Encontrados os suspeitos, vem a segunda etapa. Antes de mudar qualquer valor, guarde o original e registre o que foi feito. Quem abrir a tabela daqui a um mês precisa saber quais números foram medidos e quais foram corrigidos:
+
+```{.python .executar}
+dados["velocidade_original"] = dados["velocidade"]
+dados["observacao"] = ""
+```
+
+O 8,9 tem uma explicação. Alguns aparelhos registram em metros por segundo, e 1 m/s é igual a 3,6 km/h:
+
+```{.python .resultado}
+em_metros = dados["velocidade"] < 12
+dados.loc[em_metros, "velocidade"] *= 3.6
+dados.loc[em_metros, "observacao"] = "convertida de m/s"
+dados.loc[em_metros, ["nome", "velocidade_original", "velocidade"]].round(1)
+```
+
+O valor convertido, 32,0, está bem no meio da distribuição, o que reforça a explicação. O 62,4 é impossível, e nenhuma conversão leva a um valor razoável. Sem saber o valor certo, o honesto é deixá-lo vazio. O salário de R$ 420 fica como está, com uma observação, até alguém confirmar:
+
+```{.python .resultado}
+impossivel = dados["velocidade"] > 45
+dados.loc[impossivel, "velocidade"] = np.nan
+dados.loc[impossivel, "observacao"] = "GPS com defeito"
+dados.loc[dados["salario"] < 1000, "observacao"] = "confirmar salário"
+com_nota = dados["observacao"] != ""
+dados.loc[com_nota, ["nome", "velocidade", "salario", "observacao"]].round(1)
+```
+
+```{.python .resultado}
+dados.loc[fora(dados["velocidade"]), "nome"].tolist()
+```
+
+Só o valor da velocidade foi descartado, e não o jogador: os minutos, os dribles e o salário dele continuam servindo. Beto Teixeira segue fora dos limites, e deve seguir. Correr a 36,4 km/h é raro, mas possível.
+
+::: erro-comum
+Apagar todas as linhas marcadas, para "limpar" a base. Veja quem iria embora:
+
+```{.python .resultado}
+marcas = (fora(dados["velocidade_original"]) | fora(dados["salario"])
+          | fora(dados["dribles_90"]))
+print("linhas apagadas:", marcas.sum())
+dados[marcas].nlargest(3, "salario")[["nome", "dribles_90", "salario"]]
+```
+
+Dezessete jogadores, quase todos com números corretos, incluindo Fábio Prado, o segundo em dribles por 90 minutos e o mais bem pago. Uma limpeza dessas tira da base justamente quem o olheiro foi procurar.
+:::
+
+## A decisão
+
+Cada valor extremo recebeu um destino, e um motivo:
+
+::: {.larguras valores="21,24,17,38"}
+| Jogador | Valor | Origem | Decisão |
+|---|---|---|---|
+| Tiago Xavier | 8,9 km/h | erro | corrigir: estava em m/s |
+| Ramon Leal | 62,4 km/h | erro | descartar o valor e manter o jogador |
+| Kleber Faria | R$ 420 | provável erro | manter marcado e confirmar com o clube |
+| Saulo Xavier | 6,23 dribles | acaso | esperar: são 130 minutos em campo |
+| Beto Teixeira | 36,4 km/h | craque | manter |
+| Fábio Prado | 4,31 dribles | craque | manter; o salário é de R$ 27.500 |
+| Paulo Bastos | 1,96 drible | craque | ir atrás |
+:::
+
+O método foi o mesmo para todos. O que separou os casos foi o que não está na fórmula: a unidade do aparelho, o limite do corpo humano, os minutos em campo, o setor.
+
+## O relatório de scouting completo
+
+Uma análise de scouting junta as técnicas do livro inteiro numa sequência curta. Com a base já corrigida, faltam três passos: exigir um mínimo de minutos (Capítulo 6), comparar cada um com os colegas do setor e olhar o preço:
+
+```{.python .resultado}
+regulares = dados[dados["minutos"] >= 900].copy()
+mediana = regulares.groupby("setor")["dribles_90"].transform("median")
+regulares["vezes"] = regulares["dribles_90"] / mediana
+colunas = ["nome", "setor", "idade", "dribles_90", "vezes", "salario"]
+regulares.nlargest(4, "vezes")[colunas].round(2)
+```
+
+A coluna `vezes` compara os dribles do jogador com a mediana do próprio setor: 1 é igual à mediana, e 2 é o dobro. Paulo Bastos lidera com folga e ganha menos do que a mediana do campeonato, que é de R$ 4.525. A dispersão mostra a situação dele diante de todos:
+
+```{.python .resultado}
+ax = regulares.plot.scatter(x="salario", y="vezes", s=12,
+                            color="silver", logx=True)
+alvo = regulares[regulares["nome"] == "Paulo Bastos"]
+alvo.plot.scatter(x="salario", y="vezes", ax=ax, s=45, logx=True,
+                  xlabel="salário (R$, escala logarítmica)",
+                  ylabel="dribles (vezes a mediana do setor)")
+ax.annotate("Paulo Bastos", (4400, 3.13))
+```
+
+::: dica
+Guarde a análise num notebook só, na ordem: carregar, conferir, corrigir com registro, criar indicadores, exigir o mínimo, comparar no grupo, escolher. Quando chegar uma base nova, você executa tudo de novo, e o tempo que sobra vai para investigar os casos estranhos.
+:::
+
+## O relatório ao técnico
+
+> Recomendo observar Paulo Bastos, defensor. Ele acerta três vezes o número de dribles de um defensor típico do campeonato, jogou mais de 2.400 minutos e ganha R$ 3.900 por mês. Entre 180 jogadores avaliados, é o que mais se destaca na própria função. Saulo Xavier tem o maior número de dribles, mas jogou só 130 minutos, e ainda não dá para saber se ele mantém o ritmo. Os dados não mostram se os dribles do Paulo ajudam o time ou se são um risco perto do nosso gol. É isso que o olheiro precisa ver no próximo jogo.
+
+O relatório explica por que o recordista ficou de fora e termina com uma pergunta para quem vai ao estádio. O número extremo é o começo da conversa, e não o fim.
+
+## Os outliers em detalhe
+
+::: {.larguras valores="50,50"}
+| Forma | O que faz |
+|---|---|
+| `q3 - q1` | o IQR, a partir dos quartis de `quantile` |
+| `s.std()` | o desvio-padrão |
+| `(s - s.mean()) / s.std()` | o z-score de cada valor |
+| `s.between(a, b)` | `True` para os valores de `a` até `b` |
+| `np.log10(s)` | o logaritmo; só para valores positivos |
+| `df.groupby("g")["a"].transform(f)` | aplica `f` a cada grupo, com um resultado por linha |
+| `df.loc[condicao, "a"] = valor` | muda só as linhas marcadas |
+| `df.plot.scatter(..., logx=True)` | escala logarítmica no eixo horizontal |
+:::
+
+::: {.larguras valores="22,39,39"}
+| | IQR | z-score |
+|---|---|---|
+| Usa | os quartis | a média e o desvio-padrão |
+| Limite comum | 1,5 IQR além da caixa | 3 desvios-padrão |
+| Funciona bem | na maioria dos casos, mesmo com alguns erros grandes | em medidas simétricas, com muitos casos e poucos erros |
+| Engana | em medidas assimétricas | em medidas assimétricas, grupos pequenos ou com mascaramento |
+:::
+
+::: ia
+Entregue o arquivo a uma IA generativa e peça para "remover os outliers". Quantas linhas ela apagou? Contou isso a você? Ela percebeu que o 8,9 estava em outra unidade? Comparou os dribles dentro de cada setor? Depois, troque o pedido por "liste os valores suspeitos, com uma possível explicação para cada um, sem apagar nada" e compare as duas respostas.
+:::
+
+## Exercícios
+
+Os exercícios usam o arquivo `agua.csv`, com 150 dias de consumo de água do centro de treinamento. Os Exercícios 7.5 e 7.6 usam também o arquivo `agua-2.csv`, do ano seguinte.
+
+::: regra
+Cada linha é um dia. O `uso` diz o que houve no centro: `folga`, `treino`, `jogo` ou, no segundo ano, `evento`. O `consumo` está em metros cúbicos, e o `gasto` é a despesa do dia com manutenção, em reais.
+:::
+
+::: {.exercicio nivel="1"}
+Calcule os limites do IQR para o `consumo`. Quantos dias ficam fora? Que tipo de dia aparece mais entre eles?
+:::
+
+::: {.exercicio nivel="1"}
+Quantos dias têm z-score do `consumo` acima de 3 ou abaixo de -3? Mostre-os. Que explicação simples você daria para o valor?
+:::
+
+::: {.exercicio nivel="2"}
+Procure os valores extremos do `consumo` dentro de cada tipo de uso. Compare com o resultado do Exercício 7.1. Que dias só fazem sentido como suspeitos agora, e o que pode ter acontecido neles?
+:::
+
+::: {.exercicio nivel="2"}
+Corrija o erro encontrado no Exercício 7.2, guardando o valor original e uma observação. Calcule a média, a mediana e o desvio-padrão do `consumo` antes e depois. Qual dos três mudou menos? Por quê?
+:::
+
+::: {.exercicio nivel="3"}
+Escreva uma função `suspeitos(df, coluna, grupo)` que devolva as linhas fora dos limites do próprio grupo, com a mediana do grupo e quantas vezes o valor é maior do que ela. Aplique-a ao `consumo` nos dois anos. No segundo ano, por que nenhum dia de `evento` poderia aparecer na lista?
+:::
+
+::: {.exercicio nivel="3"}
+Escreva uma função `metodos(s)` que devolva quantos valores são marcados pelo IQR, pelo z-score e pelo IQR sobre o logaritmo. Aplique-a ao `gasto` nos dois anos. Que método você usaria nessa coluna? Mostre os dias que ele marca no segundo ano e diga o que perguntaria à equipe de manutenção.
+:::
+
+::: {.missao missoes="Notebook de scouting"}
+Nenhuma missão da Liga da turma cobra outliers, mas o notebook de scouting é o lugar certo para usá-los. Abra-o pelo botão "Abrir o notebook de scouting", na aba **Gestão**. A base traz números com erro do olheiro, e ele diminui conforme o departamento de scouting sobe de nível.
+
+Escolha uma posição que o seu elenco precisa reforçar, crie um indicador e procure quem foge do padrão **dentro** dela. Investigue cada nome antes de colocá-lo entre os alvos: são muitos minutos ou poucos? O número se repete nas outras temporadas? Na justificativa, conte o que você descartou, e não só quem escolheu.
+
+Três missões seguidas com relatório melhoram os dados do olheiro. Um notebook organizado torna isso fácil.
+:::
+
+<!-- CAPTURA PENDENTE: tire as marcas de comentário quando o arquivo estiver em figuras/capturas/.
+
+![Três missões seguidas com relatório de scouting.](../figuras/capturas/cap7-scouting.png){width=100%}
+-->
+
+## Resumo
+
+- Um valor extremo pode ser erro, acaso ou craque. O método encontra; quem conhece o assunto decide.
+- O IQR marca o que está a mais de 1,5 vez a altura da caixa, e é o limite das hastes do boxplot.
+- O z-score conta desvios-padrão até a média. Erros grandes e grupos pequenos atrapalham a conta.
+- Em medidas assimétricas, aplique o logaritmo antes de procurar extremos.
+- Um valor comum na tabela inteira pode ser extremo no próprio grupo. O `transform` faz a comparação linha a linha.
+- Guarde o original, registre a mudança e descarte o valor, não a linha. Nunca apague só porque é diferente.
+
+O que mudou: a base do olheiro tinha sete números estranhos, e agora cada um tem uma explicação e um destino. O mais valioso não era o maior da tabela.
+
+Você começou este livro com uma pergunta sobre o elenco e uma planilha que não respondia sozinha. De lá para cá, aprendeu a limpar, juntar, desenhar, medir, criar indicadores e desconfiar deles. As missões seguintes da Liga passam a prever o que ainda não aconteceu, e toda previsão começa por aqui: por alguém que conhece os próprios dados.

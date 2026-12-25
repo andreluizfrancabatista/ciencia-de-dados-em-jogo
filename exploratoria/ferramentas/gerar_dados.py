@@ -397,6 +397,52 @@ def loja(arquivo, semente, produtos):
     salvar(arquivo, ["produto", "mes", "dias", "unidades", "devolvidas", "fornecedor"], linhas)
 
 
+# ------------------------------------------------------------ Capítulo 7
+def avaliados():
+    """Jogadores de um campeonato regional: velocidade (quase simétrica), salário (assimétrico) e dribles por setor."""
+    rnd = random.Random(20277)
+    lista = nomes(rnd, 180, {linha[1] for linha in ELENCO})
+    dribles = {"defesa": 0.62, "meio": 1.15, "ataque": 1.95}
+    linhas = []
+    for k, nome in enumerate(lista):
+        setor = "defesa" if k < 70 else "meio" if k < 130 else "ataque"
+        media = dribles[setor]
+        linhas.append([k, nome, setor, rnd.randint(18, 34), rnd.randint(92, 306) * 10,
+                       round(min(35.2, max(28.9, rnd.gauss(32, 1.25))), 1),
+                       round(min(media * 1.75, max(media * 0.3, rnd.gauss(media, media * 0.32))), 2),
+                       round(min(19000, max(1500, rnd.lognormvariate(8.35, 0.55))) / 50) * 50])
+    # os casos do capítulo: (linha, minutos, velocidade, dribles_90, salário); None mantém o sorteado
+    for i, minutos, vel, dri, sal in [(12, 2410, 33.4, 1.96, 3900), (31, None, 8.9, None, None), (88, None, 62.4, None, None),
+                                      (104, None, None, None, 420), (141, 2520, 34.1, 4.31, 27500), (152, 130, 32.2, 6.23, 2900),
+                                      (165, 1980, 36.4, None, None)]:
+        for coluna, valor in ((4, minutos), (5, vel), (6, dri), (7, sal)):
+            if valor is not None:
+                linhas[i][coluna] = valor
+    rnd.shuffle(linhas)
+    for i, linha in enumerate(linhas):
+        linha[0] = 1001 + i
+    salvar("avaliados.csv", ["codigo", "nome", "setor", "idade", "minutos", "velocidade", "dribles_90", "salario"], linhas)
+
+
+def agua(arquivo, semente, ano, casos, eventos=()):
+    """Exercícios: o consumo de água do centro de treinamento, uma linha por dia, por cinco meses."""
+    import datetime
+    rnd = random.Random(semente)
+    perfis = {"folga": (3.1, 0.35), "treino": (14.5, 1.6), "jogo": (24.0, 2.2), "evento": (30.0, 3.0)}
+    dia, linhas = datetime.date(ano, 2, 1), []
+    for i in range(150):
+        uso = "folga" if dia.weekday() == 0 else "jogo" if dia.weekday() == 6 and rnd.random() < 0.6 else "treino"
+        if i in eventos:
+            uso = "evento"
+        media, dp = perfis[uso]
+        consumo = round(min(media + 2.2 * dp, max(media - 2.2 * dp, rnd.gauss(media, dp))), 1)
+        linhas.append([dia.isoformat(), uso, consumo, round(min(4000, max(60, rnd.lognormvariate(5.9, 0.75))))])
+        dia += datetime.timedelta(days=1)
+    for i, uso, consumo in casos:
+        linhas[i][1:3] = [uso, consumo]
+    salvar(arquivo, ["dia", "uso", "consumo", "gasto"], linhas)
+
+
 def conferir():
     problemas = []
     for arquivo in sorted(PASTA.glob("*.csv")):
@@ -431,4 +477,7 @@ if __name__ == "__main__":
                           "cachecol": (range(5, 9), 2.4, 0.02), "chaveiro": (range(11, 13), 0.25, 0.09)})
     loja("loja-2.csv", 14, {"camisa": (ano, 3.4, 0.05), "boné": (ano, 1.0, 0.03), "caneca": (ano, 1.3, 0.05),
                             "cachecol": (range(4, 10), 2.0, 0.02), "bandeira": (range(12, 13), 0, 0)})
+    avaliados()
+    agua("agua.csv", 15, 2025, [(40, "treino", 146.0), (71, "folga", 9.8), (72, "treino", 21.6)])
+    agua("agua-2.csv", 16, 2026, [(23, "folga", 7.4), (90, "treino", 1.5)], eventos=(55, 118))
     conferir()

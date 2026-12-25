@@ -135,7 +135,7 @@ for setor, (cor, forma) in estilos.items():
                color=cor, marker=forma, label=setor)
 ax.set_xlabel("distância (km por semana)")
 ax.set_ylabel("desempenho")
-ax.legend(loc="upper right")
+ax.legend(loc="lower center", bbox_to_anchor=(0.5, 1), ncols=3)
 ```
 
 O meio-campo forma uma nuvem à parte, embaixo e à direita. Ele corre muito mais do que os outros e, nestes clubes, recebeu notas menores. É essa diferença **entre** os setores que puxa a correlação para baixo. **Dentro** de cada setor, a conta é outra:

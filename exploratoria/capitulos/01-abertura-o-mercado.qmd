@@ -1,0 +1,347 @@
+# Abertura: o mercado - primeiras perguntas com pandas {#sec-cap1}
+
+::: abertura
+**Alice:** Boa noite! A Rede Meia-Lua abre a temporada falando do seu clube, que acabou de contratar uma pessoa cientista de dados. E a torcida já tem um pedido: zagueiro! A defesa é o setor que mais desfalca o time.
+
+**Você:** Mais desfalca somando o setor inteiro ou por jogador?
+
+**Alice:** Faz diferença?
+
+**Você:** Faz. A defesa tem quase o dobro de jogadores do ataque. Antes de gastar o caixa, vou perguntar aos dados do jeito certo.
+:::
+
+O seu clube é pequeno, o caixa é curto e só dá para reforçar um setor do elenco agora. A torcida pede um defensor, mas pedido de torcida não é análise. Neste capítulo, você vai fazer as primeiras perguntas a uma tabela de jogadores: quem são, quantos cumprem uma condição, que setor sofre mais com desfalques e quem, no mercado, poderia ajudar. A ferramenta é o pandas, a biblioteca do Python para trabalhar com tabelas, que você vai usar no livro inteiro.
+
+Ao fim deste capítulo, você vai saber:
+
+- transformar uma dúvida do clube numa pergunta que os dados respondem;
+- abrir um arquivo CSV no Colab e reconhecer um `DataFrame` e uma `Series`;
+- dar uma primeira olhada numa tabela com `head`, `info` e `describe`;
+- selecionar colunas e linhas e ordenar uma tabela;
+- filtrar e contar linhas com uma ou mais condições;
+- comparar grupos com `groupby` e escolher entre a soma e a média;
+- montar uma lista curta de jogadores para um relatório de scouting.
+
+## Pergunta, dado, decisão
+
+Uma análise começa antes do código. "O time está mal" não é uma pergunta que uma tabela responda. "Que setor do elenco perde mais jogos por lesão ou suspensão?" já é: ela diz o que comparar (os setores) e o que medir (os jogos perdidos). E ela serve a uma decisão: que setor reforçar primeiro.
+
+O livro inteiro segue esse caminho: uma **decisão** pede uma **pergunta**, a pergunta diz quais **dados** olhar, e a resposta volta para a decisão. Quando você se perder no meio do código, volte à decisão e pergunte se o que está calculando ajuda a tomá-la.
+
+Os dados deste capítulo estão em dois arquivos. O `elenco.csv` tem os 24 jogadores do seu clube, com os números da última temporada. Estas são três das suas linhas:
+
+::: {.dados alinhamento="centro" fonte="footnotesize"}
+| `camisa` | `nome` | `setor` | `jogos` | `jogos_fora` | `cartoes` | `contrato_meses` | `salario` |
+|---|---|---|---|---|---|---|---|
+| 1 | Orlando Prado | goleiro | 35 | 1 | 2 | 14 | 5200 |
+| 4 | Hugo Teixeira | defesa | 24 | 12 | 7 | 5 | 4400 |
+| 9 | Cássio Bastos | ataque | 22 | 14 | 5 | 13 | 8100 |
+:::
+
+O `vitrine.csv` tem 160 jogadores que outros clubes aceitam negociar, com as mesmas informações e um `codigo` no lugar da camisa. É o mercado deste livro. Ele se parece com o da Liga da turma, mas tem outros jogadores e outras colunas.
+
+::: regra
+Em `jogos_fora` estão os jogos que o jogador perdeu por lesão ou por suspensão. Um jogo em que ele estava disponível e ficou no banco não conta em `jogos` nem em `jogos_fora`. O contrato é contado em meses que faltam para terminar, e o salário, em reais.
+:::
+
+::: {.pare-e-pense momento="antes"}
+Antes de abrir o arquivo, escreva a sua aposta: que setor vai aparecer como o mais desfalcado? O que você precisaria ver nos dados para mudar de ideia? Uma aposta escrita ajuda a perceber quando a análise está só confirmando o que você já achava.
+:::
+
+## O ambiente e a primeira tabela
+
+O código deste livro roda no **Google Colab**, um ambiente gratuito de notebooks que funciona no navegador e só pede uma conta Google. É o mesmo ambiente das missões da Liga. Um notebook é uma sequência de **células**: você escreve o código, executa com Shift+Enter, e o resultado aparece logo abaixo.
+
+O notebook deste capítulo, com os dados, os exemplos e os exercícios, está em <https://colab.research.google.com/github/andreluizfrancabatista/ciencia-de-dados-em-jogo/blob/main/exploratoria/notebooks/cap01.ipynb>. A primeira célula baixa os arquivos; execute-a antes das outras.
+
+O pandas já vem instalado no Colab. Por costume, ele é importado com o apelido `pd`. A função `read_csv` lê um arquivo CSV e devolve uma tabela:
+
+```{.python .resultado linhas="6"}
+import pandas as pd
+
+elenco = pd.read_csv("elenco.csv")
+elenco
+```
+
+Uma tabela do pandas se chama **`DataFrame`**. Cada linha é um jogador, e cada coluna, uma informação sobre ele. Os números em cinza, à esquerda, são o **índice**, o rótulo de cada linha. Como o arquivo não traz um índice, o pandas criou um, contando a partir de zero.
+
+Para pegar uma coluna, escreva o nome dela entre colchetes. O resultado é uma **`Series`**, uma sequência de valores com o mesmo índice da tabela:
+
+```{.python .resultado linhas="6"}
+elenco["jogos_fora"]
+```
+
+Uma `Series` sabe resumir os próprios valores, com métodos como `sum` (soma), `mean` (média), `min` e `max`. No total, o seu elenco perdeu 200 jogos por lesão ou suspensão:
+
+```{.python .resultado}
+elenco["jogos_fora"].sum()
+```
+
+O `np.int64(200)` é o número 200, guardado num tipo do NumPy, a biblioteca de cálculo que o pandas usa por baixo. Ele funciona em qualquer conta, como um número comum. Com `print`, aparece só o 200.
+
+::: dica
+Os resultados deste livro foram gerados com o pandas 3. Para saber a versão do seu Colab, execute `pd.__version__`. Na versão 2, os códigos deste capítulo funcionam do mesmo jeito; a diferença que você vai notar é o tipo das colunas de texto, que aparece como `object`, e não como `str`.
+:::
+
+## Primeiro olhar
+
+A tabela do elenco cabe na tela. A da vitrine, com 160 linhas, já não cabe, e a base da Liga tem 2.000 jogadores. Com tabelas assim, o primeiro passo é olhar um resumo, e não a tabela inteira. O método `head` mostra as primeiras linhas, cinco se você não disser quantas:
+
+```{.python .resultado}
+vitrine = pd.read_csv("vitrine.csv")
+vitrine.head()
+```
+
+O `head` responde o que cada linha representa. O método `info` responde outras três perguntas: quantas linhas há, que colunas existem e de que tipo elas são.
+
+```{.python .resultado}
+vitrine.info()
+```
+
+São 160 linhas e 8 colunas. Todas as colunas têm 160 valores preenchidos (`non-null`), ou seja, não falta nada. As colunas com números inteiros são `int64`, e as de texto, `str`. Confira sempre os tipos: só dá para fazer contas com uma coluna numérica, e o Capítulo 3 mostra o que fazer quando um número chega como texto.
+
+O método `describe` resume as colunas numéricas. Para não ocupar a página com todas, este exemplo pede três, com uma lista de nomes entre os colchetes:
+
+```{.python .resultado}
+vitrine[["jogos", "jogos_fora", "salario"]].describe()
+```
+
+Leia uma coluna de cada vez, de cima para baixo. Em `jogos_fora`, há 160 valores (`count`), a média é 4,6 (`mean`), o menor é 0 (`min`) e o maior é 19 (`max`). A linha `50%` é a **mediana**, o valor do meio quando todos são colocados em ordem: metade da vitrine perdeu até 3 jogos. As linhas `25%` e `75%` dividem os jogadores do mesmo jeito, num quarto e em três quartos. A linha `std`, o desvio-padrão, mede o quanto os valores se espalham em torno da média. Os Capítulos 4 e 7 voltam a essas medidas.
+
+Uma coluna de texto com poucos valores que se repetem é uma **categoria**. O método `unique` mostra quais são eles:
+
+```{.python .resultado}
+vitrine["setor"].unique()
+```
+
+São quatro setores, sem variações de escrita. Nem sempre é assim: a planilha do Capítulo 2 tem a mesma categoria escrita de vários jeitos.
+
+## Selecionar e ordenar
+
+Com um nome entre colchetes, você recebe uma coluna, em forma de `Series`. Com uma **lista** de nomes, recebe uma tabela menor, em forma de `DataFrame`. Os colchetes de fora selecionam, e os de dentro formam a lista:
+
+```{.python .resultado}
+vitrine[["nome", "setor", "jogos_fora"]].head(3)
+```
+
+O `loc` seleciona linhas pelo rótulo do índice e, se você quiser, também a coluna. Para saber o nome do jogador da linha 40:
+
+```{.python .resultado}
+vitrine.loc[40, "nome"]
+```
+
+Quase sempre, porém, a pergunta não é "quem está na linha 40", e sim "quem está no topo". O método `sort_values` ordena a tabela por uma coluna. O padrão é do menor para o maior; com `ascending=False`, a ordem se inverte. Estes são os três jogadores que mais desfalcaram os seus times:
+
+```{.python .resultado}
+ordenada = vitrine.sort_values("jogos_fora", ascending=False)
+ordenada[["nome", "setor", "jogos", "jogos_fora"]].head(3)
+```
+
+Repare no índice: depois de ordenar, cada linha manteve o seu rótulo. O jogador da linha 40 continua sendo o 40, embora agora apareça em primeiro lugar. O índice identifica a linha e não diz em que posição ela está. Para pegar linhas pela posição, use o `iloc`: `ordenada.iloc[0]` é a primeira linha da tabela ordenada.
+
+::: erro-comum
+Ordenar e não guardar o resultado. O `sort_values`, como quase todos os métodos do pandas, devolve uma tabela nova e não muda a original:
+
+```{.python .resultado}
+vitrine.sort_values("jogos_fora", ascending=False)
+vitrine["nome"].head(2)
+```
+
+A segunda linha mostra a vitrine na ordem do arquivo, como se a primeira não existisse. Guarde a tabela ordenada numa variável, como a `ordenada` do exemplo anterior.
+:::
+
+## Filtrar e contar
+
+Quantos jogadores da vitrine têm contrato perto do fim, com no máximo 6 meses? Uma comparação com uma coluna responde linha por linha, com `True` ou `False`:
+
+```{.python .resultado linhas="6"}
+vitrine["contrato_meses"] <= 6
+```
+
+Essa `Series` de verdadeiros e falsos se chama **máscara**. Ela serve para duas coisas. Somada, ela **conta**, porque `True` vale 1 e `False` vale 0:
+
+```{.python .resultado}
+(vitrine["contrato_meses"] <= 6).sum()
+```
+
+Entre os colchetes da tabela, ela **filtra**: ficam só as linhas marcadas com `True`.
+
+```{.python .resultado}
+no_fim = vitrine[vitrine["contrato_meses"] <= 6]
+no_fim[["nome", "setor", "contrato_meses"]].head(4)
+```
+
+Preste atenção à palavra que a pergunta usa. "No máximo 6" e "até 6" incluem o 6, e a comparação é `<=`. "Menos de 6" não inclui, e a comparação é `<`. Parece um detalhe, mas aqui ele muda a resposta de 24 para 20 jogadores.
+
+Para juntar condições, use `&` (e) ou `|` (ou), com cada condição entre parênteses. O `~` inverte uma máscara. Um jogador confiável, para o clube, é o que joga bastante **e** desfalca pouco:
+
+```{.python .resultado}
+confiavel = (vitrine["jogos"] >= 20) & (vitrine["jogos_fora"] <= 5)
+confiavel.sum()
+```
+
+Guardar a máscara numa variável com um bom nome deixa o código mais fácil de ler, e ela pode ser usada de novo mais adiante. Dos 160 jogadores, 53 cumprem as duas condições.
+
+::: erro-comum
+Esquecer os parênteses em volta de cada condição. O Python calcula o `&` antes das comparações, e a expressão deixa de fazer sentido:
+
+```{.python .resultado}
+vitrine[vitrine["setor"] == "ataque" & vitrine["jogos_fora"] <= 5]
+```
+
+A mensagem reclama de uma operação entre a coluna numérica e um valor de outro tipo: o Python tentou calcular `"ataque" & vitrine["jogos_fora"]` primeiro. Com os parênteses, cada comparação é feita antes, e o `&` junta duas máscaras. Usar `and` no lugar do `&` também dá erro, com outra mensagem.
+:::
+
+## Comparar grupos
+
+Agora dá para voltar à pergunta da abertura: que setor do seu elenco desfalca mais o time? Com o que você já sabe, seria preciso filtrar cada setor e repetir a mesma conta quatro vezes. O método `groupby` faz isso de uma vez: ele separa a tabela em grupos, um para cada valor de uma coluna, faz a conta em cada grupo e junta os resultados.
+
+```{.python .resultado}
+elenco.groupby("setor")["jogos_fora"].sum()
+```
+
+Leia o código da esquerda para a direita: agrupe o elenco por `setor`, pegue a coluna `jogos_fora` e some. O setor virou o índice do resultado. A defesa lidera, com 77 jogos perdidos, e a Alice tinha razão sobre a soma. Agora, a mesma conta com a média:
+
+```{.python .resultado}
+elenco.groupby("setor")["jogos_fora"].mean()
+```
+
+A ordem mudou. Em média, cada atacante perdeu 14 jogos, e cada defensor, menos de 9. As duas contas estão certas, mas respondem a perguntas diferentes. A soma cresce com o tamanho do grupo: um setor com muitos jogadores acumula muitos desfalques, mesmo que cada um perca poucos jogos. O método `agg` calcula vários resumos de uma vez e deixa isso à vista:
+
+```{.python .resultado}
+resumo = elenco.groupby("setor")["jogos_fora"].agg(["count", "sum", "mean"])
+resumo.sort_values("mean", ascending=False)
+```
+
+A coluna `count` mostra quantos jogadores há em cada setor: são 9 na defesa e 5 no ataque. É a média, que desconta o tamanho do grupo, que responde qual setor tem os jogadores que mais ficam fora.
+
+A média tem o seu próprio cuidado. Num grupo pequeno, um único jogador com um número muito alto pode puxá-la para cima. Com 5 atacantes, vale a pena olhar todos:
+
+```{.python .resultado}
+elenco[elenco["setor"] == "ataque"][["nome", "jogos", "jogos_fora"]]
+```
+
+Não é um caso isolado: todos os atacantes perderam pelo menos 10 jogos. O problema é do setor inteiro.
+
+::: {.pare-e-pense momento="durante"}
+Quando for comparar grupos, pergunte: os grupos têm o mesmo tamanho? Se não têm, a soma compara principalmente os tamanhos. E o grupo de maior média tem linhas suficientes para eu confiar nela?
+:::
+
+A primeira decisão está tomada: o reforço vai para o ataque.
+
+## Da tabela ao relatório de scouting
+
+Falta escolher quem observar. O **scouting** é a procura de jogadores para contratar, e um relatório de scouting é uma lista curta de nomes com o motivo de cada escolha. O motivo precisa vir de critérios definidos antes de olhar os nomes. Se você escolher o jogador primeiro e o critério depois, sempre vai achar um critério que combine com ele.
+
+::: regra
+Para este reforço, o clube procura um atacante que jogou pelo menos 20 partidas e desfalcou o time em no máximo 5, com contrato de até 12 meses, para facilitar a negociação, e salário de até R$ 7.000.
+:::
+
+Cada parte da regra vira uma condição. A máscara `confiavel`, da seção sobre filtros, já cuida das duas primeiras:
+
+```{.python .resultado}
+atacante = vitrine["setor"] == "ataque"
+negociavel = (vitrine["contrato_meses"] <= 12) & (vitrine["salario"] <= 7000)
+
+lista = vitrine[atacante & confiavel & negociavel].sort_values("jogos_fora")
+lista[["codigo", "nome", "jogos", "jogos_fora", "contrato_meses", "salario"]]
+```
+
+De 160 jogadores, sobraram três. É uma lista que uma pessoa consegue analisar com calma. Para enviar os alvos num relatório, basta a lista dos códigos, que o método `tolist` tira da coluna:
+
+```{.python .resultado}
+lista["codigo"].tolist()
+```
+
+Repare no que a lista não diz. Ela garante que os três jogam bastante e desfalcam pouco, mas não diz se eles são bons atacantes: nenhuma coluna usada aqui mede isso. Para comparar o que cada um faz em campo, é preciso criar indicadores, e esse é o assunto do Capítulo 6. Dizer o que a análise ainda não responde também faz parte do relatório.
+
+## O relatório ao técnico
+
+Em cada missão da Liga, depois das tarefas, você escreve ao técnico o que descobriu e o que recomenda, em poucas linhas e sem jargão. Um relatório sobre a análise deste capítulo poderia ser assim:
+
+> Recomendo reforçar o ataque, e não a defesa. A defesa soma mais desfalques (77 jogos, contra 70 do ataque), mas tem quase o dobro de jogadores. Em média, cada atacante nosso perdeu 14 jogos na temporada, e cada defensor, menos de 9. Sugiro observar Saulo Duarte, Igor Campos e Dênis Bastos: os três jogaram mais de 20 partidas, perderam no máximo um jogo e cabem no nosso teto de salário. Ainda falta comparar o rendimento deles em campo.
+
+O texto começa pela recomendação, apoia cada afirmação num número e termina com o que falta saber. O técnico não precisa conhecer `groupby` para decidir.
+
+## Os comandos em detalhe
+
+::: {.larguras valores="52,48"}
+| Forma | O que faz |
+|---|---|
+| `pd.read_csv("x.csv")` | lê um arquivo CSV e devolve uma tabela |
+| `df.head(n)`, `df.info()`, `df.describe()` | primeiras linhas; colunas e tipos; resumo numérico |
+| `df["a"]`, `df[["a", "b"]]` | uma coluna (`Series`); várias colunas (`DataFrame`) |
+| `df.loc[rotulo, "a"]`, `df.iloc[posicao]` | pelo rótulo do índice; pela posição |
+| `s.unique()` | os valores diferentes de uma coluna |
+| `df.sort_values("a", ascending=False)` | ordena do maior para o menor |
+| `(df["a"] >= 20).sum()` | conta as linhas que cumprem a condição |
+| `df[(cond1) & (cond2)]` | filtra as linhas que cumprem as duas condições |
+| `df.groupby("g")["a"].mean()` | a média de `a` em cada grupo de `g` |
+| `df.groupby("g")["a"].agg(["count", "mean"])` | vários resumos por grupo |
+| `s.tolist()` | transforma uma coluna numa lista do Python |
+:::
+
+Use a máscara com `sum` quando a pergunta for "quantos" e entre colchetes quando for "quais". Use a soma por grupo quando o total for o que importa, como o gasto com salários de cada setor, e a média quando quiser comparar os membros típicos de grupos de tamanhos diferentes. Nos dois casos, mostre o `count` ao lado.
+
+::: ia
+Cole o conteúdo de `elenco.csv` numa conversa com uma IA generativa e pergunte: "que setor do elenco tem mais problemas de desfalque?". Observe se a resposta usa a soma, a média ou outra medida e se ela explica a escolha. A pergunta é ambígua, e uma IA pode escolher uma interpretação sem avisar. Depois, peça o código em pandas em vez da resposta, execute-o no Colab e compare com os resultados deste capítulo. O código você consegue ler e conferir; uma conta feita dentro da conversa, não.
+:::
+
+## Exercícios
+
+Os exercícios usam o arquivo `academia.csv`, com a frequência dos jovens da academia de base do clube em 40 treinos: a categoria, os treinos a que cada um foi, as faltas e os jogos disputados. Os Exercícios 1.5 e 1.6 usam também o arquivo `academia-2.csv`, do semestre seguinte.
+
+::: regra
+Na academia de base, o jovem com 8 faltas ou mais no semestre é chamado para uma conversa com a coordenação.
+:::
+
+::: {.exercicio nivel="1"}
+Quantas linhas e quantas colunas tem `academia.csv`? O que cada linha representa? Falta algum valor?
+:::
+
+::: {.exercicio nivel="1"}
+Mostre o nome, a categoria e as faltas dos cinco jovens que mais faltaram.
+:::
+
+::: {.exercicio nivel="2"}
+Quantos jovens da categoria sub-17 têm 5 faltas ou mais? E quantos, em qualquer categoria, têm 5 faltas ou mais e não disputaram nenhum jogo?
+:::
+
+::: {.exercicio nivel="2"}
+Que categoria falta mais aos treinos? Calcule a soma e a média das faltas de cada categoria, explique por que as duas respostas são diferentes e diga qual delas você levaria à coordenação.
+:::
+
+::: {.exercicio nivel="3"}
+Escreva uma função `chamar(df, limite)` que devolva a lista dos nomes dos jovens com `limite` faltas ou mais, do que mais faltou para o que menos faltou. Aplique a função com a regra da academia, sem mudar nada nela, a `academia.csv` e a `academia-2.csv`. Quantos jovens são chamados em cada semestre?
+:::
+
+::: {.exercicio nivel="3"}
+Escreva uma função `comparar(df, grupo, coluna)` que devolva uma tabela com a quantidade de linhas, a soma e a média de uma coluna em cada grupo, da maior média para a menor. Teste a função com as faltas por categoria nos dois arquivos da academia e com os salários por setor em `elenco.csv`. Num dos resultados, a maior média não merece confiança. Qual é, e por quê?
+:::
+
+::: {.missao missoes="Missão 1"}
+Na Liga da turma, abra a aba **Missões**, copie o seu token e clique em "Abrir no Colab" na missão "Abertura: o mercado". As três tarefas usam o que você viu aqui: filtrar, contar, ordenar e comparar grupos. As perguntas são outras, e a tabela é a base de jogadores da sua turma. `liga.enunciado("t1")` mostra o que a tarefa pede, e `liga.enviar("t1", resposta)` corrige na hora. Errar não tira XP: vale a sua melhor entrega.
+
+A missão termina com o seu primeiro relatório de scouting: de 1 a 10 jogadores, com `liga.scouting(alvos, justificativa)`. Defina os critérios antes de olhar os nomes e escreva-os na justificativa. Depois, envie o relatório ao técnico pela aba **Missões**.
+:::
+
+No jogo, os jogadores que você incluir no relatório ganham a marca "analisado" na aba **Mercado**. Só um jogador analisado pode ser contratado por mais de R$ 500 mil: na Liga, nenhuma contratação cara acontece sem análise de dados.
+
+<!-- CAPTURAS PENDENTES: tire as marcas de comentário quando os arquivos estiverem em figuras/capturas/.
+
+![A missão 1 na aba Missões da Liga da turma.](../figuras/capturas/cap1-missoes.png){width=100%}
+
+![Um jogador analisado na aba Mercado.](../figuras/capturas/cap1-mercado.png){width=100%}
+-->
+
+## Resumo
+
+- Uma análise vai da decisão à pergunta, da pergunta aos dados, e volta à decisão.
+- `pd.read_csv` lê um arquivo e devolve um `DataFrame`; cada coluna é uma `Series`.
+- `head`, `info` e `describe` dão o primeiro olhar: o que é cada linha, os tipos, os valores que faltam e os extremos.
+- `sort_values` ordena e devolve uma tabela nova: guarde o resultado.
+- Uma comparação gera uma máscara. Somada, ela conta; entre colchetes, ela filtra. Junte condições com `&` e `|`, cada uma entre parênteses.
+- `groupby` faz a mesma conta em cada grupo. A soma cresce com o tamanho do grupo; a média desconta o tamanho, mas é frágil em grupos pequenos.
+- Num relatório de scouting, os critérios vêm antes dos nomes.
+
+O que mudou: a torcida pedia um defensor, e a soma dos desfalques parecia dar razão a ela. A média mostrou que o problema está no ataque, e a procura no mercado passou de 160 nomes para três. No próximo capítulo, chega a planilha do olheiro, e ela não vem tão arrumada quanto a vitrine.

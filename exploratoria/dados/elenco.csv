@@ -1,0 +1,25 @@
+camisa,nome,setor,jogos,jogos_fora,cartoes,contrato_meses,salario
+1,Orlando Prado,goleiro,35,1,2,14,5200
+12,Gael Neves,goleiro,3,4,0,20,2100
+23,Beto Sales,goleiro,0,6,0,8,1500
+2,Ramon Bastos,defesa,31,5,6,10,4100
+3,Kleber Abreu,defesa,28,9,9,16,4800
+4,Hugo Teixeira,defesa,24,12,7,5,4400
+6,Alan Goulart,defesa,30,6,4,22,3900
+13,Mauro Leal,defesa,17,11,5,9,2800
+14,Cauã Ramos,defesa,12,7,2,28,1900
+15,Eder Vargas,defesa,9,14,3,4,2300
+16,Saulo Campos,defesa,15,8,4,12,2500
+22,Igor Machado,defesa,6,5,1,30,1700
+5,Dênis Faria,meio,33,3,8,18,5000
+8,Paulo Queiroz,meio,29,7,7,7,5600
+10,Vítor Duarte,meio,32,4,3,11,7400
+17,Jairo Xavier,meio,18,9,5,15,3000
+18,Nando Prado,meio,14,6,2,24,2200
+20,Yago Leal,meio,11,8,3,6,2400
+21,Fábio Ramos,meio,8,5,1,26,1800
+7,Tiago Goulart,ataque,19,17,4,6,6200
+9,Cássio Bastos,ataque,22,14,5,13,8100
+11,Danilo Sales,ataque,25,10,3,9,6700
+19,Breno Vargas,ataque,10,16,2,19,2900
+25,Luan Abreu,ataque,7,13,1,21,2000

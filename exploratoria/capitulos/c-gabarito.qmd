@@ -1,0 +1,84 @@
+# Gabarito {#sec-gabarito}
+
+As respostas com código mostram uma solução possível. Outras soluções também estão certas, desde que cheguem ao mesmo resultado e respondam à pergunta que foi feita.
+
+## Capítulo 1
+
+```{.python .oculto}
+import pandas as pd
+```
+
+::: {.resposta exercicio="1.1"}
+```{.python .resultado}
+academia = pd.read_csv("academia.csv")
+academia.info()
+```
+
+São 52 linhas e 5 colunas. Cada linha é um jovem da academia de base, com a frequência dele no semestre. Não falta nenhum valor: todas as colunas têm 52 preenchidos.
+:::
+
+::: {.resposta exercicio="1.2"}
+```{.python .resultado}
+ordenada = academia.sort_values("faltas", ascending=False)
+ordenada[["nome", "categoria", "faltas"]].head(5)
+```
+
+Há empates: mais de três jovens têm 9 faltas, e só três deles couberam na lista. Um corte pela quantidade de linhas pode separar pessoas na mesma situação. É por isso que a regra da academia usa um limite de faltas, e não "os cinco primeiros".
+:::
+
+::: {.resposta exercicio="1.3"}
+```{.python .resultado}
+muitas = academia["faltas"] >= 5
+print("sub-17:", ((academia["categoria"] == "sub-17") & muitas).sum())
+print("sem jogos:", ((academia["jogos"] == 0) & muitas).sum())
+```
+
+"5 faltas ou mais" inclui o 5, e por isso a comparação é `>=`.
+:::
+
+::: {.resposta exercicio="1.4"}
+```{.python .resultado}
+academia.groupby("categoria")["faltas"].agg(["count", "sum", "mean"])
+```
+
+A sub-17 tem a maior soma, e a sub-20, a maior média. A sub-20 tem só 8 jovens, e por isso acumula menos faltas no total, embora cada um falte mais. Para dizer que categoria falta mais, a média é a medida certa, porque desconta o tamanho do grupo. A soma serviria para outra pergunta, como quantas refeições sobraram nos treinos.
+:::
+
+::: {.resposta exercicio="1.5"}
+```{.python .executar}
+def chamar(df, limite):
+    faltosos = df[df["faltas"] >= limite]
+    faltosos = faltosos.sort_values("faltas", ascending=False)
+    return faltosos["nome"].tolist()
+```
+
+```{.python .resultado}
+for arquivo in ["academia.csv", "academia-2.csv"]:
+    nomes = chamar(pd.read_csv(arquivo), 8)
+    print(arquivo, "|", len(nomes), "chamados | primeiro:", nomes[0])
+```
+
+O limite é um argumento da função, e não um número escrito dentro dela. Se a academia mudar a regra para 6 faltas, o código continua o mesmo.
+:::
+
+::: {.resposta exercicio="1.6"}
+```{.python .executar}
+def comparar(df, grupo, coluna):
+    resumo = df.groupby(grupo)[coluna].agg(["count", "sum", "mean"])
+    return resumo.sort_values("mean", ascending=False)
+```
+
+```{.python .resultado}
+comparar(academia, "categoria", "faltas")
+```
+
+```{.python .resultado}
+comparar(pd.read_csv("academia-2.csv"), "categoria", "faltas")
+```
+
+```{.python .resultado}
+comparar(pd.read_csv("elenco.csv"), "setor", "salario")
+```
+
+A média que não merece confiança é a da sub-23, no segundo semestre: 10 faltas, a maior de todas, mas de um único jovem. Ela descreve uma pessoa, e não uma categoria. A coluna `count` ao lado da média é o que permite perceber isso.
+:::

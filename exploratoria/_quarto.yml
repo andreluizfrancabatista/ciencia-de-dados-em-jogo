@@ -1,0 +1,88 @@
+# Ciência de Dados em Jogo: Análise Exploratória de Dados com pandas
+# Renderizar (a partir da raiz do repositório):  quarto render exploratoria
+# Saída: exploratoria/_livro/exploratoria.pdf
+project:
+  type: book
+  output-dir: _livro
+
+lang: pt-BR
+
+# Pasta dos arquivos usados nos blocos "Resultado" (gerados por ferramentas/gerar_dados.py).
+# Os blocos de Python de cada capítulo rodam com esta pasta como pasta de trabalho.
+pasta-dados: dados
+
+# Referência do artigo do Ciclo Reflexivo de Programação, usada nas notas de rodapé
+# (cada citação [(BATISTA; SILVA, 2027)]{.crp} no texto ganha esta nota)
+referencia-crp: "BATISTA, André Luiz França; SILVA, Geise Divino da. Ciclo reflexivo de programação: metacognição no ensino de programação. *Revista Brasileira de Ensino de Ciência e Tecnologia*, v. 20, p. 1-24. 2027."
+
+book:
+  title: "Ciência de Dados em Jogo"
+  subtitle: "Análise Exploratória de Dados com pandas"
+  author: "André Luiz França Batista"
+  date: "2027"
+  output-file: "exploratoria"
+  # Os capítulos entram aqui conforme são escritos (sumário completo em SUMARIO.md)
+  chapters:
+    - index.qmd
+    - capitulos/01-abertura-o-mercado.qmd
+  appendices:
+    - capitulos/c-gabarito.qmd
+
+filters:
+  - ../comum/filtros/blocos.lua
+
+number-sections: true
+
+format:
+  pdf:
+    documentclass: scrbook
+    classoption:
+      - paper=a4
+      - fontsize=11pt
+      - oneside
+      - open=any
+      - chapterprefix=true
+      - numbers=noenddot
+      - table
+    geometry:
+      - a4paper
+      - top=25mm
+      - bottom=25mm
+      - left=25mm
+      - right=25mm
+    pdf-engine: xelatex
+    keep-tex: true
+    mainfont: "SourceSerif4-Regular.otf"
+    mainfontoptions:
+      - Path=../comum/fontes/
+      - BoldFont=SourceSerif4-Bold.otf
+      - ItalicFont=SourceSerif4-It.otf
+      - BoldItalicFont=SourceSerif4-BoldIt.otf
+    monofont: "JetBrainsMono-Regular.ttf"
+    monofontoptions:
+      - Path=../comum/fontes/
+      - BoldFont=JetBrainsMono-Bold.ttf
+      - ItalicFont=JetBrainsMono-Italic.ttf
+      - Scale=0.92
+      - Contextuals=NoAlternate
+      - Ligatures=NoCommon
+    linestretch: 1.15
+    toc: true
+    toc-depth: 1
+    colorlinks: true
+    linkcolor: "black"
+    urlcolor: "black"
+    highlight-style: transmissao.theme
+    fig-pos: "H"
+    include-in-header: tema.tex
+    include-before-body: pre-textuais.tex
+
+crossref:
+  chapters: true
+  fig-title: "Figura"
+  tbl-title: "Tabela"
+
+language:
+  toc-title-document: "Sumário"
+  crossref-ch-prefix: "Capítulo"
+  section-title-appendices: "Apêndices"

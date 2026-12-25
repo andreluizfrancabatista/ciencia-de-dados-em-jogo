@@ -1,0 +1,75 @@
+% Tema visual do volume "Análise Exploratória de Dados com pandas": paleta da Liga da turma
+% (transmissão esportiva de TV; cores copiadas de frontend/src/estilo.css do jogo).
+\definecolor{tvnoite}{HTML}{0A0E1A}
+\definecolor{tvazul}{HTML}{102A5C}
+\definecolor{tveletrico}{HTML}{1F6FFF}
+\definecolor{tvamarelo}{HTML}{FFD400}
+\definecolor{tvvermelho}{HTML}{E5243B}
+\definecolor{tvverde}{HTML}{0F6E4B}
+\definecolor{tvgelo}{HTML}{F4F7FB}
+\definecolor{tvlinha}{HTML}{D5DCE8}
+\definecolor{tvtexto}{HTML}{0F1626}
+\definecolor{tvtextofraco}{HTML}{4B5870}
+\definecolor{tvouro}{HTML}{B08A00}       % amarelo escurecido para ler bem em fundo branco
+\definecolor{tvpetroleo}{HTML}{1B7A8C}
+
+% Nomes usados pela estrutura comum (comum/tex/blocos-base.tex)
+\colorlet{cortexto}{tvtexto}
+\colorlet{cordestaque}{tveletrico}
+\colorlet{corcodigofundo}{tvnoite}
+\colorlet{corcodigotexto}{tvgelo}
+\colorlet{corregra}{tvouro}
+\colorlet{cordica}{tvverde}
+\colorlet{corerro}{tvvermelho}
+\colorlet{corpense}{tveletrico}
+\colorlet{corexercicio}{tvazul}
+\colorlet{cormissao}{tveletrico}
+\colorlet{coria}{tvpetroleo}
+\colorlet{corresultado}{tvpetroleo}
+\colorlet{corzebra}{tvlinha!45}
+
+% Fontes: Source Serif 4 (texto, no _quarto.yml), Oswald (títulos e rótulos, a mesma de toda a série),
+% JetBrains Mono (código). Arquivos em comum/fontes.
+\newfontfamily\fontetitulo{Oswald_500Medium.ttf}[Path=../comum/fontes/, BoldFont=Oswald_600SemiBold.ttf, Ligatures=TeX]
+\newfontfamily\fontetitulopesada{Oswald_700Bold.ttf}[Path=../comum/fontes/, Ligatures=TeX]
+\newfontfamily\fontesimbolos{DejaVu Sans}
+
+\input{../comum/tex/blocos-base.tex}
+\usetikzlibrary{arrows.meta,fit,calc}
+
+% Títulos
+\setkomafont{disposition}{\fontetitulo\color{tvazul}}
+\setkomafont{chapter}{\fontetitulopesada\Huge\color{tvazul}}
+\setkomafont{chapterprefix}{\fontetitulo\large\color{tvgelo}}
+\setkomafont{section}{\fontetitulo\bfseries\Large\color{tvazul}}
+\setkomafont{subsection}{\fontetitulo\large\color{tveletrico!85!black}}
+\setkomafont{part}{\fontetitulopesada\Huge\color{tvazul}}
+\setkomafont{pageheadfoot}{\fontetitulo\small\color{tvtextofraco}}
+\setkomafont{pagenumber}{\fontetitulo\bfseries\small\color{tvazul}}
+
+% "CAPÍTULO 3" numa etiqueta amarela, como o placar da transmissão
+\renewcommand*{\chapterformat}{%
+  \tikz[baseline=(e.base)]\node[fill=tvamarelo, inner xsep=7pt, inner ysep=4pt]
+    (e) {\fontetitulo\large\addfontfeatures{LetterSpace=8}\color{tvnoite}\MakeUppercase{\chapapp}~\thechapter};%
+  \par\vspace{4mm}}
+\RedeclareSectionCommand[beforeskip=0pt, afterskip=12mm]{chapter}
+\renewcommand*{\chapterheadstartvskip}{\vspace*{4mm}}
+\renewcommand*{\chapterheadendvskip}{\vspace{4mm}{\color{tveletrico}\rule{25mm}{2.5pt}}\par\vspace{8mm}}
+
+% Abertura narrativa: painel da transmissão (azul da emissora, com faixa amarela)
+\newtcolorbox{abertura}{enhanced, colback=tvazul, colframe=tvazul, coltext=tvgelo,
+  boxrule=0pt, leftrule=5pt, colframe=tvamarelo, sharp corners, left=14pt, right=14pt, top=10pt, bottom=10pt,
+  before skip=4pt, after skip=14pt, parbox=false, before upper={\setlength{\parskip}{5pt}}}
+
+\usepackage{microtype}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt plus 1pt}
+\raggedbottom
+\renewcommand{\maketitle}{}
+\usepackage{pdfpages}
+
+% Sem hifenização em todo o livro (palavras nunca são partidas no fim da linha)
+\hyphenpenalty=10000
+\exhyphenpenalty=10000
+\emergencystretch=8em
+\tolerance=2000

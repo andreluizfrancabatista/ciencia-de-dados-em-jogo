@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Executa os blocos de Python de um capítulo, em ordem, numa única sessão.
 
-Uso: python3 executar_python.py <pasta-dos-dados>   (os blocos chegam pela entrada padrão, em JSON)
+Uso: python3 executar_python.py <pasta-dos-dados> [<pasta-das-figuras>]
+     (os blocos chegam pela entrada padrão, em JSON)
 
 Entrada: {"blocos": ["codigo 1", "codigo 2", ...]}
 Saída:   [resultado do bloco 1, resultado do bloco 2, ...]
@@ -12,6 +13,11 @@ Cada resultado é um dicionário com:
             {"tipo": "tabela", "colunas", "indice", "linhas", "rodape"}  DataFrame ou Series
             {"tipo": "texto", "texto"}                                    qualquer outro valor
   "erro":   a última linha da mensagem de erro do Python ("KeyError: 'idade'")
+  "figuras": os gráficos do matplotlib criados no bloco, um arquivo PDF para cada um:
+            [{"arquivo", "largura", "altura"}], com as medidas em centímetros
+
+Gráficos: o matplotlib só é usado se o próprio capítulo desenhar alguma coisa. Se existir o
+arquivo graficos.matplotlibrc na pasta do volume, ele define a aparência (cores, tamanho).
 
 O filtro comum/filtros/blocos.lua chama este script uma vez por capítulo. Os blocos de um
 capítulo compartilham as variáveis: um df criado num bloco continua valendo no seguinte,
@@ -23,6 +29,7 @@ instalada na máquina que gera o PDF (a mesma do jogo, pandas 3).
 """
 import ast
 import contextlib
+import hashlib
 import io
 import json
 import math
@@ -102,7 +109,31 @@ def mostrar(valor, limite):
     return {"tipo": "texto", "texto": repr(valor) if not isinstance(valor, str) else repr(valor)}
 
 
-def executar(codigo, ambiente, limite):
+def eh_dado(valor):
+    """Falso para o que os comandos de gráfico devolvem (Axes, ou uma Series de Axes)."""
+    if isinstance(valor, pd.Series) and len(valor):
+        return not type(valor.iloc[0]).__module__.startswith("matplotlib")
+    return isinstance(valor, (pd.DataFrame, pd.Series))
+
+
+def guardar_figuras(pasta, prefixo):
+    """Salva os gráficos abertos em PDF e os fecha. Sem matplotlib no capítulo, não faz nada."""
+    plt = sys.modules.get("matplotlib.pyplot")
+    if plt is None or not pasta:
+        return []
+    figuras = []
+    for k, numero in enumerate(plt.get_fignums(), 1):
+        fig = plt.figure(numero)
+        nome = f"{prefixo}-{k}.pdf"
+        largura, altura = fig.get_size_inches()
+        os.makedirs(pasta, exist_ok=True)
+        fig.savefig(os.path.join(pasta, nome), metadata={"CreationDate": None})
+        figuras.append({"arquivo": nome, "largura": round(largura * 2.54, 2), "altura": round(altura * 2.54, 2)})
+    plt.close("all")
+    return figuras
+
+
+def executar(codigo, ambiente, limite, pasta_figuras=None, prefixo="figura"):
     resultado = {}
     buffer = io.StringIO()
     try:
@@ -115,9 +146,15 @@ def executar(codigo, ambiente, limite):
             exec(compile(arvore, "<livro>", "exec"), ambiente)
             if ultima is not None:
                 valor = eval(compile(ultima, "<livro>", "eval"), ambiente)
-                v = mostrar(valor, limite)
+                figuras = guardar_figuras(pasta_figuras, prefixo)
+                # num bloco com gráfico, a última linha devolve só um objeto do matplotlib: não aparece no livro
+                v = None if figuras and not eh_dado(valor) else mostrar(valor, limite)
                 if v:
                     resultado["valor"] = v
+            else:
+                figuras = guardar_figuras(pasta_figuras, prefixo)
+            if figuras:
+                resultado["figuras"] = figuras
     except Exception as e:  # o erro faz parte do exemplo
         # só a primeira linha da mensagem (algumas mensagens do pandas trazem sugestões em várias linhas)
         resultado["erro"] = traceback.format_exception_only(type(e), e)[-1].strip().split("\n")[0]
@@ -138,17 +175,23 @@ def executar(codigo, ambiente, limite):
 
 def main():
     pasta = sys.argv[1]
+    pasta_figuras = os.path.abspath(sys.argv[2]) if len(sys.argv) > 2 else None
+    estilo = os.path.abspath(os.path.join(pasta, "..", "graficos.matplotlibrc"))
+    os.environ["MPLBACKEND"] = "agg"
+    if os.path.exists(estilo):
+        os.environ["MATPLOTLIBRC"] = estilo
     entrada = json.load(sys.stdin)
     os.chdir(pasta)
     pd.set_option("display.width", 100)
     ambiente = {"__name__": "__main__"}
     saida = []
-    for bloco in entrada["blocos"]:
+    capitulo = hashlib.sha1(json.dumps(entrada, sort_keys=True).encode()).hexdigest()[:10]
+    for n, bloco in enumerate(entrada["blocos"], 1):
         if isinstance(bloco, dict):
             codigo, limite = bloco["codigo"], bloco.get("linhas") or LIMITE_PADRAO
         else:
             codigo, limite = bloco, LIMITE_PADRAO
-        saida.append(executar(codigo, ambiente, limite))
+        saida.append(executar(codigo, ambiente, limite, pasta_figuras, f"{capitulo}-{n:02d}"))
     json.dump(saida, sys.stdout, ensure_ascii=False)
 
 

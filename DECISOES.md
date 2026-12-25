@@ -62,6 +62,7 @@ Série com três volumes independentes:
 - Resultados gerados na hora de compilar (`{.python .resultado}` roda o pandas) e capturas de tela automatizadas dos jogos.
 - Apêndices: referência rápida de pandas, mensagens de erro comuns, gabarito e glossário.
 - Edição (a confirmar): Ituiutaba, 2027, CC BY-NC-SA 4.0, ISBN pela CBL, DOI no Zenodo, capa no Canva.
+- Gráficos: o código do matplotlib é executado na compilação, como os outros resultados, e o gráfico entra no Resultado. A máquina que gera o PDF precisa do matplotlib (`pip install matplotlib`). A aparência fica em `graficos.matplotlibrc`, na pasta do volume; as imagens geradas ficam fora do repositório.
 
 ## Pendente
 

@@ -9,6 +9,7 @@ respostas das tarefas. Cada função usa o próprio gerador, e acrescentar um ar
 muda os anteriores.
 """
 import csv
+import math
 import random
 from pathlib import Path
 
@@ -246,6 +247,57 @@ def amistosos(sufixo, semente, n, repetir=False):
     salvar(f"gastos{sufixo}.csv", ["codigo", "tipo", "valor"], gastos)
 
 
+# ------------------------------------------------------------ Capítulo 4
+def finalizacoes():
+    """As finalizações do clube na última temporada: uma linha por chute, cabeceio ou falta."""
+    rnd = random.Random(20264)
+    jogadores = [linha[1] for linha in ELENCO if linha[2] in ("ataque", "meio")]
+    pesos = [linha[3] * (3 if linha[2] == "ataque" else 1) for linha in ELENCO if linha[2] in ("ataque", "meio")]
+    linhas = []
+    for _ in range(340):
+        tipo = rnd.choices(["pé", "cabeça", "falta"], [80, 13, 7])[0]
+        if tipo == "cabeça":
+            distancia = rnd.gauss(8, 1.8)
+        elif tipo == "falta":
+            distancia = rnd.gauss(24, 3)
+        else:
+            distancia = rnd.gauss(11, 2.6) if rnd.random() < 0.38 else rnd.gauss(25, 3.6)
+        distancia = max(3, min(38, round(distancia)))
+        gol = 0.36 / (1 + math.exp((distancia - 13) / 2.6)) + 0.02
+        no_alvo = 0.62 - 0.012 * distancia
+        x = rnd.random()
+        resultado = "gol" if x < gol else "defendida" if x < gol + no_alvo * 0.6 else rnd.choice(["fora", "fora", "bloqueada"])
+        linhas.append([rnd.randint(1, 38), rnd.randint(1, 93), rnd.choices(jogadores, pesos)[0], tipo, distancia, resultado])
+    linhas.sort(key=lambda x: (x[0], x[1]))
+    salvar("finalizacoes.csv", ["jogo", "minuto", "jogador", "tipo", "distancia", "resultado"], linhas)
+
+
+def finalizadores():
+    """Os atacantes do mercado, com o resumo das finalizações de cada um."""
+    rnd = random.Random(42)
+    lista = nomes(rnd, 46, {linha[1] for linha in ELENCO})
+    linhas = []
+    for k, nome in enumerate(lista):
+        distancia = round(max(8, min(27, rnd.gauss(17, 4.5))), 1)
+        aproveitamento = max(1, rnd.gauss(29 - 1.05 * distancia, 3.6))
+        linhas.append([501 + k, nome, rnd.randint(28, 110), distancia, round(aproveitamento, 1)])
+    salvar("finalizadores.csv", ["codigo", "nome", "finalizacoes", "distancia_media", "aproveitamento"], linhas)
+
+
+def publico(arquivo, semente, n, base):
+    """Exercícios: o público dos jogos em casa."""
+    rnd = random.Random(semente)
+    efeito = {"quarta": -500, "sábado": 250, "domingo": 650}
+    linhas = []
+    for k in range(1, n + 1):
+        dia = rnd.choices(list(efeito), [3, 3, 4])[0]
+        clima = rnd.choices(["sol", "chuva"], [7, 3])[0]
+        ingresso = rnd.choice([15, 20, 25, 30, 35, 40])
+        total = base + efeito[dia] - (450 if clima == "chuva" else 0) - 28 * (ingresso - 25) + rnd.gauss(0, 330)
+        linhas.append([k, dia, clima, ingresso, max(180, int(total))])
+    salvar(arquivo, ["jogo", "dia", "clima", "ingresso", "publico"], linhas)
+
+
 def conferir():
     problemas = []
     for arquivo in sorted(PASTA.glob("*.csv")):
@@ -267,4 +319,8 @@ if __name__ == "__main__":
     propostas()
     amistosos("", 5, 12)
     amistosos("-2", 6, 11, repetir=True)
+    finalizacoes()
+    finalizadores()
+    publico("publico.csv", 8, 57, 2300)
+    publico("publico-2.csv", 9, 57, 3300)
     conferir()

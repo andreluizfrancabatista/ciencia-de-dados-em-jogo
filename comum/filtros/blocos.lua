@@ -22,6 +22,9 @@ No texto (Markdown do Quarto):
   ```{.python .executar}                código executado, sem caixa de resultado
   ```{.python .oculto}                  código executado e não mostrado (preparação)
 
+Se um bloco executado desenhar um gráfico com o matplotlib, o gráfico aparece no Resultado.
+Os arquivos ficam em figuras/geradas/ (criada na compilação, fora do repositório).
+
 Avisos do pandas (como o ChainedAssignmentError) aparecem no Resultado, em vermelho,
 só com a primeira frase, como o Colab os mostraria.
 
@@ -36,6 +39,8 @@ a estrutura (nomes, ordem, rótulos) é a mesma em toda a série.
 
 local pasta_dados = nil
 local referencia_crp = nil
+
+local PASTA_FIGURAS = "figuras/geradas"
 
 local function latex(s) return pandoc.RawBlock("latex", s) end
 
@@ -65,7 +70,7 @@ local function executar_todos(blocos)
   local entrada = pandoc.json.encode({blocos = blocos})
   local ok, saida
   for _, py in ipairs({"python3", "python", "py"}) do
-    ok, saida = pcall(pandoc.pipe, py, {script, caminho_projeto(pasta_dados or "dados")}, entrada)
+    ok, saida = pcall(pandoc.pipe, py, {script, caminho_projeto(pasta_dados or "dados"), caminho_projeto(PASTA_FIGURAS)}, entrada)
     if ok then break end
   end
   if not ok then
@@ -124,6 +129,10 @@ local function bloco_resultado(r)
       table.insert(partes, verbatim(r.valor.texto))
     end
   end
+  for _, f in ipairs(r.figuras or {}) do
+    table.insert(partes, "{\\centering\\includegraphics[width=\\ifdim " .. f.largura .. "cm>\\linewidth\\linewidth\\else " ..
+      f.largura .. "cm\\fi]{" .. PASTA_FIGURAS .. "/" .. f.arquivo .. "}\\par}")
+  end
   local saida = {}
   if #partes > 0 then
     table.insert(saida, latex("\\resultadoaposcodigo\\begin{resultado}{" .. rodape .. "}\n" ..
@@ -142,6 +151,7 @@ local function linhas_do(r)
   if r.valor then
     if r.valor.tipo == "tabela" then n = n + #r.valor.linhas + 2 else n = n + 1 end
   end
+  for _, f in ipairs(r.figuras or {}) do n = n + math.ceil(f.altura / 0.5) + 1 end
   if r.erro then n = n + 3 end
   if r.aviso then n = n + 3 end
   return n

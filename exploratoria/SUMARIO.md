@@ -1,6 +1,6 @@
 # Sumário esquemático: Ciência de Dados em Jogo: Análise Exploratória de Dados com pandas
 
-Aprovado em 24/12/2026. Situação: Capítulos 1 e 2 aprovados; Capítulo 3 escrito, em revisão.
+Aprovado em 24/12/2026. Situação: Capítulos 1 a 3 aprovados; Capítulo 4 escrito, em revisão.
 
 ## Princípios deste volume
 
@@ -57,7 +57,7 @@ Decisão: que propostas cabem no planejamento. Dados: `propostas.csv`, `exames.c
 
 ### 4. Gráficos do mercado: visualização (missão 4)
 
-Decisão: que comparação mostrar ao técnico.
+Decisão: que comparação mostrar ao técnico. Dados: `finalizacoes.csv`, `finalizadores.csv`; exercícios: `publico.csv` e `publico-2.csv`.
 
 1. A pergunta escolhe o gráfico
 2. Barras

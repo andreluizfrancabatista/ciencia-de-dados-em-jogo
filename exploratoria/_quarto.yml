@@ -27,6 +27,7 @@ book:
     - capitulos/01-abertura-o-mercado.qmd
     - capitulos/02-a-planilha-do-olheiro.qmd
     - capitulos/03-numeros-que-vieram-como-texto.qmd
+    - capitulos/04-graficos-do-mercado.qmd
   appendices:
     - capitulos/c-gabarito.qmd
 

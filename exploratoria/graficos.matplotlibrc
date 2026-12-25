@@ -1,0 +1,24 @@
+# Aparência dos gráficos do livro (lida por comum/ferramentas/executar_python.py).
+# O código mostrado no livro é o mesmo do Colab; só as cores e o tamanho mudam.
+figure.figsize: 5.6, 2.9
+figure.constrained_layout.use: True
+axes.prop_cycle: cycler('color', ['1F6FFF', 'C2680A', '0F8A5F'])
+axes.edgecolor: 8A94A6
+axes.labelcolor: 0F1626
+axes.titlesize: 10
+axes.titleweight: bold
+axes.labelsize: 9
+axes.spines.top: False
+axes.spines.right: False
+axes.axisbelow: True
+text.color: 0F1626
+xtick.color: 4B5870
+ytick.color: 4B5870
+xtick.labelsize: 8.5
+ytick.labelsize: 8.5
+patch.edgecolor: white
+patch.force_edgecolor: True
+lines.markersize: 5
+legend.frameon: False
+pdf.fonttype: 3
+savefig.transparent: True

@@ -1,0 +1,345 @@
+# Gráficos do mercado: visualização {#sec-cap4}
+
+::: abertura
+**Alice:** O seu clube finalizou 340 vezes na temporada e fez 68 gols. A torcida quer mais treino de pontaria. É isso?
+
+**Você:** Pode ser. Mas primeiro quero ver de onde saíram essas finalizações.
+
+**Alice:** Ver? Você não tem a tabela?
+
+**Você:** Tenho 340 linhas de tabela. O técnico tem cinco minutos. Vou precisar de um desenho.
+:::
+
+O técnico quer contratar um atacante e precisa dizer ao olheiro que perfil procurar. A torcida acha que falta pontaria e pede alguém que chute muito. Os dados contam outra história, e nenhuma pessoa a enxerga lendo 340 linhas. Um gráfico mostra em segundos o que uma tabela esconde, desde que seja o gráfico certo para a pergunta.
+
+A decisão deste capítulo é que comparação mostrar ao técnico. Para chegar a ela, você vai fazer vários gráficos para você mesmo, explorando os dados, e só no fim um gráfico para outra pessoa ler.
+
+Ao fim deste capítulo, você vai saber:
+
+- escolher o gráfico a partir da pergunta;
+- comparar categorias com barras;
+- ver a distribuição de uma medida com um histograma e avaliar o efeito das faixas;
+- contar valores por faixa com `pd.cut`;
+- ler a mediana e os quartis num boxplot;
+- relacionar duas medidas num gráfico de dispersão;
+- preparar um gráfico que outra pessoa entenda sem a sua ajuda.
+
+## A pergunta escolhe o gráfico
+
+O arquivo `finalizacoes.csv` tem uma linha para cada finalização do clube na última temporada:
+
+```{.python .resultado}
+import pandas as pd
+import matplotlib.pyplot as plt
+
+finalizacoes = pd.read_csv("finalizacoes.csv")
+finalizacoes.head()
+```
+
+::: regra
+A `distancia` é a do ponto da finalização até o gol, em metros. O `tipo` é `pé`, `cabeça` ou `falta`, e o `resultado` é `gol`, `defendida`, `fora` ou `bloqueada`. O **aproveitamento** é a parte das finalizações que virou gol, em porcentagem.
+:::
+
+Os gráficos são desenhados pelo **matplotlib**, a biblioteca que o pandas usa por baixo. Por costume, a parte dela que cria figuras é importada com o apelido `plt`. Antes de desenhar, decida o que quer ver. Quatro perguntas cobrem quase tudo o que você vai precisar neste livro:
+
+::: {.larguras valores="42,24,34"}
+| A pergunta | O gráfico | Exemplo |
+|---|---|---|
+| Que categoria tem mais? | barras | aproveitamento por tipo |
+| Como os valores se distribuem? | histograma | distância das finalizações |
+| Os grupos se espalham do mesmo jeito? | boxplot | distância dos gols e das defesas |
+| Duas medidas andam juntas? | dispersão | distância e aproveitamento |
+:::
+
+::: {.pare-e-pense momento="antes"}
+Antes de cada gráfico deste capítulo, faça um esboço à mão do que espera ver. Onde estaria a barra mais alta? Os pontos subiriam ou desceriam? A diferença entre o esboço e o gráfico é o que você acabou de aprender com os dados.
+:::
+
+## Barras: comparar categorias
+
+A primeira suspeita é o tipo de finalização. Uma coluna que diz se foi gol ajuda em todas as contas, e o `value_counts` mostra quantas finalizações houve de cada tipo. O método `plot.bar` desenha uma barra para cada valor:
+
+```{.python .resultado}
+finalizacoes["gol"] = finalizacoes["resultado"] == "gol"
+finalizacoes["tipo"].value_counts().plot.bar(rot=0)
+```
+
+O `rot=0` deixa os rótulos na horizontal; sem ele, o pandas os escreve de lado. O gráfico responde que o clube finaliza quase sempre com o pé. Não responde qual tipo funciona melhor: para isso, a altura da barra precisa ser o aproveitamento. A coluna `gol` tem verdadeiros e falsos, e a média dela é a fração de gols:
+
+```{.python .resultado}
+aproveitamento = finalizacoes.groupby("tipo")["gol"].mean() * 100
+aproveitamento.sort_values(ascending=False).plot.bar(
+    rot=0, ylabel="aproveitamento (%)", xlabel="")
+```
+
+Os cabeceios viram gol duas vezes mais do que os chutes. São dois gráficos de barras com os mesmos dados, e o segundo só existe porque a pergunta mudou. Repare também na ordem: barras ordenadas pela altura são mais fáceis de comparar do que barras em ordem alfabética.
+
+::: dica
+No Colab, acima do gráfico aparece uma linha como `<Axes: ylabel='aproveitamento (%)'>`. É o valor devolvido pelo comando, e não um erro. Para escondê-la, termine a célula com `plt.show()`. As cores e o tamanho dos gráficos deste livro também são um pouco diferentes dos do Colab; os dados são os mesmos.
+:::
+
+::: erro-comum
+Cortar o eixo de um gráfico de barras. A altura da barra representa o valor, e por isso o eixo precisa começar no zero. Os dois gráficos abaixo mostram as finalizações do clube em cada turno do campeonato:
+
+```{.python .resultado}
+turno = finalizacoes["jogo"].le(19).map({True: "1º", False: "2º"})
+por_turno = turno.value_counts().sort_index()
+fig, eixos = plt.subplots(1, 2, figsize=(5.6, 2.3))
+por_turno.plot.bar(ax=eixos[0], rot=0, xlabel="turno")
+por_turno.plot.bar(ax=eixos[1], rot=0, xlabel="turno",
+                   ylim=(150, 190))
+```
+
+Foram 187 finalizações no primeiro turno, 22% a mais do que as 153 do segundo. À direita, porém, a primeira barra é doze vezes mais alta do que a outra. O pandas começa as barras no zero por padrão: não mude isso.
+:::
+
+## Histograma: ver a distribuição
+
+O cabeceio é uma finalização de perto. Talvez o que importa não seja o tipo, e sim a distância. A média das distâncias é de 18 metros, mas uma média sozinha não diz como os valores se espalham. O **histograma** divide a medida em faixas e desenha uma barra com a quantidade de valores em cada faixa:
+
+```{.python .resultado}
+finalizacoes["distancia"].plot.hist(bins=range(0, 41, 2),
+                                    xlabel="distância (m)", ylabel="finalizações")
+```
+
+O argumento `bins` recebe os limites das faixas: aqui, de 0 a 40 metros, de dois em dois. O desenho tem dois morros, um perto dos 10 metros e outro perto dos 25. O clube finaliza de perto ou de longe, e quase nunca da distância média, 18 metros. A média descreve uma finalização que praticamente não acontece.
+
+As barras do histograma são coladas porque as faixas são contínuas: onde uma termina, a outra começa. Num gráfico de barras comum, cada barra é uma categoria separada.
+
+A escolha das faixas muda o desenho. Veja os mesmos dados com faixas de 20 metros, largas demais, e de 1 metro, estreitas demais:
+
+```{.python .resultado}
+fig, eixos = plt.subplots(1, 2, figsize=(5.6, 2.4))
+distancia = finalizacoes["distancia"]
+distancia.plot.hist(ax=eixos[0], bins=[0, 20, 40], title="20 metros")
+distancia.plot.hist(ax=eixos[1], bins=range(0, 41), title="1 metro")
+```
+
+O `plt.subplots(1, 2)` cria uma figura com uma linha e dois espaços, e o argumento `ax` diz em qual deles cada gráfico entra. Com faixas de 20 metros, os dois morros desaparecem. Com faixas de 1 metro, aparecem dentes que são só acaso. Não existe uma largura certa: teste duas ou três e desconfie de uma forma que só aparece numa delas.
+
+## Contar por faixa
+
+O histograma mostra onde estão as finalizações, mas ainda falta saber quais viraram gol. É preciso calcular o aproveitamento em cada faixa, e para isso a faixa precisa ser uma coluna. A função `pd.cut` recebe uma medida e os limites, e devolve a faixa de cada linha:
+
+```{.python .resultado}
+limites = [0, 12, 18, 24, 40]
+faixas = pd.cut(finalizacoes["distancia"], bins=limites, right=False)
+faixas.value_counts(sort=False)
+```
+
+Leia os símbolos com atenção. Em `[12, 18)`, o colchete diz que o 12 está incluído, e o parêntese, que o 18 não está. O `sort=False` mantém as faixas em ordem de distância. Com rótulos legíveis e a faixa guardada na tabela, o `groupby` faz o resto:
+
+```{.python .resultado}
+nomes = ["até 11 m", "12 a 17 m", "18 a 23 m", "24 m ou mais"]
+finalizacoes["faixa"] = pd.cut(finalizacoes["distancia"], bins=limites,
+                               right=False, labels=nomes)
+por_faixa = finalizacoes.groupby("faixa", observed=True)["gol"].agg(
+    ["count", "sum", "mean"])
+por_faixa
+```
+
+Aqui está a história que a tabela escondia. Até 17 metros, quase 40% das finalizações viram gol. A partir de 18, menos de 4%. E mais da metade das finalizações, 185 de 340, saiu de lá.
+
+O `observed=True` pede ao `groupby` só as faixas que têm alguma linha. Os limites também foram uma escolha: a primeira versão tinha uma faixa até 6 metros, com apenas cinco finalizações, e uma porcentagem calculada com cinco casos não merece confiança.
+
+::: erro-comum
+Esquecer o `right=False` no `pd.cut`. Por padrão, a função inclui o limite da direita, e o histograma inclui o da esquerda. Os valores que caem exatamente num limite mudam de faixa, e as contagens não batem com o desenho:
+
+```{.python .resultado}
+padrao = pd.cut(finalizacoes["distancia"], bins=limites)
+padrao.value_counts(sort=False)
+```
+
+A primeira faixa passou de 113 para 123 finalizações, porque ganhou as dez que saíram de exatos 12 metros. Decida de que lado fica o limite e use a mesma regra em tudo.
+:::
+
+## Mediana, quartis e boxplot
+
+Outra forma de olhar a mesma questão é comparar as distâncias de cada resultado. De que distância saíram os gols? E as finalizações para fora? São quatro grupos de números, e quatro histogramas ocupariam muito espaço. Um resumo com cinco valores basta: o menor, o maior e os três **quartis**, que dividem os valores em ordem em quatro partes iguais.
+
+```{.python .resultado}
+grupos = finalizacoes.groupby("resultado")["distancia"]
+grupos.quantile([0.25, 0.5, 0.75]).unstack()
+```
+
+O `quantile` calcula os quartis, e o `unstack` arruma o resultado com uma linha por grupo. A coluna `0.5` é a **mediana**: metade dos gols saiu de até 10 metros. O **boxplot** desenha esses números:
+
+```{.python .resultado}
+finalizacoes.plot.box(column="distancia", by="resultado",
+                      ylabel="distância (m)")
+```
+
+A caixa vai do primeiro ao terceiro quartil e guarda a metade central dos valores. O traço dentro dela é a mediana. As hastes se estendem até os valores mais afastados que ainda são considerados normais, e os círculos são os que passam disso. O Capítulo 7 explica como esse limite é calculado e o que fazer com quem fica além dele.
+
+A caixa dos gols é a mais baixa e a mais curta: os gols saem quase todos de perto. As finalizações para fora e as bloqueadas têm a mediana em 24 metros. Os círculos nos gols são os poucos marcados de longe, aqueles que todo mundo lembra e que fazem o chute de longe parecer uma boa ideia.
+
+::: {.pare-e-pense momento="durante"}
+Uma caixa esconde a forma dos dados. O histograma mostrou que as finalizações têm dois morros; num boxplot de todas elas juntas, isso não apareceria. O que você perderia se só tivesse feito o boxplot? E se só tivesse feito o histograma?
+:::
+
+## Dispersão: duas medidas juntas
+
+O problema do clube está claro, e agora dá para olhar o mercado com outros olhos. O arquivo `finalizadores.csv` tem 46 atacantes disponíveis, com a distância média das finalizações de cada um e o aproveitamento:
+
+```{.python .resultado}
+mercado = pd.read_csv("finalizadores.csv")
+mercado.head(3)
+```
+
+O **gráfico de dispersão** desenha um ponto por linha da tabela, com uma medida em cada eixo:
+
+```{.python .resultado}
+mercado.plot.scatter(x="distancia_media", y="aproveitamento",
+                     xlabel="distância média (m)", ylabel="aproveitamento (%)")
+```
+
+Os pontos descem da esquerda para a direita: quem finaliza de mais longe aproveita menos. O que o clube viu nas próprias finalizações vale para o mercado inteiro. O Capítulo 5 mostra como medir a força dessa relação com um número.
+
+A dispersão também serve para procurar pessoas. O perfil que interessa está no canto de cima, à esquerda, com distância pequena e aproveitamento alto. Um canto do gráfico é um filtro com duas condições:
+
+```{.python .resultado}
+perto = mercado["distancia_media"] < 14
+certeiro = mercado["aproveitamento"] > 18
+alvos = mercado[perto & certeiro]
+alvos[["codigo", "nome", "finalizacoes", "distancia_media", "aproveitamento"]]
+```
+
+Para ver onde eles estão, desenhe os alvos por cima dos outros, com outra cor. O primeiro gráfico devolve o espaço em que foi desenhado, e o segundo o reaproveita com o `ax`:
+
+```{.python .resultado}
+ax = mercado.plot.scatter(x="distancia_media", y="aproveitamento",
+                          color="silver")
+alvos.plot.scatter(x="distancia_media", y="aproveitamento", ax=ax, s=45,
+                   xlabel="distância média (m)", ylabel="aproveitamento (%)")
+for alvo in alvos.itertuples():
+    ax.annotate(alvo.nome, (alvo.distancia_media + 0.4, alvo.aproveitamento))
+```
+
+O `itertuples` percorre a tabela linha por linha, e o `annotate` escreve um texto numa posição do gráfico. Não escreva o nome de todos os pontos: um gráfico com 46 nomes não destaca ninguém.
+
+## Um gráfico que o técnico entende
+
+Até aqui, os gráficos eram para você. O leitor deles conhecia os dados, a pergunta e o código. O técnico não conhece nada disso, e o gráfico para ele precisa se explicar sozinho. Escolha uma comparação só, a que sustenta a decisão: o aproveitamento por faixa de distância. Compare a versão rápida com a versão pronta.
+
+```{.python .resultado}
+por_faixa["mean"].plot.bar()
+```
+
+Ninguém sabe o que é `mean`, os rótulos estão de lado e o eixo vai até 0,4 sem dizer de quê. A versão pronta tem mais linhas de código e menos trabalho para quem lê:
+
+```{.python .resultado}
+valores = por_faixa["mean"] * 100
+cores = ["#1F6FFF" if v > 20 else "silver" for v in valores]
+
+fig, ax = plt.subplots(figsize=(5.6, 3))
+barras = ax.bar(valores.index, valores, color=cores)
+ax.bar_label(barras, fmt="%.0f%%")
+ax.margins(y=0.15)
+ax.set_title("De longe, quase nunca é gol", loc="left")
+ax.set_xlabel("distância da finalização")
+ax.set_yticks([])
+ax.spines["left"].set_visible(False)
+fig.savefig("aproveitamento.png", dpi=150)
+```
+
+Cinco mudanças fizeram a diferença:
+
+- o **título** diz a conclusão, e não o nome da variável;
+- os **valores** estão escritos nas barras, e o eixo vertical, que só os repetia, saiu;
+- os **rótulos** usam as palavras do técnico, com a unidade;
+- a **cor** separa o que importa do resto, em vez de enfeitar;
+- **nada** no gráfico depende de alguém ao lado para explicar.
+
+O `margins` abre um espaço acima das barras, para o título não encostar nos valores. O `savefig` guarda a figura num arquivo de imagem, que você pode anexar a um relatório. No Colab, ele aparece no painel de arquivos, à esquerda.
+
+::: dica
+Teste o gráfico com alguém que não viu os dados. Mostre por dez segundos, esconda e pergunte o que a pessoa entendeu. Se a resposta não for a sua conclusão, mude o gráfico, e não a explicação.
+:::
+
+## O relatório ao técnico
+
+> O nosso problema não é pontaria, é distância. Até 17 metros do gol, quase 40% das nossas finalizações viram gol; a partir de 18 metros, menos de 4%. Mesmo assim, mais da metade das 340 finalizações da temporada saiu de longe. Recomendo procurar um atacante que finalize dentro da área. No mercado, três se destacam: Danilo Bastos, Danilo Leal e Adriel Sales. O gráfico em anexo mostra o aproveitamento por distância.
+
+O texto e o gráfico dizem a mesma coisa, e cada um funciona sem o outro. O relatório não cita o histograma nem o boxplot: eles ajudaram a chegar à conclusão, mas não fazem falta a quem vai decidir.
+
+## Os gráficos em detalhe
+
+::: {.larguras valores="54,46"}
+| Forma | O que faz |
+|---|---|
+| `s.plot.bar(rot=0)` | uma barra por valor do índice, com rótulos na horizontal |
+| `s.plot.barh()` | barras deitadas, boas para rótulos compridos |
+| `s.plot.hist(bins=limites)` | histograma com as faixas escolhidas |
+| `pd.cut(s, bins=limites, right=False)` | a faixa de cada valor, com o limite da esquerda incluído |
+| `pd.cut(..., labels=nomes)` | o mesmo, com nomes no lugar dos intervalos |
+| `s.quantile([0.25, 0.5, 0.75])` | os três quartis |
+| `df.plot.box(column="a", by="g")` | um boxplot de `a` para cada grupo |
+| `df.plot.scatter(x="a", y="b")` | um ponto por linha |
+| `fig, ax = plt.subplots(figsize=(6, 3))` | cria uma figura vazia, com largura e altura |
+| `ax.set_title("...")`, `ax.set_xlabel("...")` | título e rótulo do eixo |
+| `ax.bar_label(barras, fmt="%.0f")` | escreve o valor em cada barra |
+| `fig.savefig("x.png", dpi=150)` | salva a figura num arquivo |
+:::
+
+Use barras para categorias e histograma para medidas. Compare poucos grupos com histogramas lado a lado e muitos grupos com boxplots. Evite a pizza: comparar ângulos é mais difícil do que comparar alturas, e as barras fazem o mesmo trabalho. Evite também dois eixos verticais com escalas diferentes no mesmo gráfico, porque a relação que aparece entre as curvas depende só de como as escalas foram escolhidas.
+
+::: ia
+Peça a uma IA generativa o código de "um gráfico bonito com os dados de `finalizacoes.csv`" e, em outra conversa, o código de "um gráfico que mostre ao técnico se vale a pena finalizar de longe". Rode os dois. Qual responde a uma pergunta? Confira no segundo três coisas: se o eixo das barras começa no zero, se a altura é o aproveitamento ou a quantidade de gols e que limites ela escolheu para as faixas. Um gráfico bem-acabado com a medida errada convence mais do que um feio, e por isso é mais perigoso.
+:::
+
+## Exercícios
+
+Os exercícios usam o arquivo `publico.csv`, com o público de 57 jogos em casa. Os Exercícios 4.5 e 4.6 usam também o arquivo `publico-2.csv`, com os jogos depois da reforma do estádio.
+
+::: regra
+Cada linha é um jogo em casa: o `dia` da semana, o `clima` (`sol` ou `chuva`), o preço do `ingresso`, em reais, e o `publico`, em pessoas.
+:::
+
+::: {.exercicio nivel="1"}
+Faça um gráfico de barras com o público médio de cada dia da semana, da maior barra para a menor. Dê nome ao eixo vertical.
+:::
+
+::: {.exercicio nivel="1"}
+Faça um histograma do público com faixas de 500 pessoas, de 1.000 a 3.500. Em que faixa estão mais jogos?
+:::
+
+::: {.exercicio nivel="2"}
+Escolha o tipo de gráfico para cada pergunta e justifique, sem escrever código: (a) o público varia mais nos dias de sol ou nos de chuva? (b) ingresso mais caro afasta a torcida? (c) quantos jogos houve em cada dia da semana? (d) o público costuma ficar perto da média ou se espalha?
+:::
+
+::: {.exercicio nivel="2"}
+Faça o gráfico de dispersão do preço do ingresso com o público, com os jogos de chuva em outra cor. Quantos jogos tiveram ingresso de R$ 30 ou mais e público acima de 2.500 pessoas?
+:::
+
+::: {.exercicio nivel="3"}
+Escreva uma função `por_faixa_de(coluna, limites)` que devolva a quantidade e a porcentagem de valores em cada faixa, com o limite da esquerda incluído, e que avise quando algum valor ficar fora dos limites. Use-a com o público dos dois arquivos e os limites 0, 1.000, 2.000, 3.000 e 4.000. O que acontece no segundo?
+:::
+
+::: {.exercicio nivel="3"}
+Escreva uma função `grafico_medias(df, grupo, coluna, titulo)` que desenhe a média de uma coluna em cada grupo, com as barras em ordem, a maior em destaque e os valores escritos. Use-a, sem mudar nada nela, com o público por dia nos dois arquivos. O mesmo título serve para os dois?
+:::
+
+::: {.missao missoes="Missão 4"}
+Na Liga da turma, abra a missão "Gráficos do mercado" na aba **Missões**. As três tarefas pedem um gráfico de barras, um histograma e uma dispersão, nessa ordem, com jogadores sorteados para você. A correção confere a resposta, e não o desenho: faça o gráfico, leia nele o que espera e só então calcule o valor exato com o código.
+
+No histograma, o enunciado diz que limite entra em cada faixa. Neste relatório, vale a pena anexar um gráfico: escolha um só e use a lista de cinco mudanças deste capítulo antes de salvar.
+:::
+
+<!-- CAPTURA PENDENTE: tire as marcas de comentário quando o arquivo estiver em figuras/capturas/.
+
+Depois de corrigido, o relatório mostra a nota e o comentário ao lado do gráfico anexado.
+
+![Um relatório corrigido, com gráfico em anexo.](../figuras/capturas/cap4-relatorio.png){width=100%}
+-->
+
+## Resumo
+
+- A pergunta escolhe o gráfico: barras comparam categorias, o histograma mostra uma distribuição, o boxplot compara distribuições e a dispersão relaciona duas medidas.
+- Num gráfico de barras, o eixo começa no zero, e a altura precisa ser a medida que responde à pergunta.
+- O desenho do histograma depende das faixas: teste mais de uma largura.
+- `pd.cut` transforma uma medida em faixas. Use `right=False` para contar como o histograma.
+- A mediana e os quartis resumem um grupo; o boxplot os desenha lado a lado.
+- Um canto de uma dispersão é um filtro com duas condições.
+- Um gráfico para outra pessoa tem uma comparação só, um título com a conclusão e nada que precise de explicação.
+
+O que mudou: a torcida pedia pontaria, e o histograma mostrou que mais da metade das finalizações sai de onde quase não há gol. O técnico tem um gráfico com quatro barras, e o olheiro, um perfil para procurar. No próximo capítulo, a impressão de que "duas medidas andam juntas" ganha um número.

@@ -270,3 +270,97 @@ conferir_juncao(pd.read_csv("amistosos-2.csv"),
 
 No segundo semestre, a chave também se repete nos convites: o `A03` aparece duas vezes. Numa junção sem cuidado, o saldo dele entraria duas vezes na soma. Nos gastos, a repetição é esperada, porque um amistoso tem vários gastos; por isso eles são somados antes da junção.
 :::
+
+## Capítulo 4
+
+```{.python .oculto}
+import matplotlib.pyplot as plt
+```
+
+::: {.resposta exercicio="4.1"}
+```{.python .resultado}
+jogos = pd.read_csv("publico.csv")
+medias = jogos.groupby("dia")["publico"].mean()
+medias.sort_values(ascending=False).plot.bar(
+    rot=0, xlabel="", ylabel="público médio")
+```
+
+O domingo tem o maior público médio, e a quarta, o menor.
+:::
+
+::: {.resposta exercicio="4.2"}
+```{.python .resultado}
+jogos["publico"].plot.hist(bins=range(1000, 3501, 500),
+                           xlabel="público", ylabel="jogos")
+```
+
+A faixa mais cheia é a de 2.000 a 2.500 pessoas.
+:::
+
+::: {.resposta exercicio="4.3"}
+Na pergunta (a), boxplot, com uma caixa para cada clima: ela compara o quanto dois grupos se espalham. Na (b), dispersão, com o ingresso num eixo e o público no outro: são duas medidas. Na (c), barras, com a contagem de cada dia: são categorias. Na (d), histograma do público: a pergunta é sobre a forma de uma distribuição.
+:::
+
+::: {.resposta exercicio="4.4"}
+```{.python .resultado}
+chuva = jogos[jogos["clima"] == "chuva"]
+ax = jogos.plot.scatter(x="ingresso", y="publico", color="silver")
+chuva.plot.scatter(x="ingresso", y="publico", ax=ax,
+                   xlabel="ingresso (R$)", ylabel="público")
+```
+
+```{.python .resultado}
+((jogos["ingresso"] >= 30) & (jogos["publico"] > 2500)).sum()
+```
+
+Os pontos azuis são os jogos de chuva, em geral abaixo dos outros de mesmo preço.
+:::
+
+::: {.resposta exercicio="4.5"}
+```{.python .executar}
+def por_faixa_de(coluna, limites):
+    faixas = pd.cut(coluna, bins=limites, right=False)
+    fora = faixas.isna().sum() - coluna.isna().sum()
+    if fora > 0:
+        print("atenção:", fora, "valores fora dos limites")
+    quantidade = faixas.value_counts(sort=False)
+    porcentagem = (quantidade / len(coluna) * 100).round(1)
+    return pd.DataFrame({"quantidade": quantidade,
+                         "porcentagem": porcentagem})
+```
+
+```{.python .resultado}
+limites = [0, 1000, 2000, 3000, 4000]
+por_faixa_de(pd.read_csv("publico.csv")["publico"], limites)
+```
+
+```{.python .resultado}
+por_faixa_de(pd.read_csv("publico-2.csv")["publico"], limites)
+```
+
+Depois da reforma, 13 jogos tiveram 4.000 pessoas ou mais. O `pd.cut` devolve um valor ausente para quem está fora dos limites, e o `value_counts` não conta ausentes: sem o aviso, os 13 maiores públicos sumiriam da análise. A solução é acrescentar um limite, como 5.000.
+:::
+
+::: {.resposta exercicio="4.6"}
+```{.python .executar}
+def grafico_medias(df, grupo, coluna, titulo):
+    medias = df.groupby(grupo)[coluna].mean()
+    medias = medias.sort_values(ascending=False)
+    cores = ["#1F6FFF"] + ["silver"] * (len(medias) - 1)
+    fig, ax = plt.subplots(figsize=(4.6, 2.1))
+    barras = ax.bar(medias.index, medias, color=cores)
+    ax.bar_label(barras, fmt="%.0f")
+    ax.margins(y=0.18)
+    ax.set_title(titulo, loc="left")
+    ax.set_yticks([])
+    ax.spines["left"].set_visible(False)
+```
+
+```{.python .resultado}
+titulo = "O domingo enche mais o estádio"
+grafico_medias(pd.read_csv("publico.csv"), "dia", "publico", titulo)
+grafico_medias(pd.read_csv("publico-2.csv"), "dia", "publico", titulo)
+```
+
+O título serve para os dois, porque a ordem dos dias é a mesma. A função, porém, não garante isso: ela destaca a maior barra, seja qual for, e o título é um texto fixo. Com outros dados, os dois poderiam se contradizer. Leia o gráfico antes de escrever o título.
+:::

@@ -1,0 +1,389 @@
+# A planilha do olheiro: repetições, ausentes e texto sem padrão {#sec-cap2}
+
+::: abertura
+**Alice:** Exclusivo na Rede Meia-Lua: o olheiro do seu clube voltou de viagem com 98 jogadores observados! Vem peneira grande por aí?
+
+**Você:** Ele voltou com uma planilha de 98 linhas. Quantos jogadores são, eu ainda não sei.
+
+**Alice:** Não é a mesma coisa?
+
+**Você:** Só se cada jogador aparecer uma vez, e três pessoas digitaram essa planilha. Vou contar gente antes de reservar o campo.
+:::
+
+No Capítulo 1, os dados vieram prontos: uma linha por jogador, nada faltando, cada setor escrito de um jeito só. Planilhas digitadas por pessoas quase nunca chegam assim. A do olheiro tem linhas coladas duas vezes, o mesmo atleta visto em duas viagens, campos vazios e a mesma palavra escrita de cinco maneiras. Qualquer conta feita antes de arrumar isso sai errada, e o pandas não avisa.
+
+A decisão deste capítulo é quantos atletas chamar para uma avaliação no clube. Cada manhã de avaliação recebe 12 atletas, e cada manhã custa dinheiro: chamar gente demais desperdiça o campo, e chamar de menos deixa alguém de fora.
+
+Ao fim deste capítulo, você vai saber:
+
+- diferenciar uma linha da planilha daquilo que ela representa;
+- encontrar e remover cópias idênticas com `duplicated` e `drop_duplicates`;
+- escolher o que identifica um jogador e que linha manter, com `subset` e `keep`;
+- decidir se um valor ausente deve ficar, sair ou ser preenchido;
+- padronizar textos e reunir numa só as várias formas de escrever uma categoria;
+- encontrar cópias disfarçadas por diferenças de escrita;
+- reunir a limpeza numa função, na ordem certa.
+
+## Linhas não são jogadores
+
+A planilha está no arquivo `observados.csv`:
+
+```{.python .resultado linhas="8"}
+import pandas as pd
+
+planilha = pd.read_csv("observados.csv")
+planilha.head(8)
+```
+
+Em poucas linhas já aparecem vários problemas: um nome todo em maiúsculas, um registro vazio, `com contrato` e `Com contrato`, `sub-17` e `SUB-17`. Antes de corrigir qualquer coisa, pergunte o que cada linha representa. O olheiro explicou:
+
+::: regra
+Cada linha é uma observação: um atleta visto numa visita. A `visita` é 1 na primeira viagem e 2 na segunda, e vale sempre a informação da mais recente. O `registro` é o número do atleta na federação e nunca se repete entre atletas diferentes, mas quem ainda joga em times amadores não tem registro. A `nota` vai de 0 a 10.
+:::
+
+Portanto, a tabela tem 98 observações, e não 98 jogadores. O mesmo atleta pode ocupar várias linhas por três motivos diferentes: alguém colou a linha duas vezes, alguém digitou a mesma observação de novo com outro texto, ou ele foi visto nas duas viagens. Os dois primeiros são erros. O terceiro é um fato, e descartá-lo sem pensar joga fora informação. Cada motivo pede um tratamento.
+
+::: {.pare-e-pense momento="antes"}
+Olhe de novo as oito linhas acima. Que coluna você usaria para saber se duas linhas são do mesmo atleta? O que aconteceria com a sua escolha se o nome estivesse em maiúsculas numa delas? E se o registro estivesse vazio?
+:::
+
+## Cópias idênticas
+
+O caso mais simples é o da linha colada duas vezes: todas as colunas são iguais. O método `duplicated` devolve uma máscara, com `True` nas linhas que repetem outra. Por padrão, ele marca só as repetições e deixa a primeira ocorrência de fora. Com `keep=False`, marca todas as envolvidas, o que ajuda a conferir antes de apagar:
+
+```{.python .resultado linhas="6"}
+coladas = planilha[planilha.duplicated(keep=False)].sort_values("nome")
+coladas[["registro", "nome", "categoria", "situacao", "nota", "visita"]]
+```
+
+São sete pares de linhas iguais em tudo, inclusive na nota e na visita. Não há dúvida de que são erro de cópia. O `drop_duplicates` mantém uma linha de cada par e remove a outra:
+
+```{.python .resultado}
+sem_coladas = planilha.drop_duplicates()
+print("antes: ", len(planilha))
+print("depois:", len(sem_coladas))
+```
+
+Restam 91 linhas. O `drop_duplicates` compara as linhas por inteiro, letra por letra. Se um espaço ou uma maiúscula mudar, ele considera que são linhas diferentes.
+
+## O identificador
+
+Para juntar as linhas de um mesmo atleta, é preciso um **identificador**: uma coluna, ou um conjunto de colunas, que seja igual em todas as linhas dele e diferente nas dos outros. O nome não serve:
+
+```{.python .resultado}
+xaras = sem_coladas[sem_coladas["nome"] == "Adriel Neves"]
+xaras[["registro", "nome", "categoria", "cidade", "situacao"]]
+```
+
+São dois atletas diferentes com o mesmo nome, com registros diferentes e de cidades diferentes. Quem contasse pelo nome perderia um deles. O registro, segundo a regra, é um bom identificador. Veja as linhas de um atleta:
+
+```{.python .resultado}
+um_atleta = sem_coladas[sem_coladas["registro"] == "F-1214"]
+um_atleta[["registro", "nome", "nota", "visita"]].sort_values("visita")
+```
+
+São três linhas para uma pessoa: a primeira visita, a segunda e a segunda digitada de novo, em maiúsculas. O argumento `subset` do `drop_duplicates` diz que colunas comparar, e o `keep` diz que linha fica: a primeira (`"first"`, o padrão) ou a última (`"last"`). Como vale a visita mais recente, ordene pela visita e mantenha a última:
+
+```{.python .resultado}
+em_ordem = sem_coladas.sort_values("visita")
+por_registro = em_ordem.drop_duplicates(subset="registro", keep="last")
+len(por_registro)
+```
+
+O `sort_values` é parte da regra, e não um enfeite. Sem ele, "a última" seria a última linha digitada, que pode ser de qualquer visita.
+
+::: erro-comum
+Usar como identificador uma coluna que tem valores ausentes. Para o `drop_duplicates`, um vazio é igual a outro vazio, e todos os atletas sem registro são tratados como se fossem um só:
+
+```{.python .resultado}
+print("sem registro, antes: ", sem_coladas["registro"].isna().sum())
+print("sem registro, depois:", por_registro["registro"].isna().sum())
+```
+
+Vinte linhas viraram uma, e quase todos os amadores sumiram, sem nenhum aviso. Antes de usar uma coluna no `subset`, confira se ela tem ausentes.
+:::
+
+A tabela `por_registro` está errada, e o caminho certo precisa de um identificador que funcione também para quem não tem registro. Ele vai ser montado mais adiante, porque depende de duas coisas que ainda faltam: resolver os ausentes e padronizar os textos.
+
+## Ausentes
+
+No pandas, um valor que falta aparece como `NaN`. O método `isna` marca os ausentes, e a soma da máscara conta quantos há em cada coluna:
+
+```{.python .resultado}
+sem_coladas.isna().sum()
+```
+
+A contagem diz onde faltam valores, mas não diz o que fazer. Isso depende do que o vazio **significa**, e o significado não está na tabela. O olheiro respondeu coluna por coluna:
+
+::: {.larguras valores="16,46,38"}
+| Coluna | O vazio significa | O que fazer |
+|---|---|---|
+| `nome` | linha começada e abandonada, sem atleta | remover a linha |
+| `registro` | atleta amador | manter: o vazio é informação |
+| `cidade` | esqueceram de anotar | preencher com `"não informada"` |
+| `contato` | o atleta não deixou telefone | manter e pedir ao olheiro |
+| `nota` | o olheiro viu pouco e não quis avaliar | manter: não é zero |
+:::
+
+São três atitudes: remover, preencher e manter. Para **remover** as linhas sem uma informação essencial, use o `dropna` com `subset`. Sem o `subset`, ele removeria toda linha com qualquer vazio, inclusive todos os amadores:
+
+```{.python .resultado}
+print("sem subset:", len(sem_coladas.dropna()))
+fichas = sem_coladas.dropna(subset=["nome"])
+print("só sem nome:", len(fichas))
+```
+
+As duas linhas abandonadas saíram, e com elas os vazios de `categoria` e de `situacao`. Para **preencher**, use o `fillna`:
+
+```{.python .executar}
+fichas["cidade"] = fichas["cidade"].fillna("não informada")
+```
+
+O texto `"não informada"` não inventa nada: ele diz com palavras que o dado falta, e a cidade continua aparecendo nas contagens. Preencher com a cidade mais comum seria outra coisa, um palpite com aparência de dado.
+
+**Manter** também é uma decisão. O `mean` e os outros resumos ignoram os ausentes, e por isso a nota média sai certa sem nenhum tratamento. O que não pode é trocar o vazio por zero:
+
+```{.python .resultado}
+print("ignorando os vazios:", fichas["nota"].mean().round(2))
+print("vazio como zero:    ", fichas["nota"].fillna(0).mean().round(2))
+```
+
+O zero puxa a média para baixo e, pior, daria nota zero a atletas que ninguém avaliou.
+
+::: dica
+Para decidir o que fazer com uma coluna, ajuda saber que parte dela está vazia. A média de uma máscara é a proporção de `True`: `fichas.isna().mean()` mostra a fração de ausentes de cada coluna. Com 5% de vazios, quase qualquer escolha muda pouco o resultado. Com 60%, a pergunta passa a ser se a coluna serve para a análise.
+:::
+
+## Padronizar texto e categorias
+
+A decisão depende da coluna `situacao`, porque o clube só pode chamar quem está livre. O `value_counts` conta quantas vezes cada valor aparece e é a melhor ferramenta para enxergar variações de escrita:
+
+```{.python .resultado linhas="12"}
+fichas["situacao"].value_counts()
+```
+
+São 12 formas para três situações. Repare que há duas linhas quase iguais, `"livre"` e `" livre"`: a segunda tem um espaço no começo, difícil de ver e suficiente para separar os valores. Um filtro com `== "livre"` deixaria de fora mais da metade das linhas de atletas livres.
+
+A padronização tem duas etapas. A primeira é mecânica e resolve espaços e maiúsculas. Os métodos de texto ficam no acessório `str`, que aplica a mesma operação a cada valor da coluna:
+
+```{.python .resultado}
+situacao = fichas["situacao"].str.split().str.join(" ").str.lower()
+situacao.value_counts()
+```
+
+O `str.split()`, sem argumentos, corta o texto nos espaços e descarta os que sobram; o `str.join(" ")` junta as partes com um espaço só. A dupla limpa as pontas e o meio de uma vez. Quando só as pontas importam, `str.strip()` basta. O `str.lower()` passa tudo para minúsculas.
+
+De 12 formas sobraram seis. As que restam não são erros de digitação, e sim palavras diferentes para a mesma coisa, e nenhuma operação mecânica sabe que `sem clube` quer dizer `livre`. A segunda etapa, por isso, é uma decisão sua, escrita num dicionário:
+
+```{.python .resultado}
+formas_situacao = {"sem clube": "livre", "emprest.": "emprestado",
+                   "contrato": "com contrato"}
+situacao.replace(formas_situacao).value_counts()
+```
+
+O `replace` troca os valores que estão no dicionário e mantém os outros. As duas etapas juntas servem para qualquer categoria, e viram uma função:
+
+```{.python .resultado}
+def padronizar(coluna, formas):
+    return coluna.str.split().str.join(" ").str.lower().replace(formas)
+
+formas_categoria = {"sub 17": "sub-17", "sub 20": "sub-20"}
+fichas["situacao"] = padronizar(fichas["situacao"], formas_situacao)
+fichas["categoria"] = padronizar(fichas["categoria"], formas_categoria)
+sorted(fichas["categoria"].unique())
+```
+
+::: erro-comum
+Escrever o dicionário antes de olhar os valores. Uma forma que você não previu passa pelo `replace` sem mudar e sem avisar, e vira uma categoria a mais. Depois de padronizar, compare com a lista oficial. O método `isin` diz, para cada valor, se ele está numa lista:
+
+```{.python .resultado}
+oficiais = ["livre", "emprestado", "com contrato"]
+(~fichas["situacao"].isin(oficiais)).sum()
+```
+
+O zero confirma que nenhum valor ficou fora da lista.
+:::
+
+## Cópias disfarçadas
+
+Com os ausentes resolvidos, dá para montar o identificador que faltava. Para quem tem registro, ele é o próprio registro. Para os amadores, o olheiro garante que o nome e a cidade bastam. O nome, porém, também foi digitado de vários jeitos:
+
+```{.python .resultado}
+amadores = fichas[fichas["registro"].isna()]
+tiago = amadores[amadores["nome"].str.contains("tiago", case=False)]
+[tiago["nome"].tolist(), tiago["visita"].tolist()]
+```
+
+O `str.contains` procura um trecho dentro do texto, e o `case=False` ignora a diferença entre maiúsculas e minúsculas. São duas linhas do Tiago, na mesma visita, com o nome escrito de duas formas. É uma **cópia disfarçada**: para o `drop_duplicates`, dois atletas; para o olheiro, um só.
+
+A solução é comparar uma versão padronizada. Ela vai para uma coluna nova, `chave`, e o nome original continua na tabela. O `fillna` aceita uma coluna inteira como preenchimento: onde o registro existe, ele é a chave; onde está vazio, entra o nome com a cidade:
+
+```{.python .resultado}
+nome_cidade = padronizar(fichas["nome"], {}) + ", " + fichas["cidade"]
+fichas["chave"] = fichas["registro"].fillna(nome_cidade)
+fichas["chave"].iloc[[1, 6]].tolist()
+```
+
+Agora cada atleta tem uma chave e nenhuma está vazia. Basta manter a visita mais recente de cada uma:
+
+```{.python .resultado}
+fichas = fichas.sort_values("visita")
+atletas = fichas.drop_duplicates(subset="chave", keep="last")
+len(atletas)
+```
+
+São 68 atletas, e não 98. A escolha do `keep` também pesa no resultado, porque a situação de alguns mudou entre uma viagem e outra. Quantos aparecem como livres em cada caso?
+
+```{.python .resultado}
+primeira = fichas.drop_duplicates(subset="chave", keep="first")
+print("primeira visita:", (primeira["situacao"] == "livre").sum())
+print("mais recente:   ", (atletas["situacao"] == "livre").sum())
+```
+
+Quatro atletas que estavam livres já assinaram com outros clubes. Com a linha errada, você convidaria quem não pode vir.
+
+::: {.pare-e-pense momento="durante"}
+Uma linha a menos na tabela é sempre uma decisão sua. Para cada remoção, pergunte: que motivo eu daria ao olheiro para esta linha ter saído? "É cópia da outra" e "há uma visita mais recente" são motivos. "O `drop_duplicates` tirou" não é.
+:::
+
+## A ordem da limpeza, numa função
+
+O caminho até aqui teve idas e vindas, porque cada etapa revelou um problema. Agora que todos são conhecidos, a limpeza pode ser escrita na ordem certa. Umas etapas dependem de outras: a chave precisa dos textos padronizados e da cidade preenchida, e as repetições só podem sair depois que a chave existe.
+
+```{.python .executar}
+def limpar(planilha):
+    df = planilha.dropna(subset=["nome"])
+    df["cidade"] = df["cidade"].fillna("não informada")
+    df["categoria"] = padronizar(df["categoria"], formas_categoria)
+    df["situacao"] = padronizar(df["situacao"], formas_situacao)
+    nome_cidade = padronizar(df["nome"], {}) + ", " + df["cidade"]
+    df["chave"] = df["registro"].fillna(nome_cidade)
+    df = df.sort_values("visita")
+    return df.drop_duplicates(subset="chave", keep="last")
+```
+
+A função não tem uma etapa para as cópias idênticas, e não precisa: linhas iguais têm a mesma chave, e o último passo cuida delas. O resultado confere com o do caminho longo:
+
+```{.python .resultado}
+atletas = limpar(planilha)
+print("atletas:", len(atletas))
+print("chaves sem repetição:", atletas["chave"].is_unique)
+print("situações:", sorted(atletas["situacao"].unique()))
+```
+
+Uma função assim vale mais do que a tabela limpa. Quando o olheiro voltar da próxima viagem com outra planilha, a limpeza já está escrita, e as suas decisões, registradas no código.
+
+## A decisão
+
+Quem o clube vai chamar são os atletas livres:
+
+```{.python .resultado}
+livres = atletas[atletas["situacao"] == "livre"]
+print("livres:", len(livres))
+print("sem contato:", livres["contato"].isna().sum())
+```
+
+São 33 atletas, que cabem em três manhãs de 12. O quadro mostra o que cada conta apressada teria decidido:
+
+::: {.larguras valores="50,24,26"}
+| Conta | Resultado | Manhãs |
+|---|---|---|
+| todas as linhas da planilha | 98 | 9 |
+| filtro `== "livre"` na planilha original | 22 | 2 |
+| texto padronizado, sem tirar repetições | 44 | 4 |
+| um atleta por chave, visita mais recente | 33 | 3 |
+:::
+
+Os erros vão para os dois lados. As repetições inflam a conta, e o texto sem padrão a reduz. Um pode até esconder o outro, e um número que parece razoável não prova que a limpeza está certa.
+
+## O relatório ao técnico
+
+> Sugiro reservar três manhãs para a avaliação, e não nove. A planilha do olheiro tem 98 linhas, mas são 68 atletas, porque vários foram anotados mais de uma vez. Desses, 33 estão livres para vir. Onze ainda não têm telefone, e o olheiro precisa conseguir o contato antes de marcarmos as datas. Usei sempre a visita mais recente: quatro atletas que estavam livres na primeira viagem já assinaram com outro clube.
+
+O relatório não descreve a limpeza passo a passo. Ele diz o que ela mudou na decisão e o que ainda depende de alguém.
+
+## A limpeza em detalhe
+
+::: {.larguras valores="54,46"}
+| Forma | O que faz |
+|---|---|
+| `df[df.duplicated(keep=False)]` | mostra todas as linhas que têm cópia idêntica |
+| `df.drop_duplicates()` | remove as cópias idênticas |
+| `df.drop_duplicates(subset="a", keep="last")` | uma linha por valor de `a`, a última |
+| `df["a"].is_unique` | `True` se nenhum valor se repete |
+| `df.isna().sum()`, `df.isna().mean()` | quantidade e fração de ausentes por coluna |
+| `df.dropna(subset=["a"])` | remove as linhas com `a` vazio |
+| `df["a"].fillna("x")` | preenche com um valor |
+| `df["a"].fillna(df["b"])` | preenche com o valor de `b` na mesma linha |
+| `df["a"].value_counts()` | conta cada forma de escrever |
+| `s.str.strip()`, `s.str.lower()` | tira espaços das pontas; minúsculas |
+| `s.str.split().str.join(" ")` | tira espaços das pontas e repetidos |
+| `s.str.contains("x", case=False)` | procura um trecho, sem diferenciar maiúsculas |
+| `s.replace({"a": "b"})` | troca os valores do dicionário e mantém o resto |
+| `s.isin(lista)` | `True` para os valores que estão na lista |
+:::
+
+Use o `drop_duplicates()` sem argumentos só para linhas coladas. Para "um por atleta", escolha o identificador, confira se ele tem vazios e ordene antes de usar o `keep`. Preencha um ausente quando o significado dele é conhecido, e deixe-o vazio quando a informação que falta também importa.
+
+Quem quiser se aprofundar encontra esses assuntos, com outros exemplos, no volume *Limpeza de Dados com pandas*, desta série.
+
+::: ia
+Peça a uma IA generativa o código para "limpar os dados de `observados.csv`", mostrando as primeiras linhas, sem explicar as regras do olheiro. Depois procure três coisas na resposta. Que coluna ela usa no `subset`, e o que acontece com os atletas sem registro? O que ela põe no lugar das notas vazias? Que visita ela mantém? Nenhuma dessas respostas está nos dados, e a IA precisa supor. Em seguida, passe as regras e compare as duas versões rodando-as no Colab: quantos atletas livres cada uma encontra?
+:::
+
+## Exercícios
+
+Os exercícios usam o arquivo `material.csv`, com o estoque de material de treino do clube. Os Exercícios 2.5 e 2.6 usam também o arquivo `material-2.csv`, do mês seguinte.
+
+::: regra
+Cada `codigo` é uma caixa de material. Algumas caixas foram contadas de novo: vale a `contagem` de número mais alto. Os itens oficiais são `colete`, `bola`, `cone` e `caneleira`. Bolas e cones não têm tamanho. Uma quantidade vazia significa que a caixa não foi contada.
+:::
+
+::: {.exercicio nivel="1"}
+Mostre todas as linhas de `material.csv` que têm uma cópia idêntica, em ordem de código. Quantas linhas sobram na tabela depois de remover as cópias?
+:::
+
+::: {.exercicio nivel="1"}
+De quantas formas diferentes os itens foram escritos? E depois de tirar os espaços das pontas e passar tudo para minúsculas?
+:::
+
+::: {.exercicio nivel="2"}
+Padronize a coluna `item` para os quatro nomes oficiais. Depois, conte quantas linhas de cada item têm o tamanho vazio. Em quais itens o vazio é esperado, e em quais é um esquecimento?
+:::
+
+::: {.exercicio nivel="2"}
+Uma pessoa sugere preencher as quantidades vazias com zero, e outra, remover essas linhas. Que efeito cada sugestão teria no relatório de estoque? O que você faria?
+:::
+
+::: {.exercicio nivel="3"}
+Escreva uma função `limpar_material(df)` que devolva uma linha por caixa, com o item padronizado e a contagem mais recente. Aplique a função, sem mudar nada nela, a `material.csv` e a `material-2.csv`, e mostre o total de unidades de cada item nos dois meses.
+:::
+
+::: {.exercicio nivel="3"}
+Escreva uma função `fora_da_lista(coluna, oficiais)` que devolva os valores de uma coluna que não estão na lista oficial, sem repetição. Use-a no resultado do exercício anterior, nos dois meses. O que apareceu no segundo mês, e o que você faria com cada caso?
+:::
+
+::: {.missao missoes="Missão 2"}
+Na Liga da turma, abra a missão "A planilha do olheiro (Limpeza I)" na aba **Missões**. A planilha é outra, com outras colunas, e foi sorteada só para você. Comece por `liga.tabelas()`, que explica o que cada coluna significa, e descubra qual delas identifica o jogador sem dúvida.
+
+Leia cada enunciado com atenção a uma expressão: "do jeito que a tabela veio" pede a conta antes da limpeza, e "limpe a tabela" pede a conta depois. Se a resposta não bater, o retorno costuma dizer qual foi o deslize mais provável.
+:::
+
+<!-- CAPTURA PENDENTE: tire as marcas de comentário quando o arquivo estiver em figuras/capturas/.
+
+Cada tarefa mostra a situação do último envio, e um erro não tira XP.
+
+![A missão 2, com uma tarefa concluída e outra em andamento.](../figuras/capturas/cap2-missoes.png){width=100%}
+-->
+
+## Resumo
+
+- Antes de contar linhas, descubra o que cada linha representa.
+- `drop_duplicates()` remove cópias idênticas. Com `subset`, ele mantém uma linha por identificador; o `keep` escolhe qual, e só faz sentido depois de ordenar.
+- Um identificador não pode ter vazios: para o pandas, todos os vazios são iguais.
+- Um ausente pode ser removido, preenchido ou mantido. Quem decide é o significado do vazio, e zero quase nunca é a tradução certa.
+- A padronização de uma categoria tem uma etapa mecânica (espaços e maiúsculas) e uma de decisão (o dicionário). Confira o resultado com a lista oficial.
+- Diferenças de escrita escondem cópias: compare uma chave padronizada e preserve o texto original.
+- A ordem importa: ausentes, texto, chave e, por último, repetições.
+
+O que mudou: a notícia falava em 98 jogadores, e o campo quase foi reservado por nove manhãs. São 68 atletas, 33 deles livres, e três manhãs bastam. No próximo capítulo, os empresários mandam as propostas, e os números chegam como texto, em meses, em anos, em quilômetros e em metros.

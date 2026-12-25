@@ -25,6 +25,7 @@ book:
   chapters:
     - index.qmd
     - capitulos/01-abertura-o-mercado.qmd
+    - capitulos/02-a-planilha-do-olheiro.qmd
   appendices:
     - capitulos/c-gabarito.qmd
 

@@ -105,12 +105,87 @@ def academia(arquivo, semente, grupos):
     salvar(arquivo, ["nome", "categoria", "treinos", "faltas", "jogos"], linhas)
 
 
+# ------------------------------------------------------------ Capítulo 2
+FORMAS = {
+    "livre": ["livre", "Livre", "LIVRE", " livre", "sem clube"],
+    "emprestado": ["emprestado", "Emprestado", "emprest.", "EMPRESTADO "],
+    "com contrato": ["com contrato", "Com contrato", "contrato", "COM CONTRATO"],
+    "sub-17": ["sub-17", "Sub-17", "sub 17", "SUB-17 "],
+    "sub-20": ["sub-20", "Sub-20", "sub 20", "SUB-20"],
+    "adulto": ["adulto", "Adulto", "ADULTO", " adulto"],
+}
+CIDADES = ["Lagoa Funda", "Morro Azul", "Serra Baixa", "Porto Novo"]
+
+
+def observados():
+    """A planilha do olheiro: uma linha por observação, digitada por várias pessoas."""
+    rnd = random.Random(20262)
+    lista = nomes(rnd, 67)
+    lista.insert(40, lista[9])  # dois atletas diferentes com o mesmo nome
+    registros = rnd.sample(range(1000, 2000), 68)
+    linhas, copias = [], []
+
+    def suja(valor):
+        return rnd.choice(FORMAS[valor]) if rnd.random() < 0.6 else valor
+
+    for i, nome in enumerate(lista):
+        registro = f"F-{registros[i]}" if i % 6 != 5 else ""
+        categoria = rnd.choices(["sub-17", "sub-20", "adulto"], [3, 4, 3])[0]
+        situacao = rnd.choices(["livre", "emprestado", "com contrato"], [6, 2, 3])[0]
+        cidade = rnd.choice(CIDADES)
+        contato = f"9{rnd.randint(1000, 9999)}-{rnd.randint(1000, 9999)}" if rnd.random() > 0.13 else ""
+        for visita in range(1, 2 + (rnd.random() < 0.28)):
+            if visita == 2 and situacao == "livre" and rnd.random() < 0.5:
+                situacao = "com contrato"
+            nota = "" if rnd.random() < 0.15 else round(min(10, max(2, rnd.gauss(6.3, 1.4))) * 2) / 2
+            local = "" if registro and rnd.random() < 0.07 else cidade
+            linhas.append([registro, nome, suja(categoria), local, suja(situacao), nota, contato, visita])
+    for linha in rnd.sample(linhas, 7):  # copiadas e coladas
+        copias.append(list(linha))
+    for linha in rnd.sample([x for x in linhas if not x[0]], 4) + rnd.sample([x for x in linhas if x[0]], 3):
+        outra = list(linha)  # a mesma observação, digitada de novo com outro texto
+        outra[1] = rnd.choice([linha[1].upper(), linha[1] + " ", linha[1].replace(" ", "  ")])
+        copias.append(outra)
+    # linhas começadas e abandonadas: sem registro e sem nome
+    vazias = [["", "", "adulto", "", "", "", "", 1], ["", "", "", "Morro Azul", "", "", "", 1]]
+    todas = linhas + copias + vazias
+    rnd.shuffle(todas)
+    salvar("observados.csv", ["registro", "nome", "categoria", "cidade", "situacao", "nota", "contato", "visita"], todas)
+
+
+ITENS = {
+    "colete": ["colete", "Colete", "COLETE", "coletes"],
+    "bola": ["bola", "Bola", " bola", "bolas"],
+    "cone": ["cone", "Cone ", "cones", "CONE"],
+    "caneleira": ["caneleira", "Caneleira", "caneleira ", "CANELEIRA"],
+}
+
+
+def estoque(arquivo, semente, n, extra=()):
+    """Exercícios: o estoque de material de treino, contado por várias pessoas."""
+    rnd = random.Random(semente)
+    linhas = []
+    for k in range(n):
+        item = rnd.choice(list(ITENS))
+        tamanho = rnd.choice(["P", "M", "G"]) if item in ("colete", "caneleira") else ""
+        if tamanho and rnd.random() < 0.1:
+            tamanho = ""
+        local = rnd.choice(["vestiário", "campo 1", "campo 2"])
+        for contagem in range(1, 2 + (rnd.random() < 0.3)):
+            quantidade = "" if rnd.random() < 0.1 else rnd.randint(2, 30)
+            linhas.append([f"M{semente}{k + 1:02d}", rnd.choice(ITENS[item]), tamanho, local, quantidade, contagem])
+    linhas += [list(x) for x in extra]
+    linhas += [list(x) for x in rnd.sample(linhas, 4)]
+    rnd.shuffle(linhas)
+    salvar(arquivo, ["codigo", "item", "tamanho", "local", "quantidade", "contagem"], linhas)
+
+
 def conferir():
     problemas = []
     for arquivo in sorted(PASTA.glob("*.csv")):
         with open(arquivo, encoding="utf-8") as f:
             for linha in csv.DictReader(f):
-                if len(linha.get("nome") or "") > MAX_NOME:
+                if len((linha.get("nome") or "").strip()) > MAX_NOME + 1:
                     problemas.append(f"{arquivo.name}: {linha['nome']}")
     print("conferência:", "ok" if not problemas else problemas)
 
@@ -120,4 +195,7 @@ if __name__ == "__main__":
     vitrine()
     academia("academia.csv", 11, [("sub-15", 26, 4), ("sub-17", 18, 5), ("sub-20", 8, 8)])
     academia("academia-2.csv", 12, [("sub-15", 20, 5), ("sub-17", 21, 4), ("sub-20", 9, 5), ("sub-23", 1, 13)])
+    observados()
+    estoque("material.csv", 3, 28)
+    estoque("material-2.csv", 4, 24, [("M490", "canelera", "M", "campo 1", 12, 1), ("M491", "apito", "", "campo 2", 6, 1)])
     conferir()

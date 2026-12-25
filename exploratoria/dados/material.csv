@@ -1,0 +1,43 @@
+codigo,item,tamanho,local,quantidade,contagem
+M321,bola,,campo 1,14,2
+M316,CONE,,vestiário,16,1
+M305,CONE,,campo 1,14,1
+M312,Colete,M,campo 1,15,1
+M320,caneleira ,P,campo 2,21,2
+M310,bola,,campo 2,30,1
+M324, bola,,campo 1,4,1
+M317,Colete,G,campo 2,24,1
+M327,cones,,campo 2,18,2
+M323,bola,,campo 1,24,1
+M323, bola,,campo 1,12,2
+M308,Caneleira,G,campo 2,20,1
+M312,Colete,M,campo 1,15,1
+M315,bola,,campo 1,24,1
+M311,bola,,campo 2,11,1
+M314,cone,,campo 2,,1
+M301,bolas,,campo 2,21,1
+M319,coletes,M,campo 2,12,1
+M328,Caneleira,M,campo 1,15,1
+M312,coletes,M,campo 1,,2
+M306,caneleira,G,campo 1,13,1
+M314,cone,,campo 2,,2
+M318,cones,,campo 2,20,1
+M319,COLETE,M,campo 2,13,2
+M302,coletes,,campo 1,24,1
+M307,COLETE,P,campo 1,22,1
+M320,CANELEIRA,P,campo 2,22,1
+M303,CANELEIRA,G,vestiário,18,1
+M309,cones,,campo 2,,1
+M323,bola,,campo 1,24,1
+M324, bola,,campo 1,4,1
+M304,colete,G,vestiário,11,1
+M301,bolas,,campo 2,21,1
+M317,COLETE,G,campo 2,15,2
+M326, bola,,campo 1,7,1
+M315, bola,,campo 1,12,2
+M325,bola,,campo 2,5,1
+M322,COLETE,G,vestiário,27,1
+M302,coletes,,campo 1,19,2
+M313,caneleira ,,campo 2,20,1
+M327,Cone ,,campo 2,20,1
+M321, bola,,campo 1,29,1

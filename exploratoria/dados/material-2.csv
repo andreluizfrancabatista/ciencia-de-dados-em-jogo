@@ -1,0 +1,41 @@
+codigo,item,tamanho,local,quantidade,contagem
+M402,Cone ,,vestiário,10,2
+M418,caneleira ,P,vestiário,15,2
+M409,cone,,campo 2,5,1
+M423,CANELEIRA,P,campo 1,3,1
+M421,CONE,,campo 2,12,1
+M413,COLETE,M,campo 1,2,2
+M416, bola,,campo 1,18,1
+M422,bolas,,campo 2,12,1
+M417,caneleira,G,campo 1,17,1
+M403,COLETE,G,campo 1,22,1
+M406,cone,,campo 1,10,1
+M420,caneleira ,,vestiário,7,1
+M415,Caneleira,P,vestiário,23,1
+M407,COLETE,P,campo 1,24,1
+M408,bolas,,campo 2,13,2
+M419,bola,,campo 1,20,1
+M402,Cone ,,vestiário,10,1
+M491,apito,,campo 2,6,1
+M411,cones,,vestiário,,1
+M490,canelera,M,campo 1,12,1
+M411,cones,,vestiário,30,2
+M421,CONE,,campo 2,12,1
+M420,caneleira ,,vestiário,7,1
+M414,Colete,M,campo 1,16,1
+M415,CANELEIRA,P,vestiário,19,2
+M403,COLETE,G,campo 1,,2
+M404,caneleira ,G,vestiário,,1
+M401,bolas,,campo 1,,2
+M413,Colete,M,campo 1,21,1
+M424,Bola,,campo 1,,1
+M419,bola,,campo 1,14,2
+M417,Caneleira,G,campo 1,16,2
+M418,Caneleira,P,vestiário,18,1
+M405,coletes,M,campo 1,15,1
+M412,CONE,,vestiário,6,1
+M418,Caneleira,P,vestiário,18,1
+M408,bolas,,campo 2,8,1
+M417,Caneleira,G,campo 1,16,2
+M401,bola,,campo 1,6,1
+M410,bola,,campo 1,9,1

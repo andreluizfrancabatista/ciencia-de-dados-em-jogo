@@ -82,3 +82,90 @@ comparar(pd.read_csv("elenco.csv"), "setor", "salario")
 
 A média que não merece confiança é a da sub-23, no segundo semestre: 10 faltas, a maior de todas, mas de um único jovem. Ela descreve uma pessoa, e não uma categoria. A coluna `count` ao lado da média é o que permite perceber isso.
 :::
+
+## Capítulo 2
+
+```{.python .oculto}
+def padronizar(coluna, formas):
+    return coluna.str.split().str.join(" ").str.lower().replace(formas)
+```
+
+::: {.resposta exercicio="2.1"}
+```{.python .resultado}
+material = pd.read_csv("material.csv")
+material[material.duplicated(keep=False)].sort_values("codigo")
+```
+
+```{.python .resultado}
+len(material.drop_duplicates())
+```
+
+São quatro pares de linhas iguais, e restam 38 linhas. Ainda não são 38 caixas, porque algumas foram contadas duas vezes.
+:::
+
+::: {.resposta exercicio="2.2"}
+```{.python .resultado}
+print("como veio:", material["item"].nunique())
+minusculas = material["item"].str.strip().str.lower()
+print("padronizado:", minusculas.nunique())
+```
+
+O `nunique` conta os valores diferentes. A etapa mecânica não resolve os plurais, como `coletes` e `cones`: eles dependem de um dicionário.
+:::
+
+::: {.resposta exercicio="2.3"}
+```{.python .resultado}
+formas_item = {"coletes": "colete", "bolas": "bola", "cones": "cone"}
+material["item"] = padronizar(material["item"], formas_item)
+material[material["tamanho"].isna()]["item"].value_counts()
+```
+
+Em bolas e cones, o vazio é esperado: a informação não existe para eles. Num colete ou numa caneleira, é um esquecimento, e alguém precisa olhar a caixa. A mesma coluna tem vazios com dois significados, e uma regra única para todos estaria errada.
+:::
+
+::: {.resposta exercicio="2.4"}
+Com zero, o relatório diria que a caixa está vazia, e o clube poderia comprar material que já tem. Removendo a linha, a caixa sumiria do estoque, e ninguém saberia que falta contá-la. O melhor é manter o vazio: a soma o ignora, e um filtro mostra as caixas que precisam ser contadas.
+
+```{.python .resultado}
+nao_contadas = material[material["quantidade"].isna()].drop_duplicates()
+nao_contadas[["codigo", "item", "local", "contagem"]]
+```
+:::
+
+::: {.resposta exercicio="2.5"}
+```{.python .executar}
+def limpar_material(df):
+    df = df.sort_values("contagem")
+    df = df.drop_duplicates(subset="codigo", keep="last")
+    df["item"] = padronizar(df["item"], formas_item)
+    return df
+```
+
+```{.python .resultado}
+mes1 = limpar_material(pd.read_csv("material.csv"))
+mes2 = limpar_material(pd.read_csv("material-2.csv"))
+print("caixas:", len(mes1), len(mes2))
+mes1.groupby("item")["quantidade"].sum()
+```
+
+```{.python .resultado}
+mes2.groupby("item")["quantidade"].sum()
+```
+
+A ordem pela contagem vem antes do `drop_duplicates`, para que "a última" seja a mais recente. Aqui o código identifica a caixa e não tem vazios, e por isso não é preciso montar uma chave. Se a contagem mais recente de uma caixa estiver vazia, a função a mantém vazia, como manda a regra.
+:::
+
+::: {.resposta exercicio="2.6"}
+```{.python .executar}
+def fora_da_lista(coluna, oficiais):
+    return coluna[~coluna.isin(oficiais)].unique().tolist()
+```
+
+```{.python .resultado}
+itens = ["colete", "bola", "cone", "caneleira"]
+print("mês 1:", fora_da_lista(mes1["item"], itens))
+print("mês 2:", fora_da_lista(mes2["item"], itens))
+```
+
+No segundo mês apareceram dois valores, e eles são casos diferentes. `canelera` é um erro de digitação de `caneleira`, e entra no dicionário. `apito` é um item que a lista oficial não prevê: quem cuida do estoque precisa dizer se ele passa a fazer parte dela. O código encontra as sobras; decidir o que elas são cabe a quem conhece o clube.
+:::

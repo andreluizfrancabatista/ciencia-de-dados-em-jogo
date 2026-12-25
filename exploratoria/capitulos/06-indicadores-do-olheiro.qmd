@@ -1,0 +1,375 @@
+# Indicadores do olheiro: criação de atributos {#sec-cap6}
+
+::: abertura
+**Alice:** Achei o seu goleiro! Defendeu 100% dos chutes que recebeu. Contrate antes que alguém veja.
+
+**Você:** Quantos chutes ele recebeu?
+
+**Alice:** Cinco. E defendeu os cinco!
+
+**Você:** Eu também já acertei cinco faltas seguidas no quintal. Ninguém me ligou.
+:::
+
+O seu goleiro titular vai se aposentar, e o clube precisa de outro. O olheiro mandou a lista dos que estão no mercado e as partidas que cada um disputou na última temporada. Nenhuma coluna diz quem é o melhor. Há minutos, chutes e defesas, e é você quem vai transformar isso em medidas que permitam comparar um goleiro com outro.
+
+A decisão deste capítulo é que goleiro contratar. Criar uma coluna nova a partir das que existem chama-se **criação de atributos**. A conta costuma ser uma soma ou uma divisão. O trabalho está em escolher o que dividir pelo quê, porque cada indicador responde a uma pergunta, e nem sempre é a que você fez.
+
+Ao fim deste capítulo, você vai saber:
+
+- resumir muitas linhas em uma por jogador, com `groupby` e `agg`;
+- criar taxas por 90 minutos e porcentagens;
+- prever o que o pandas faz numa divisão por zero;
+- usar um mínimo de minutos e testar se a escolha dele muda a resposta;
+- calcular quanto custa cada resultado;
+- pegar o primeiro ou o último valor de um grupo e preencher vazios dentro dele.
+
+## O total engana
+
+São dois arquivos. O `goleiros.csv` tem uma linha por goleiro, e o `partidas.csv`, uma linha por partida de cada um:
+
+```{.python .resultado}
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+
+goleiros = pd.read_csv("goleiros.csv")
+partidas = pd.read_csv("partidas.csv")
+goleiros.head(3)
+```
+
+```{.python .resultado}
+partidas.head(4)
+```
+
+::: regra
+A `pedida` é o preço que o clube atual quer pelo goleiro, em reais. Em `partidas.csv`, os `chutes` são só os que foram na direção do gol, e cada um deles termina em defesa ou em gol sofrido. O `clube` foi anotado na primeira partida do goleiro e depois apenas quando ele mudou de time.
+:::
+
+A primeira ideia é somar as defesas e ficar com quem tem mais:
+
+```{.python .resultado}
+total = partidas.groupby("codigo")["defesas"].sum()
+total.sort_values(ascending=False).head(4)
+```
+
+O goleiro 701 lidera com folga: 175 defesas. Mas um total cresce com o número de partidas, e cresce também com o número de chutes. Um goleiro que joga sempre, atrás de uma defesa ruim, acumula defesas mesmo sem ser bom. Para saber se é o caso, o total de defesas precisa da companhia de outros números.
+
+## Uma linha por jogador: `groupby` e `agg`
+
+O método `agg` calcula vários resumos de uma vez. Cada resumo recebe um nome, a coluna de onde ele sai e a conta a fazer:
+
+```{.python .resultado}
+resumo = partidas.groupby("codigo", as_index=False).agg(
+    jogos=("rodada", "count"),
+    minutos=("minutos", "sum"),
+    chutes=("chutes", "sum"),
+    defesas=("defesas", "sum"),
+)
+resumo.head(4)
+```
+
+O nome à esquerda do sinal de igual é o da coluna nova. O `as_index=False` mantém o `codigo` como coluna comum, pronta para o `merge` do Capítulo 3. Agora que os dois lados têm uma linha por goleiro, a junção é de um para um:
+
+```{.python .resultado}
+base = goleiros.merge(resumo, on="codigo", validate="one_to_one")
+print(len(goleiros), "goleiros;", len(base), "na tabela final")
+```
+
+::: dica
+Resuma primeiro e divida depois. Todos os indicadores deste capítulo saem desta tabela, com uma linha por goleiro e os totais da temporada.
+:::
+
+::: {.pare-e-pense momento="antes"}
+Olhe as colunas `minutos`, `chutes` e `defesas`. Que divisões entre elas fariam sentido? Para cada uma, complete a frase: "este número é alto quando o goleiro...". Se a frase terminar em algo que não depende do goleiro, desconfie do indicador.
+:::
+
+## Taxas por 90 minutos
+
+Para comparar quem jogou 34 partidas com quem jogou 14, divide-se o total pelos minutos em campo. Multiplicar por 90 devolve um número fácil de imaginar: quanto o jogador faz numa partida completa.
+
+```{.python .resultado}
+base["chutes_90"] = base["chutes"] / base["minutos"] * 90
+base["defesas_90"] = base["defesas"] / base["minutos"] * 90
+colunas = ["nome", "minutos", "chutes_90", "defesas_90"]
+base.nlargest(4, "defesas_90")[colunas].round(2)
+```
+
+A taxa por 90 minutos resolve o problema do tempo em campo. Resta o outro. Os quatro da lista também recebem muitos chutes, e isso não é coincidência:
+
+```{.python .resultado}
+base.plot.scatter(x="chutes_90", y="defesas_90", s=18,
+                  xlabel="chutes no gol por 90 minutos",
+                  ylabel="defesas por 90 minutos")
+```
+
+Os pontos quase formam uma reta. As defesas por 90 minutos medem, principalmente, quanto trabalho a defesa do time dá ao goleiro. Para um atacante, dividir pelos minutos costuma bastar, porque criar chances faz parte do trabalho dele. Para um goleiro, a oportunidade não é o minuto, é o chute.
+
+::: dica
+O denominador de um indicador é a **oportunidade**: aquilo que a pessoa precisou ter para produzir o resultado. Minutos para gols e desarmes, passes tentados para passes certos, chutes recebidos para defesas.
+:::
+
+## Razões e divisão por zero
+
+Trocando os minutos pelos chutes, o indicador passa a ser a porcentagem de defesas:
+
+```{.python .resultado}
+base["pct_defesas"] = base["defesas"] / base["chutes"] * 100
+colunas = ["nome", "chutes", "defesas", "pct_defesas"]
+base.sort_values("defesas", ascending=False)[colunas].head(4).round(1)
+```
+
+Cauã Queiroz, o líder em defesas, defende 68,1% dos chutes. Entre os quatro com mais defesas, há quem chegue a 74,7%. Somando os chutes e as defesas de todos os goleiros do arquivo, a porcentagem é de 71,8%, e o líder está abaixo dela.
+
+::: erro-comum
+Calcular a porcentagem de cada partida e depois tirar a média das partidas. Parece a mesma conta, mas uma partida com um chute passa a pesar tanto quanto uma com dez:
+
+```{.python .resultado}
+um = partidas[partidas["codigo"] == 714]
+por_partida = um["defesas"] / um["chutes"] * 100
+print("média das partidas:", round(por_partida.mean(), 1))
+print("total sobre total: ",
+      round(um["defesas"].sum() / um["chutes"].sum() * 100, 1))
+```
+
+São 5 pontos de diferença para o mesmo goleiro. Some primeiro o que vai em cima e o que vai embaixo, e só então divida.
+:::
+
+Um dos goleiros ficou em campo por duas partidas e não recebeu nenhum chute. Veja o que acontece com ele em duas divisões:
+
+```{.python .resultado}
+base["custo_defesa"] = base["pedida"] / base["defesas"]
+colunas = ["nome", "chutes", "defesas", "pct_defesas", "custo_defesa"]
+base[base["chutes"] == 0][colunas]
+```
+
+Em Python puro, dividir por zero interrompe o programa com um `ZeroDivisionError`. O pandas não reclama. Zero dividido por zero vira `NaN`, o mesmo valor que marca um dado ausente. Qualquer outro número dividido por zero vira `inf`, de infinito. O `NaN` é ignorado pelas contas; o `inf`, não:
+
+```{.python .resultado}
+base["custo_defesa"].mean()
+```
+
+Um único infinito estragou a média de todos. A solução é decidir o que o zero significa. Aqui, quem não fez nenhuma defesa não tem um custo por defesa, e o certo é que o valor fique ausente:
+
+```{.python .resultado}
+defesas = base["defesas"].replace(0, np.nan)
+base["custo_defesa"] = base["pedida"] / defesas
+print("média:", round(base["custo_defesa"].mean()))
+print("sem custo:", base["custo_defesa"].isna().sum())
+```
+
+::: {.pare-e-pense momento="durante"}
+Antes de cada divisão, pergunte: o denominador pode ser zero? O que isso quer dizer no mundo real? "Não teve oportunidade" é diferente de "teve e não conseguiu", e trocar o `NaN` por zero faria de um goleiro sem trabalho o pior de todos.
+:::
+
+## O mínimo de minutos
+
+Com a porcentagem de defesas pronta, falta ordenar:
+
+```{.python .resultado}
+colunas = ["nome", "minutos", "chutes", "defesas", "pct_defesas"]
+base.nlargest(5, "pct_defesas")[colunas].round(1)
+```
+
+Lá está Luan Campos, o goleiro da Alice, empatado em 100% com outro que jogou três partidas. Eles não são necessariamente ruins. O problema é que cinco ou dez chutes não permitem saber. O gráfico mostra como a porcentagem se comporta conforme os minutos aumentam:
+
+```{.python .resultado}
+ax = base.plot.scatter(x="minutos", y="pct_defesas", s=18,
+                       xlabel="minutos em campo",
+                       ylabel="defesas (%)")
+ax.axvline(900, color="#C2680A", linestyle="--")
+```
+
+À esquerda, há de tudo. À direita da linha tracejada, a maioria fica entre 65% e 80%. Quem joga pouco tem uma taxa instável, e por isso os extremos de uma lista de taxas costumam ser ocupados por quem quase não jogou. A saída é exigir um **mínimo de minutos** antes de comparar. A linha está em 900, o equivalente a dez partidas completas:
+
+```{.python .resultado}
+minimo = 900
+regulares = base[base["minutos"] >= minimo]
+print(len(regulares), "de", len(base), "goleiros")
+regulares.nlargest(4, "pct_defesas")[colunas].round(1)
+```
+
+Por que 900, e não 500 ou 1.500? Não há um número certo. Baixo demais, o mínimo deixa passar os casos de sorte. Alto demais, elimina bons goleiros que se machucaram ou chegaram no meio da temporada. Já que a escolha é sua, teste se ela decide o resultado:
+
+```{.python .resultado}
+for limite in [0, 270, 450, 900, 1350, 1800]:
+    grupo = base[base["minutos"] >= limite]
+    melhor = grupo.loc[grupo["pct_defesas"].idxmax()]
+    print(f"{limite:>5} min: {len(grupo)} goleiros, "
+          f"{melhor['nome']} ({melhor['pct_defesas']:.1f}%)")
+```
+
+De 450 a 1.800 minutos, o líder é o mesmo. A conclusão não depende do limite exato, e isso vale uma frase no relatório. Se o líder mudasse a cada linha, o honesto seria dizer que não há um líder claro.
+
+::: erro-comum
+Escolher o mínimo depois de ver quem ele deixa de fora. Quem testa vários limites até o seu preferido aparecer em primeiro não está analisando, está procurando uma desculpa. Defina o limite por um motivo do jogo, como dez partidas completas, e use os outros valores só para conferir.
+:::
+
+## Custo por resultado
+
+Dênis Vargas lidera com 81,3%, e o clube dele pede R$ 690 mil. O preço faz parte da decisão. A coluna `custo_defesa` já diz quanto se paga por cada defesa da última temporada:
+
+```{.python .resultado}
+colunas = ["nome", "pedida", "defesas", "pct_defesas", "custo_defesa"]
+regulares.nsmallest(3, "custo_defesa")[colunas].round(1)
+```
+
+O mais barato é Nando Duarte: menos de R$ 900 por defesa. Ele também deixa passar 35 de cada 100 chutes, uma das piores marcas da lista. O custo por defesa herdou o defeito do total de defesas: premia quem recebe muitos chutes. Um indicador de custo não mede qualidade, e escolher pelo menor valor é escolher o barato, e não o bom negócio.
+
+A ordem certa é exigir a qualidade primeiro e comparar o custo depois. O clube quer um goleiro que defenda pelo menos 75% dos chutes:
+
+```{.python .resultado}
+bons = regulares[regulares["pct_defesas"] >= 75]
+bons.sort_values("custo_defesa")[colunas].round(1)
+```
+
+Jairo Ramos aparece em primeiro, com o menor custo e a segunda melhor porcentagem. Ele defende 80,4% dos chutes, um ponto a menos do que o líder, e custa R$ 430 mil a menos. Um ponto percentual é um gol a cada cem chutes no alvo.
+
+## Primeiro, último e preencher por grupo
+
+Falta saber com que clube negociar. A coluna `clube` só foi preenchida na primeira partida e nas mudanças, e a maioria das células está vazia. Este é o goleiro 728, que mudou de time no meio da temporada:
+
+```{.python .resultado}
+um = partidas[partidas["codigo"] == 728]
+um[["rodada", "clube"]].dropna()
+```
+
+O clube atual é o último que foi anotado. Além de somar e contar, o `agg` aceita `"first"` e `"last"`, o primeiro e o último valor **preenchido** de cada grupo:
+
+```{.python .resultado}
+partidas = partidas.sort_values(["codigo", "rodada"])
+clubes = partidas.groupby("codigo", as_index=False).agg(
+    comecou=("clube", "first"), atual=("clube", "last"))
+clubes[clubes["codigo"].isin([702, 703, 728])]
+```
+
+Jairo Ramos, o 703, passou a temporada inteira no Real Ladeira. A ordenação antes do `groupby` não é enfeite: o primeiro e o último dependem da ordem das linhas.
+
+O mesmo recurso junta registros repetidos sem perder nada. No arquivo de contatos abaixo, um goleiro preencheu o formulário duas vezes. Interessa a data do primeiro contato e o telefone mais recente:
+
+```{.python .resultado}
+contatos = pd.DataFrame({
+    "codigo": [703, 714, 703],
+    "dia": ["2026-11-03", "2026-11-05", "2026-11-20"],
+    "telefone": ["9000-0001", "9000-0002", "9000-0003"],
+    "agente": ["Lia", "Rui", None]})
+contatos.sort_values("dia").groupby("codigo", as_index=False).agg(
+    primeiro_contato=("dia", "first"),
+    telefone=("telefone", "last"), agente=("agente", "last"))
+```
+
+O agente ficou como "Lia", embora a segunda ficha estivesse em branco, porque o `last` pula os vazios. Apagar a linha repetida teria perdido o telefone novo ou o nome do agente.
+
+Se você precisa do clube em **cada** partida, e não de um resumo, o caminho é repetir o último valor anotado, com `ffill`. Só que ele precisa parar na fronteira entre um goleiro e outro:
+
+```{.python .resultado}
+rodadas = partidas.sort_values(["rodada", "codigo"])
+errado = rodadas["clube"].ffill()
+certo = rodadas.groupby("codigo")["clube"].ffill()
+print("vazios:", errado.isna().sum(), "e", certo.isna().sum())
+print("partidas com o clube errado:", (errado != certo).sum())
+```
+
+Os dois jeitos eliminam todos os vazios, e nenhum dá erro. Com a tabela em ordem de rodada, a linha de cima é de outro goleiro, e o `ffill` sem o grupo copia o clube dele: 508 das 628 partidas ficam com o time errado. Com o `groupby`, cada goleiro só recebe o que foi anotado para ele, seja qual for a ordem entre os goleiros.
+
+## A decisão
+
+Cada critério deste capítulo aponta um goleiro diferente:
+
+::: {.larguras valores="36,20,44"}
+| Critério | Primeiro lugar | O que o critério premia |
+|---|---|---|
+| total de defesas | Cauã Queiroz | jogar muito, num time que sofre muitos chutes |
+| porcentagem, sem mínimo | Ramon Xavier e Luan Campos | ter jogado pouco e dado sorte |
+| porcentagem, com 900 minutos | Dênis Vargas | defender bem, a qualquer preço |
+| custo por defesa | Nando Duarte | ser barato e receber muitos chutes |
+| 900 minutos, 75% e menor custo | Jairo Ramos | defender bem e caber no caixa |
+:::
+
+Nenhuma das contas está errada. Elas respondem a perguntas diferentes, e só a última é a pergunta do clube. A recomendação é Jairo Ramos.
+
+## O relatório ao técnico
+
+> Recomendo contratar Jairo Ramos, do Real Ladeira, por R$ 260 mil. Na última temporada, ele defendeu 80% dos chutes que foram no gol, em 27 partidas. O único com marca melhor entre os que jogaram com regularidade é Dênis Vargas, com 81%, e ele custa R$ 690 mil. Comparei só goleiros com pelo menos dez partidas completas, porque os de 100% receberam no máximo dez chutes. Os dados não dizem se os chutes eram fáceis ou difíceis. Vale assistir a três ou quatro jogos dele antes de assinar.
+
+O relatório diz qual foi o mínimo e por quê. Sem essa frase, alguém abriria a planilha, veria um goleiro com 100% e perguntaria por que ele ficou de fora.
+
+## O `groupby` em detalhe
+
+::: {.larguras valores="58,42"}
+| Forma | O que faz |
+|---|---|
+| `df.groupby("g", as_index=False)` | mantém o grupo como coluna |
+| `.agg(nome=("coluna", "sum"))` | um resumo com nome escolhido por você |
+| `"sum"`, `"mean"`, `"median"`, `"min"`, `"max"` | as contas mais usadas |
+| `"count"` | conta os valores preenchidos |
+| `"size"` | conta as linhas, com ou sem valor |
+| `"nunique"` | conta os valores diferentes |
+| `"first"`, `"last"` | o primeiro e o último valor preenchido |
+| `df.groupby("g")["a"].ffill()` | repete o valor anterior, dentro do grupo |
+| `df.groupby(["g", "h"])` | um grupo para cada combinação |
+| `df.nlargest(n, "a")`, `df.nsmallest(n, "a")` | as `n` linhas com os maiores ou os menores valores |
+:::
+
+O `agg` devolve uma linha por grupo. O `ffill` devolve uma linha para cada linha original, e por isso o resultado pode virar uma coluna nova da mesma tabela.
+
+::: ia
+Peça a uma IA generativa: "tenho uma tabela com as partidas de cada goleiro, com minutos, chutes e defesas; encontre o melhor". Leia o código antes de executar. Ela somou antes de dividir ou tirou a média das porcentagens? Exigiu um mínimo de minutos? Avisou que escolheu um limite ou o deixou escondido no meio do código? Se faltou algum desses cuidados, peça a correção e confira se o nome escolhido mudou.
+:::
+
+## Exercícios
+
+Os exercícios usam o arquivo `loja.csv`, com as vendas da loja do clube. Os Exercícios 6.5 e 6.6 usam também o arquivo `loja-2.csv`, do ano seguinte.
+
+::: regra
+Cada linha é um produto num mês, em ordem de mês. `dias` é o número de dias em que o produto esteve disponível; `unidades`, as vendidas; e `devolvidas`, quantas delas voltaram com defeito. O `fornecedor` foi anotado no primeiro mês do produto e quando mudou.
+:::
+
+::: {.exercicio nivel="1"}
+Monte uma tabela com uma linha por produto e as colunas `meses`, `dias`, `unidades` e `devolvidas`, com os totais do ano. Que produto vendeu mais unidades?
+:::
+
+::: {.exercicio nivel="1"}
+Crie a coluna `por_30_dias`, com as unidades vendidas a cada 30 dias em que o produto esteve disponível. Que produto ganha mais posições em relação à ordem do total? Por quê?
+:::
+
+::: {.exercicio nivel="2"}
+Calcule a porcentagem de devolução das camisas de dois jeitos: a média das porcentagens mensais e o total devolvido sobre o total vendido. Qual dos dois você mostraria à diretoria? Explique a diferença.
+:::
+
+::: {.exercicio nivel="2"}
+Preencha o fornecedor de todos os meses e calcule a porcentagem de devolução de cada fornecedor. O que aconteceria com o seu preenchimento se a tabela estivesse em ordem de mês, com os produtos misturados?
+:::
+
+::: {.exercicio nivel="3"}
+Escreva uma função `indicadores(df, minimo)` que devolva uma linha por produto, com as unidades, as vendas por 30 dias e a porcentagem de devolução, só para os produtos com pelo menos `minimo` unidades vendidas, da maior devolução para a menor. Aplique-a aos dois anos, com `minimo` igual a 0 e a 100. O que o mínimo muda em cada ano?
+:::
+
+::: {.exercicio nivel="3"}
+A loja quer ficar com um fornecedor só. Escreva uma função `comparar(df)` que devolva a porcentagem de devolução por produto e fornecedor, com o número de unidades, e use-a nos dois anos. Por que comparar dentro de cada produto, e não só no total? Escreva a recomendação em até três frases.
+:::
+
+::: {.missao missoes="Missão 6"}
+Na Liga da turma, abra a missão "Indicadores do olheiro" na aba **Missões**. As tarefas trazem uma tabela com três temporadas por jogador: resuma antes de juntar com o cadastro. Repare no que cada enunciado exige antes da divisão, porque o mínimo pode ser de minutos, de gols ou não existir.
+
+No relatório, recomende um jogador com um indicador seu. Diga qual foi o denominador, qual foi o mínimo e o que o indicador não mostra.
+
+Na aba **Mercado**, a ficha de cada jogador traz os números por temporada. Na base que você baixa no notebook de scouting, as três temporadas, os passes e os desarmes só aparecem quando o departamento de scouting chega ao nível 2, na aba **Gestão**.
+:::
+
+<!-- CAPTURAS PENDENTES: tire as marcas de comentário quando os arquivos estiverem em figuras/capturas/.
+
+![A ficha de um jogador, com três temporadas.](../figuras/capturas/cap6-mercado.png){width=100%}
+
+![Os departamentos, com o scouting no nível 2.](../figuras/capturas/cap6-gestao.png){width=100%}
+-->
+
+## Resumo
+
+- Resuma primeiro, com `groupby` e `agg`, e divida depois. A média das taxas não é a taxa do total.
+- O denominador é a oportunidade: minutos, chutes, passes tentados. Trocar o denominador muda a pergunta.
+- No pandas, zero sobre zero vira `NaN`, e outro número sobre zero vira `inf`. Nenhum dos dois dá erro.
+- Taxas de quem jogou pouco são instáveis. Use um mínimo e teste se outro limite mudaria a resposta.
+- Custo por resultado não mede qualidade: exija a qualidade antes e compare o custo depois.
+- `first` e `last` pegam o primeiro e o último valor preenchido, e o `ffill` por grupo não mistura um jogador com outro. Os três dependem da ordem das linhas.
+
+O que mudou: a planilha não dizia quem era o melhor goleiro, e a lista mais fácil de fazer apontava alguém com cinco chutes. Agora o clube tem um nome, um preço e um critério que resiste a perguntas. No próximo capítulo, os valores que fogem do padrão viram o assunto: um número fora da curva pode ser erro de digitação, sorte ou o craque que ninguém viu.

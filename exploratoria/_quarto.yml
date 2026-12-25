@@ -29,6 +29,7 @@ book:
     - capitulos/03-numeros-que-vieram-como-texto.qmd
     - capitulos/04-graficos-do-mercado.qmd
     - capitulos/05-o-que-acompanha-a-reputacao.qmd
+    - capitulos/06-indicadores-do-olheiro.qmd
   appendices:
     - capitulos/c-gabarito.qmd
 

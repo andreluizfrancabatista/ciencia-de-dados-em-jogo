@@ -1,0 +1,41 @@
+produto,mes,dias,unidades,devolvidas,fornecedor
+camisa,1,30,86,1,Têxtil Norte
+camisa,2,30,76,1,
+camisa,3,12,36,1,
+camisa,4,30,67,5,
+camisa,5,8,28,2,
+camisa,6,30,93,3,
+camisa,7,22,77,7,Malharia Sol
+camisa,8,30,94,10,
+camisa,9,22,70,11,
+camisa,10,30,69,8,
+camisa,11,30,113,20,
+camisa,12,30,89,8,
+boné,1,22,33,1,Malharia Sol
+boné,2,30,34,2,
+boné,3,30,43,2,
+boné,4,8,10,1,
+boné,5,12,10,2,
+boné,6,30,37,1,
+boné,7,30,35,0,Têxtil Norte
+boné,8,12,13,0,
+boné,9,12,8,0,
+boné,10,30,48,1,
+boné,11,22,23,0,
+boné,12,12,17,2,
+caneca,3,30,46,3,Malharia Sol
+caneca,4,8,10,2,
+caneca,5,8,7,0,
+caneca,6,30,42,3,
+caneca,7,30,45,7,
+caneca,8,22,31,0,Têxtil Norte
+caneca,9,30,31,2,
+caneca,10,8,10,0,
+caneca,11,22,27,1,
+caneca,12,30,53,0,
+cachecol,5,30,75,0,Têxtil Norte
+cachecol,6,8,13,0,
+cachecol,7,12,35,0,
+cachecol,8,12,28,2,
+chaveiro,11,30,5,1,Malharia Sol
+chaveiro,12,30,13,1,

@@ -445,3 +445,101 @@ por_grupo(vendas2, "periodo", "temperatura", "lucro")
 
 Na primeira temporada, parte da correlação do total vem da diferença entre os períodos: os jogos da noite são mais frios e deram mais lucro. Dentro de cada período, a temperatura quase não diz nada. Na segunda, o número menos confiável é o da noite, calculado com apenas cinco jogos.
 :::
+
+## Capítulo 6
+
+::: {.resposta exercicio="6.1"}
+```{.python .resultado}
+loja = pd.read_csv("loja.csv")
+por_produto = loja.groupby("produto", as_index=False).agg(
+    meses=("mes", "count"), dias=("dias", "sum"),
+    unidades=("unidades", "sum"), devolvidas=("devolvidas", "sum"))
+por_produto.sort_values("unidades", ascending=False)
+```
+
+A camisa, com 898 unidades.
+:::
+
+::: {.resposta exercicio="6.2"}
+```{.python .resultado}
+taxa = por_produto["unidades"] / por_produto["dias"] * 30
+por_produto["por_30_dias"] = taxa.round(1)
+por_produto.sort_values("por_30_dias", ascending=False)[
+    ["produto", "dias", "unidades", "por_30_dias"]]
+```
+
+O cachecol passa do quarto para o segundo lugar. Ele só esteve à venda por 62 dias, mas nesses dias vendeu num ritmo próximo ao da camisa. Como o cachecol só existe no inverno, a taxa não garante que ele venderia assim o ano inteiro.
+:::
+
+::: {.resposta exercicio="6.3"}
+```{.python .resultado}
+camisa = loja[loja["produto"] == "camisa"]
+mensal = camisa["devolvidas"] / camisa["unidades"] * 100
+geral = camisa["devolvidas"].sum() / camisa["unidades"].sum() * 100
+print("média dos meses: ", round(mensal.mean(), 1))
+print("total sobre total:", round(geral, 1))
+```
+
+O total sobre o total. Ele responde a uma pergunta clara: de cada cem camisas vendidas no ano, quantas voltaram. Na média dos meses, um mês com poucas vendas pesa tanto quanto um mês cheio.
+:::
+
+::: {.resposta exercicio="6.4"}
+```{.python .resultado}
+loja["fornecedor"] = loja.groupby("produto")["fornecedor"].ffill()
+total = loja.groupby("fornecedor")[["unidades", "devolvidas"]].sum()
+total["pct"] = (total["devolvidas"] / total["unidades"] * 100).round(1)
+total
+```
+
+Com o `groupby`, nada mudaria: cada produto só recebe o fornecedor anotado para ele, desde que os meses do produto continuem em ordem. Um `ffill` sem o grupo copiaria o fornecedor de outro produto, sem nenhum aviso.
+:::
+
+::: {.resposta exercicio="6.5"}
+```{.python .executar}
+def indicadores(df, minimo):
+    t = df.groupby("produto", as_index=False)[
+        ["dias", "unidades", "devolvidas"]].sum()
+    t = t[t["unidades"] >= minimo]
+    t["por_30_dias"] = t["unidades"] / t["dias"] * 30
+    t["pct_devolucao"] = t["devolvidas"] / t["unidades"] * 100
+    t = t.sort_values("pct_devolucao", ascending=False)
+    return t.drop(columns=["dias", "devolvidas"]).round(1)
+```
+
+```{.python .resultado}
+loja2 = pd.read_csv("loja-2.csv")
+print(indicadores(loja, 0))
+print("com 100:", indicadores(loja, 100)["produto"].tolist())
+```
+
+```{.python .resultado}
+print(indicadores(loja2, 0))
+print("com 100:", indicadores(loja2, 100)["produto"].tolist())
+```
+
+No primeiro ano, o mínimo tira o chaveiro, que liderava as devoluções com só 18 unidades vendidas. No segundo, tira a bandeira, que não chegou a ficar disponível: as duas divisões dela são zero sobre zero e viram `NaN`. A ordem dos outros produtos não muda.
+:::
+
+::: {.resposta exercicio="6.6"}
+```{.python .executar}
+def comparar(df):
+    df = df.sort_values(["produto", "mes"])
+    df["fornecedor"] = df.groupby("produto")["fornecedor"].ffill()
+    t = df.groupby(["produto", "fornecedor"], as_index=False)[
+        ["unidades", "devolvidas"]].sum()
+    t["pct"] = (t["devolvidas"] / t["unidades"] * 100).round(1)
+    return t.drop(columns="devolvidas")
+```
+
+```{.python .resultado}
+comparar(loja)
+```
+
+```{.python .resultado}
+comparar(loja2)
+```
+
+O total mistura produtos: se um fornecedor cuidasse só do que mais dá defeito, pareceria pior sem culpa. Dentro de cada produto, a comparação é justa.
+
+> Recomendo ficar com a Têxtil Norte. Nos dois anos, ela teve menos devoluções do que a Malharia Sol em todos os produtos que as duas forneceram. Falta comparar os preços de cada uma, que não estão nestes dados.
+:::

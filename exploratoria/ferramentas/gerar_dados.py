@@ -342,6 +342,61 @@ def lanchonete(arquivo, semente, tarde, noite):
     salvar(arquivo, ["jogo", "periodo", "temperatura", "publico", "lanches", "sorvetes", "cafes", "espera", "lucro"], linhas)
 
 
+# ------------------------------------------------------------ Capítulo 6
+CLUBES = ["Real Ladeira", "Canoas do Sul", "Vila Operária", "Esporte Colina", "Nacional do Lago", "Grêmio Praiano",
+          "Barra Funda FC", "União da Serra"]
+
+
+def goleiros():
+    """O cadastro dos goleiros e as partidas de cada um, uma linha por goleiro e rodada."""
+    rnd = random.Random(20266)
+    lista = nomes(rnd, 32, {linha[1] for linha in ELENCO})
+    # partidas, chutes no gol por partida, chance de defender e preço pedido (em milhares de reais)
+    perfis = {0: (34, 7.6, 0.665, 420), 1: (30, 3.6, 0.795, 690), 2: (27, 4.4, 0.775, 260), 3: (1, 4.0, 1.0, 90),
+              4: (3, 3.0, 0.90, 120), 5: (2, 0.0, 0.7, 60)}
+    cadastro, partidas = [], []
+    for k, nome in enumerate(lista):
+        n, chutes, defesa, preco = perfis.get(k) or (
+            rnd.randint(6, 34), rnd.uniform(3.2, 6.2), min(0.765, max(0.60, rnd.gauss(0.695, 0.03))), 0)
+        if not preco:
+            preco = max(80, round((60 + (defesa - 0.6) * 2600 + rnd.gauss(0, 70)) / 10) * 10)
+        codigo = 701 + k
+        cadastro.append([codigo, nome, rnd.randint(19, 36), preco * 1000])
+        clube = rnd.choice(CLUBES)
+        rodadas = sorted(rnd.sample(range(1, 39), n))
+        troca = rodadas[n // 2] if n > 12 and rnd.random() < 0.3 else None
+        for i, rodada in enumerate(rodadas):
+            anotado = clube if i == 0 else ""
+            if rodada == troca:
+                clube = anotado = rnd.choice([c for c in CLUBES if c != clube])
+            minutos = 90 if rnd.random() < 0.94 or n < 4 else rnd.randint(20, 80)
+            media = chutes * minutos / 90
+            total = 0 if chutes == 0 else max(1 if n < 4 else 0, min(14, round(rnd.gauss(media, 1.7))))
+            defendidos = total if defesa == 1.0 else sum(rnd.random() < defesa for _ in range(total))
+            partidas.append([codigo, rodada, anotado, minutos, total, defendidos])
+    partidas.sort(key=lambda x: (x[0], x[1]))
+    rnd.shuffle(cadastro)
+    salvar("goleiros.csv", ["codigo", "nome", "idade", "pedida"], cadastro)
+    salvar("partidas.csv", ["codigo", "rodada", "clube", "minutos", "chutes", "defesas"], partidas)
+
+
+def loja(arquivo, semente, produtos):
+    """Exercícios: as vendas da loja do clube, uma linha por produto e mês."""
+    rnd = random.Random(semente)
+    linhas = []
+    for produto, (meses, por_dia, devolucao) in produtos.items():
+        fornecedor = rnd.choice(["Malharia Sol", "Têxtil Norte"])
+        for i, mes in enumerate(meses):
+            anotado = fornecedor if i == 0 else ""
+            if i == len(meses) // 2 and len(meses) > 5:
+                fornecedor = anotado = "Têxtil Norte" if fornecedor == "Malharia Sol" else "Malharia Sol"
+            dias = rnd.choice([30, 30, 30, 22, 12, 8]) if por_dia else 0
+            unidades = max(0, round(rnd.gauss(por_dia * dias, 0.12 * por_dia * dias + 1))) if dias else 0
+            taxa = devolucao * (2.2 if fornecedor == "Malharia Sol" else 0.8)
+            linhas.append([produto, mes, dias, unidades, sum(rnd.random() < taxa for _ in range(unidades)), anotado])
+    salvar(arquivo, ["produto", "mes", "dias", "unidades", "devolvidas", "fornecedor"], linhas)
+
+
 def conferir():
     problemas = []
     for arquivo in sorted(PASTA.glob("*.csv")):
@@ -370,4 +425,10 @@ if __name__ == "__main__":
     monitoramento()
     lanchonete("lanchonete.csv", 10, 26, 24)
     lanchonete("lanchonete-2.csv", 11, 37, 5)
+    goleiros()
+    ano = range(1, 13)
+    loja("loja.csv", 13, {"camisa": (ano, 3.1, 0.05), "boné": (ano, 1.2, 0.03), "caneca": (range(3, 13), 1.6, 0.04),
+                          "cachecol": (range(5, 9), 2.4, 0.02), "chaveiro": (range(11, 13), 0.25, 0.09)})
+    loja("loja-2.csv", 14, {"camisa": (ano, 3.4, 0.05), "boné": (ano, 1.0, 0.03), "caneca": (ano, 1.3, 0.05),
+                            "cachecol": (range(4, 10), 2.0, 0.02), "bandeira": (range(12, 13), 0, 0)})
     conferir()

@@ -1,6 +1,6 @@
 # Sumário esquemático: Ciência de Dados em Jogo: Análise Exploratória de Dados com pandas
 
-Aprovado em 24/12/2026. Situação: Capítulos 1 a 4 aprovados; Capítulo 5 escrito, em revisão.
+Aprovado em 24/12/2026. Situação: Capítulos 1 a 5 aprovados; Capítulo 6 escrito, em revisão.
 
 ## Princípios deste volume
 
@@ -80,7 +80,7 @@ Decisão: que medidas vale a pena acompanhar. Dados: `monitoramento.csv`; exerc�
 
 ### 6. Indicadores do olheiro: criação de atributos (missão 6)
 
-Decisão: que goleiro contratar.
+Decisão: que goleiro contratar. Dados: `goleiros.csv`, `partidas.csv`; exercícios: `loja.csv` e `loja-2.csv`.
 
 1. O total engana
 2. Uma linha por jogador: `groupby` e `agg`
@@ -127,9 +127,9 @@ Com uma liga de teste e nomes fictícios.
 |---|---|---|
 | `clube-como-funciona.png` | Como funciona, com o bloco "Uma missão por vez" visível | O seu clube |
 | `cap1-missoes.png` | Missões, com a missão 1 liberada e nada enviado | Capítulo 1 |
-| `cap1-mercado.png` | Mercado, com o filtro em goleiros e um jogador "analisado" | Capítulo 1 |
+| `cap1-mercado.png` | Mercado, com o filtro em atacantes e um jogador "analisado" | Capítulo 1 |
 | `cap2-missoes.png` | Missões, missão 2 com uma tarefa concluída e outra "Ainda não acertou" | Capítulo 2 |
 | `cap4-relatorio.png` | Missões, missão 4 com gráfico anexado, nota 3 e comentário | Capítulo 4 |
-| `cap6-mercado.png` | Mercado, ficha de um goleiro com as três temporadas | Capítulo 6 |
+| `cap6-mercado.png` | Mercado, ficha de um volante com as três temporadas (a ficha não mostra defesas) | Capítulo 6 |
 | `cap6-gestao.png` | Gestão, departamentos com o scouting no nível 2 | Capítulo 6 |
 | `cap7-scouting.png` | Gestão, relatórios de scouting com sequência de 3 missões | Capítulo 7 |

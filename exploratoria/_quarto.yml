@@ -35,7 +35,10 @@ book:
     - capitulos/06-indicadores-do-olheiro.qmd
     - capitulos/07-fora-da-curva.qmd
   appendices:
+    - capitulos/a-referencia-rapida.qmd
+    - capitulos/b-mensagens-de-erro.qmd
     - capitulos/c-gabarito.qmd
+    - capitulos/d-glossario.qmd
 
 filters:
   - ../comum/filtros/blocos.lua

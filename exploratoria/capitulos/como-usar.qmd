@@ -33,7 +33,7 @@ Se aparecer um `NameError` dizendo que um nome não foi definido, é provável q
 
 ## O jogo
 
-A Liga da turma está em <https://andrebatista.dev.br/liga-da-turma/>. Para entrar, você precisa do código da liga, que o professor informa. Com ele, você escolhe o nome do clube e cria um PIN, sem cadastro de e-mail. O site funciona também no celular, mas as tarefas pedem um computador e uma conta Google, por causa do Colab.
+A Liga da turma está em <https://andrebatista.dev.br/liga-da-turma/>. Para entrar, você precisa do código da liga, que o professor informa. Com ele, você escolhe o nome do clube e cria um PIN. O site funciona também no celular, mas as tarefas pedem um computador e uma conta Google, por causa do Colab.
 
 ## Se você não está numa turma
 
@@ -52,7 +52,7 @@ O jogo depende de um professor, que libera as missões e corrige os relatórios.
 
 O livro cobre a primeira parte de uma disciplina de Ciência de Dados, antes dos modelos. Um capítulo por semana ocupa sete semanas. Os Capítulos 3 e 6 são os mais densos e podem pedir uma aula a mais.
 
-**Com a Liga da turma**, use o capítulo antes da missão de mesmo número: a leitura e os exemplos na parte expositiva, e a missão nos 60 minutos seguintes ou em casa. O Capítulo 7 entra depois da missão 6, com o notebook de scouting do jogo. Para criar uma liga, peça uma conta de professor pelo e-mail <andre.iftm@gmail.com>. Cada liga comporta até 27 estudantes.
+**Com a Liga da turma**, use o capítulo antes da missão de mesmo número: a leitura e os exemplos na parte expositiva, e a missão nos 60 minutos seguintes ou em casa. O Capítulo 7 entra depois da missão 6, com o notebook de scouting do jogo. Para criar uma liga, é preciso ter uma conta de professor. A página do projeto no GitHub explica como pedir a sua: <https://github.com/andreluizfrancabatista/liga-da-turma>. Cada liga comporta até 27 estudantes.
 
 **Sem a Liga**, os notebooks bastam para a aula. Uma sequência possível é ler a abertura, discutir a decisão, executar os exemplos diante da turma, parando nos blocos "Pare e pense" antes de mostrar o resultado, e deixar os exercícios para a sala ou para casa.
 

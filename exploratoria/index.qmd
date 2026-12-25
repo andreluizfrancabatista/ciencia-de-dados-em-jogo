@@ -2,7 +2,7 @@
 
 Uma tabela com dois mil jogadores não diz quem contratar. Ela responde ao que alguém pergunta, e responde mal quando a pergunta é mal feita ou quando os dados têm problemas que ninguém viu. Este livro trata do trabalho que fica entre receber uma tabela e tomar uma decisão com ela: a **análise exploratória de dados**. Você vai perguntar, limpar, juntar, desenhar, medir e criar indicadores com o pandas, a biblioteca do Python mais usada para trabalhar com tabelas.
 
-O texto foi escrito para estudantes de Ciência da Computação e de cursos superiores de Tecnologia da Informação que já programam em Python e estão começando em Ciência de Dados. Ele nasceu nas aulas dessa disciplina no Instituto Federal do Triângulo Mineiro (IFTM), campus Ituiutaba, onde a dificuldade raramente estava no comando. Descobrir como se calcula uma média leva um minuto. Perceber que a média era a conta errada para aquela pergunta leva mais tempo, e é essa parte que o livro procura ensinar.
+O texto foi escrito para estudantes de Ciência da Computação e de cursos superiores de Tecnologia da Informação que já programam em Python e estão começando em Ciência de Dados. A ideia surgiu em sala, com as turmas de Ciência de Dados do Instituto Federal do Triângulo Mineiro (IFTM), campus Ituiutaba. Ali, o que costumava travar uma análise não era o código. Qualquer estudante encontra em pouco tempo o comando que calcula uma média. Mais demorado é notar que a pergunta pedia outra conta, e é nesse ponto que o livro se concentra.
 
 ## O livro e o jogo {.unnumbered .unlisted}
 

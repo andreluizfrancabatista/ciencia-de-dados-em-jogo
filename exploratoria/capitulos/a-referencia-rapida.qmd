@@ -1,0 +1,130 @@
+# Referência rápida
+
+Os comandos do livro, organizados pelo que você quer fazer. Nos quadros, `df`, `a` e `b` são tabelas (`DataFrame`), `s` é uma coluna (`Series`), e `"g"` é a coluna que define os grupos. O número à direita é o do capítulo que explica o comando.
+
+## Que comando responde à sua pergunta?
+
+::: {.larguras valores="42,46,12"}
+| Pergunta | Comece por | Capítulo |
+|---|---|---|
+| O que há nesta tabela? | `head`, `info`, `describe` | 1 |
+| Quantos cumprem uma condição? | máscara com `sum` | 1 |
+| Quais cumprem uma condição? | máscara entre colchetes | 1 |
+| Quem tem mais? | `sort_values`, `nlargest` | 1, 6 |
+| Há linhas repetidas? | `duplicated`, `is_unique` | 2 |
+| O que está faltando? | `isna` com `sum` | 2 |
+| De quantos jeitos escreveram isto? | `value_counts` | 2 |
+| Por que esta coluna não soma? | `dtypes` | 3 |
+| Como trazer dados de outra tabela? | `merge` | 3 |
+| Como os valores se distribuem? | histograma | 4 |
+| Os grupos são diferentes? | `groupby`, barras, boxplot | 1, 4 |
+| Duas medidas andam juntas? | dispersão e `corr` | 4, 5 |
+| Quem rende mais pelo que jogou? | taxa com um mínimo | 6 |
+| Este valor é estranho? | IQR dentro do grupo | 7 |
+:::
+
+## Ler e olhar
+
+::: {.larguras valores="52,36,12"}
+| Forma | O que faz | Capítulo |
+|---|---|---|
+| `pd.read_csv("x.csv")` | lê um arquivo CSV | 1 |
+| `df.head(n)` | as primeiras `n` linhas | 1 |
+| `df.info()`, `df.dtypes` | colunas, tipos e preenchidos | 1, 3 |
+| `df.describe()` | resumo das colunas numéricas | 1 |
+| `len(df)` | quantidade de linhas | 2 |
+| `s.unique()`, `s.nunique()` | os valores diferentes; quantos são | 1, 3 |
+| `s.value_counts()` | quantas vezes cada valor aparece | 2 |
+:::
+
+## Selecionar, filtrar e ordenar
+
+::: {.larguras valores="52,36,12"}
+| Forma | O que faz | Capítulo |
+|---|---|---|
+| `df["a"]`, `df[["a", "b"]]` | uma coluna; várias colunas | 1 |
+| `df.loc[rotulo, "a"]`, `df.iloc[n]` | pelo rótulo; pela posição | 1 |
+| `(df["a"] >= 20).sum()` | conta as linhas da condição | 1 |
+| `df[(cond1) & (cond2)]` | filtra com duas condições | 1 |
+| `~cond` | inverte a condição | 1 |
+| `s.isin(lista)` | `True` para quem está na lista | 2 |
+| `s.between(a, b)` | `True` de `a` até `b` | 7 |
+| `df.sort_values("a", ascending=False)` | ordena do maior para o menor | 1 |
+| `df.nlargest(n, "a")`, `df.nsmallest(n, "a")` | os `n` maiores; os `n` menores | 6 |
+| `df.loc[cond, "a"] = valor` | muda só as linhas da condição | 7 |
+:::
+
+Para "ou", una as condições com a barra vertical no lugar do `&`. Cada condição fica sempre entre parênteses.
+
+## Limpar
+
+::: {.larguras valores="52,36,12"}
+| Forma | O que faz | Capítulo |
+|---|---|---|
+| `df.duplicated().sum()` | quantas cópias idênticas há | 2 |
+| `df.drop_duplicates()` | remove as cópias idênticas | 2 |
+| `df.drop_duplicates(subset="a", keep="last")` | uma linha por valor de `a` | 2 |
+| `s.is_unique` | `True` se nada se repete | 2 |
+| `df.isna().sum()` | ausentes por coluna | 2 |
+| `df.dropna(subset=["a"])` | remove as linhas com `a` vazio | 2 |
+| `s.fillna(valor)` | preenche os ausentes | 2 |
+| `df.groupby("g")["a"].ffill()` | repete o anterior, no grupo | 6 |
+| `s.str.strip()`, `s.str.lower()` | tira espaços; minúsculas | 2 |
+| `s.str.contains("x", case=False)` | procura um trecho | 2 |
+| `s.replace({"a": "b"})` | troca valores inteiros | 2 |
+| `s.str.replace("a", "b")` | troca um trecho do texto | 3 |
+| `pd.to_numeric(s, errors="coerce")` | converte; o que não dá vira vazio | 3 |
+| `s.apply(funcao)` | aplica uma função a cada valor | 3 |
+| `s.where(cond, outro)` | mantém ou troca, conforme a condição | 3 |
+| `df.drop(columns="a")` | remove uma coluna | 3 |
+:::
+
+## Juntar e resumir
+
+::: {.larguras valores="52,36,12"}
+| Forma | O que faz | Capítulo |
+|---|---|---|
+| `a.merge(b, on="k")` | junta e guarda só os pares | 3 |
+| `a.merge(b, on="k", how="left")` | guarda todas as linhas de `a` | 3 |
+| `a.merge(b, on="k", validate="one_to_one")` | dá erro se a chave se repetir | 3 |
+| `a.merge(b, on="k", how="left", indicator=True)` | mostra a origem de cada linha | 3 |
+| `df.groupby("g")["a"].mean()` | uma conta por grupo | 1 |
+| `df.groupby("g")["a"].agg(["count", "mean"])` | várias contas por grupo | 1 |
+| `df.groupby("g").agg(n=("a", "sum"))` | resumos com nome escolhido | 6 |
+| `df.groupby("g")["a"].transform(f)` | aplica `f` por grupo, linha a linha | 7 |
+| `pd.cut(s, bins=limites, right=False)` | transforma medida em faixa | 4 |
+| `df.reset_index()` | transforma o índice em coluna | 3 |
+:::
+
+## Desenhar
+
+::: {.larguras valores="52,36,12"}
+| Forma | O que faz | Capítulo |
+|---|---|---|
+| `s.plot.bar(rot=0)`, `s.plot.barh()` | barras em pé; deitadas | 4 |
+| `s.plot.hist(bins=limites)` | histograma | 4 |
+| `df.plot.box(column="a", by="g")` | um boxplot por grupo | 4 |
+| `df.plot.scatter(x="a", y="b")` | dispersão | 4 |
+| `fig, ax = plt.subplots(figsize=(6, 3))` | cria a figura | 4 |
+| `ax.set_title("...")`, `ax.set_xlabel("...")` | título; rótulo do eixo | 4 |
+| `ax.bar_label(barras)` | escreve o valor nas barras | 4 |
+| `ax.axvline(x)` | linha vertical de referência | 6 |
+| `ax.annotate("texto", (x, y))` | escreve num ponto do gráfico | 4 |
+| `fig.savefig("x.png", dpi=150)` | salva num arquivo | 4 |
+:::
+
+## Medir
+
+::: {.larguras valores="52,36,12"}
+| Forma | O que faz | Capítulo |
+|---|---|---|
+| `s.mean()`, `s.median()` | média; mediana | 1 |
+| `s.quantile([0.25, 0.5, 0.75])` | os três quartis | 4 |
+| `s.std()` | desvio-padrão | 7 |
+| `df["a"].corr(df["b"])` | correlação de Pearson | 5 |
+| `df["a"].corr(df["b"], method="spearman")` | correlação de Spearman | 5 |
+| `df[colunas].corrwith(df["alvo"])` | cada coluna com o alvo | 5 |
+| `df["a"] / df["minutos"] * 90` | taxa por 90 minutos | 6 |
+| `(s - s.mean()) / s.std()` | z-score | 7 |
+| `np.log10(s)` | logaritmo, para medidas assimétricas | 7 |
+:::

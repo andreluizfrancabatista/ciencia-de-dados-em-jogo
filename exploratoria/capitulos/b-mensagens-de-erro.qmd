@@ -1,0 +1,85 @@
+# Mensagens de erro
+
+Quando o código para, leia primeiro a última linha da mensagem. O começo dela diz o tipo do erro, e o resto, o que o Python encontrou. As linhas anteriores mostram o caminho até lá e quase nunca são necessárias.
+
+As mensagens do pandas e do matplotlib estão em inglês. Nos quadros, os trechos em itálico mudam conforme o seu código.
+
+## Mensagens do Python e do pandas
+
+::: {.larguras valores="42,46,12"}
+| Mensagem | O que significa e o que fazer | Capítulo |
+|---|---|---|
+| `NameError: name '`*nome*`' is not defined` | O nome não existe nesta sessão. Confira a grafia e execute as células anteriores. | 1 |
+| `FileNotFoundError: No such file or directory: '`*arquivo*`'` | O arquivo não está na pasta. No Colab, execute a primeira célula, que baixa os dados. | 1 |
+| `KeyError: '`*coluna*`'` | Não há coluna com esse nome. Veja os nomes em `df.columns`: maiúsculas, acentos e espaços contam. | 1 |
+| `KeyError: ('`*a*`', '`*b*`')` | Faltou um par de colchetes para pedir várias colunas: `df[["a", "b"]]`. | 1 |
+| `TypeError: Cannot perform 'rand_' with a dtyped [int64] array and scalar of type [`*tipo*`]` | Faltaram os parênteses em volta de cada condição do filtro. | 1 |
+| `ValueError: The truth value of a Series is ambiguous.` | Foi usado `and` ou `or` numa máscara, ou faltaram parênteses. Use `&` ou a barra vertical, com cada condição entre parênteses. | 1 |
+| `TypeError: dtype 'str' does not support operation 'mean'` | O `groupby` tentou tirar a média de uma coluna de texto. Escolha a coluna antes da conta: `groupby("g")["a"].mean()`. | 1 |
+| `TypeError: Cannot perform reduction 'mean' with string dtype` | A coluna parece numérica, mas é texto. Confira o `dtypes` e converta. | 3 |
+| `TypeError: '>' not supported between instances of 'str' and 'int'` | Um texto foi comparado com um número. Converta a coluna. | 3 |
+| `ValueError: could not convert string to float: '`*valor*`'` | O valor mostrado não é um número para o Python, como `"4500,00"`. No `corr` de uma tabela, há uma coluna de texto no meio. | 3, 5 |
+| `ValueError: Unable to parse string "`*valor*`" at position` *n* | O `to_numeric` parou nesse valor. Limpe o texto, ou use `errors="coerce"` e veja o que ficou vazio. | 3 |
+| `AttributeError: Can only use .str accessor with string values` | A coluna já é numérica. Provavelmente a célula de conversão foi executada duas vezes. | 3 |
+| `MergeError: Merge keys are not unique in right dataset` | A chave se repete na segunda tabela, e o `validate` avisou. Resuma a tabela antes de juntar. | 3 |
+| `ValueError: You are trying to merge on int64 and str columns for key '`*chave*`'` | A chave é número numa tabela e texto na outra. Converta uma delas. | 3 |
+| `TypeError: no numeric data to plot` | O gráfico recebeu só texto. Converta a coluna ou escolha outra. | 4 |
+| `ValueError: Bin labels must be one fewer than the number of bin edges` | No `pd.cut`, quatro limites formam três faixas, e cada faixa tem um nome só. | 4 |
+| `KeyError: "Label(s) ['`*coluna*`'] do not exist"` | O `agg` recebeu o nome de uma coluna que não existe. | 6 |
+| `AttributeError: 'NoneType' object has no attribute '`*método*`'` | Uma função devolveu `None`. Quase sempre falta o `return`. | 3 |
+:::
+
+O pandas também emite **avisos**, que não interrompem o código. Dois merecem atenção:
+
+::: {.larguras valores="42,46,12"}
+| Aviso | O que significa e o que fazer | Capítulo |
+|---|---|---|
+| `ChainedAssignmentError` | A mudança foi feita numa cópia e se perdeu. Troque `df[cond]["a"] = 1` por `df.loc[cond, "a"] = 1`. | 7 |
+| `RuntimeWarning: divide by zero encountered in log10` | Há um zero na coluna, e o logaritmo dele virou `-inf`. | 7 |
+:::
+
+## Erros que não dão mensagem
+
+Estes são os mais caros. O código roda, o número aparece, e está errado:
+
+::: {.larguras valores="36,52,12"}
+| Sintoma | Causa provável | Capítulo |
+|---|---|---|
+| a tabela continua fora de ordem | o resultado do `sort_values` não foi guardado | 1 |
+| quase todos os sem registro sumiram | o `subset` do `drop_duplicates` tem ausentes | 2 |
+| apareceu uma categoria a mais | uma forma de escrever ficou fora do dicionário | 2 |
+| o valor ficou cem vezes maior | a vírgula foi trocada antes de tirar os pontos | 3 |
+| a soma cresceu depois do `merge` | a chave se repete, e as linhas foram multiplicadas | 3 |
+| as contagens não batem com o histograma | faltou `right=False` no `pd.cut` | 4 |
+| a correlação é zero, mas há uma curva | a relação sobe e desce; veja a dispersão | 5 |
+| a média deu `inf` | houve uma divisão por zero | 6 |
+| o líder da lista quase não jogou | faltou um mínimo de minutos | 6 |
+| o `ffill` preencheu com o dado de outro | faltou o `groupby` | 6 |
+| ninguém passa de z igual a 3 | o grupo é pequeno, ou um erro inflou o desvio | 7 |
+:::
+
+A melhor defesa é ter uma conferência para cada etapa: contar as linhas, olhar o menor e o maior valor e comparar um total que você já conhecia.
+
+## Mensagens da Liga da turma
+
+No Colab, a biblioteca `liga` responde em português. Estas são as respostas mais comuns nas missões deste livro:
+
+::: {.larguras valores="46,54"}
+| Mensagem | O que fazer |
+|---|---|
+| Conecte-se primeiro: rode liga.conectar() e informe o seu token. | A sessão é nova ou foi reiniciada. Execute a primeira célula do notebook da missão. |
+| O token não é válido ou foi trocado. | Copie o token atual na aba Missões. Se você gerou um novo, o anterior deixou de funcionar. |
+| Esta missão ainda não foi liberada pelo professor. | Confira se o notebook é o da missão que está aberta. |
+| Troque os três pontos (...) pela sua resposta antes de enviar. | A célula foi executada sem a resposta. |
+| Esta tarefa espera *um tipo*, mas recebeu *outro*. | Confira se o enunciado pede um número, um texto, uma lista ou uma tabela. Um filtro devolve uma tabela, e não o valor que está nela. |
+| A resposta tem um valor infinito. Houve divisão por zero? | Decida o que o zero significa antes de dividir (Capítulo 6). |
+| A resposta é um intervalo do pd.cut. | Envie a faixa como texto, no formato que o enunciado pede. |
+| Os itens estão certos, mas a ordem não. | Leia no enunciado se a lista vai do maior para o menor ou o contrário. |
+| Faltam colunas / Há colunas a mais. | Selecione só as colunas pedidas, com os nomes do enunciado. |
+| Ainda há repetições na coluna *chave*. | Falta o `drop_duplicates` com `subset` (Capítulo 2). |
+| As colunas estão certas, mas há linhas a mais (ou a menos). | Reveja a ordem da limpeza: padronizar o texto pode revelar cópias (Capítulo 2). |
+| A coluna *nome* precisa ser numérica, mas chegou como texto. | Falta a conversão (Capítulo 3). |
+| Muitos envios seguidos. | Espere o tempo indicado. Use a pausa para reler o enunciado. |
+:::
+
+Quando a resposta coincide com um engano frequente, a Liga explica qual foi o provável deslize. Leia a explicação antes de tentar de novo. Um envio errado não tira XP, mas tentar ao acaso também não ensina nada.

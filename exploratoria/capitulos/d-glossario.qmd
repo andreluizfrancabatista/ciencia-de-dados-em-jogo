@@ -1,0 +1,95 @@
+# Glossário
+
+O número entre parênteses é o do capítulo em que o termo é explicado.
+
+**Análise exploratória de dados**: Trabalho de conhecer uma base antes de tirar conclusões ou criar modelos: perguntar, limpar, resumir, desenhar e desconfiar (Apresentação).
+
+**Assimétrica, distribuição**: Aquela em que os valores se concentram de um lado e formam uma cauda comprida do outro, como os salários (Capítulo 7).
+
+**Atributo**: Coluna criada a partir de outras para responder a uma pergunta. O mesmo que indicador (Capítulo 6).
+
+**Ausente, valor**: Valor que falta na tabela. O pandas o mostra como `NaN` (Capítulo 2).
+
+**Boxplot**: Gráfico que mostra a mediana, os quartis e os valores além dos limites. Serve para comparar grupos (Capítulos 4 e 7).
+
+**Categoria**: Valor de uma lista curta que se repete em muitas linhas, como o setor (Capítulo 1).
+
+**Chave**: Coluna que liga duas tabelas, como o código do atleta (Capítulo 3).
+
+**Cópia disfarçada**: Linha repetida que escapa do `drop_duplicates` porque algum valor foi escrito de outro jeito (Capítulo 2).
+
+**Correlação**: Número de -1 a 1 que resume o quanto duas medidas sobem ou descem juntas (Capítulo 5).
+
+**Correlação de Pearson**: A mais usada. Mede a relação em linha reta e é sensível a valores extremos (Capítulo 5).
+
+**Correlação de Spearman**: Correlação calculada com os postos no lugar dos valores. Resiste a extremos (Capítulo 5).
+
+**DataFrame**: Tabela do pandas, com linhas, colunas e um índice (Capítulo 1).
+
+**Desvio-padrão**: Distância típica entre os valores e a média (Capítulo 7).
+
+**Dispersão, gráfico de**: Gráfico com um ponto por linha da tabela e uma medida em cada eixo (Capítulo 4).
+
+**Distribuição**: O modo como os valores de uma coluna se espalham: onde se concentram, até onde vão (Capítulo 4).
+
+**Distribuição normal**: Distribuição simétrica em forma de sino, que serve de base para a regra dos três desvios-padrão (Capítulo 7).
+
+**Filtro**: Seleção das linhas que cumprem uma condição (Capítulo 1).
+
+**Histograma**: Gráfico que divide uma medida em faixas e conta quantos valores caem em cada uma (Capítulo 4).
+
+**Identificador**: Coluna cujo valor pertence a uma só pessoa ou coisa e não tem vazios nem repetições (Capítulo 2).
+
+**Índice**: O rótulo de cada linha de um `DataFrame` ou de uma `Series` (Capítulo 1).
+
+**inf**: Infinito. No pandas, é o resultado de dividir por zero um número diferente de zero (Capítulo 6).
+
+**IQR**: Intervalo interquartil, a distância entre o primeiro e o terceiro quartil. Valores a mais de 1,5 IQR da caixa são marcados como extremos (Capítulo 7).
+
+**Junção**: União de duas tabelas por uma chave, feita com `merge` (Capítulo 3).
+
+**Logaritmo**: Transformação que troca diferenças por proporções e reduz a cauda de uma distribuição assimétrica (Capítulo 7).
+
+**Máscara**: `Series` de `True` e `False`. Somada, conta; entre colchetes, filtra (Capítulo 1).
+
+**Mascaramento**: Efeito em que valores muito errados inflam o desvio-padrão e escondem outros valores extremos (Capítulo 7).
+
+**Matriz de correlação**: Tabela com a correlação de todos os pares de colunas (Capítulo 5).
+
+**Média**: Soma dos valores dividida pela quantidade. Muda bastante com valores extremos (Capítulo 1).
+
+**Mediana**: Valor do meio, com todos em ordem. Resiste a valores extremos (Capítulos 1 e 4).
+
+**Mínimo de minutos**: Tempo de jogo exigido para que uma taxa entre na comparação (Capítulo 6).
+
+**NaN**: Marca de valor ausente. Também é o resultado de zero dividido por zero (Capítulos 2 e 6).
+
+**Notebook**: Documento com células de texto e de código, executadas uma a uma, como os do Google Colab (Capítulo 1).
+
+**Oportunidade**: Aquilo que alguém precisou ter para produzir um resultado, como minutos ou chutes recebidos. É o denominador de um bom indicador (Capítulo 6).
+
+**Outlier**: Valor muito distante dos outros. Pode ser erro, acaso ou alguém fora do comum (Capítulo 7).
+
+**pandas**: Biblioteca do Python para trabalhar com tabelas (Capítulo 1).
+
+**Paradoxo de Simpson**: Situação em que a relação vista no conjunto se inverte dentro de cada grupo (Capítulo 5).
+
+**Posto**: Lugar de um valor na ordem da coluna, calculado com `rank` (Capítulo 5).
+
+**Quartis**: Os três valores que dividem os dados em ordem em quatro partes iguais. O segundo é a mediana (Capítulo 4).
+
+**Regra de negócio**: Regra do assunto, e não da programação, que diz o que os dados significam e o que é aceitável (Capítulo 1).
+
+**Relatório ao técnico**: Texto curto que leva o resultado da análise a quem decide, sem jargão (Capítulo 1).
+
+**Scouting**: Trabalho de observar e avaliar jogadores para contratar (Capítulo 1).
+
+**Series**: Uma coluna do pandas, com um índice (Capítulo 1).
+
+**Taxa**: Resultado dividido pela oportunidade, como as defesas por 90 minutos ou a porcentagem de defesas (Capítulo 6).
+
+**Um para muitos**: Relação em que uma linha de uma tabela corresponde a várias da outra. Na junção, multiplica linhas (Capítulo 3).
+
+**XP**: Pontos de aprendizagem da Liga da turma, de 0 a 100 no semestre. Definem a nota e a posição do clube (O seu clube).
+
+**z-score**: Quantos desvios-padrão separam um valor da média (Capítulo 7).
